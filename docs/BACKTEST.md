@@ -1,6 +1,6 @@
 # Backtest
 
-Generated 2026-12-18 16:43 UTC by `pnpm backtest`. Regenerate it rather than editing it.
+Generated 2026-12-18 16:53 UTC by `pnpm backtest`. Regenerate it rather than editing it.
 
 Real Hyperliquid candles and funding, replayed through the same paper engine, guards and campaign code the app runs. Signals come from the bar that just closed and fill at the next open; inside a bar the price is assumed to hit the stop side first. Fees are the paper taker fee (0.05% a side); funding is Hyperliquid's hourly rate where history exists.
 
@@ -43,6 +43,43 @@ Sized to risk 1% of equity per trade at 10x, target 2R. "random" is a coin flip 
 | flip_retest | 4h | 1190 | 32.6% (30.0% to 35.3%) | -0.07 (-0.15 to 0.01) | -0.07 (474) | 0.90 | -19.6% | 32.8% | no edge shown |
 | fvg_retrace | 4h | 489 | 35.8% (31.7% to 40.1%) | 0.03 (-0.10 to 0.16) | -0.09 (216) | 1.03 | 2.9% | 15.3% | no edge shown |
 | random | 4h | 3013 | 34.6% (32.9% to 36.3%) | -0.02 (-0.07 to 0.03) | -0.00 (1289) | 0.97 | -2.6% | 20.7% | baseline |
+
+## Indicator filters
+
+Nine common filters, fixed before the test with textbook settings and the same code the agent runs (`packages/market/src/filters.ts`). Every setup trade above is tagged with each filter's verdict on the bar that gave the signal. A filter is useful only if the trades it keeps do better than the trades it removes. In-sample (first 60% of each series) the difference must clear a 95% interval widened for the 36 tests run at once (z = 3.20 instead of 1.96), because among that many tests some look good by luck. Out-of-sample (last 40%) the kept trades must still beat the removed ones. Coin-flip entries go through the same filters as a control: a filter that lifts them as much as the setups is a market filter, not a confirmation of the setup.
+
+| Filter | Rule |
+|---|---|
+| trend_ema200 | Close on the trade side of the 200 EMA, and the 200 EMA sloping that way over the last 10 bars. |
+| adx_trending | ADX(14) at 20 or above: the market is trending, whichever way. |
+| rsi_room | RSI(14) not stretched toward the trade: below 70 for a long, above 30 for a short. |
+| vwap_side | Close on the trade side of the day's VWAP (anchored at 00:00 UTC). |
+| macd_agrees | MACD(12, 26, 9) histogram on the trade side of zero. |
+| sweep_first | Liquidity taken against the trade and reclaimed in the last 20 bars: a swing low swept before a long, a swing high before a short. |
+| killzone | Entry inside the London (02:00 to 05:00), New York AM (07:00 to 10:00) or New York PM (13:30 to 16:00) window, New York time. |
+| discount_premium | Long from the lower half of the range of the last 50 bars (discount), short from the upper half (premium). |
+| rel_volume | Signal bar volume at or above the average of the 20 bars before it. |
+
+All three setups pooled, every coin and interval. R is net of fees and funding.
+
+| Filter | Kept / removed (in-sample) | Avg R kept / removed (in-sample) | Difference (corrected 95% interval) | Avg R kept / removed (out-of-sample) | Same filter on coin flips (in-sample difference) | Holds |
+|---|---|---|---|---|---|---|
+| trend_ema200 | 1967 / 1622 | -0.145 / -0.168 | +0.023 (-0.129 to +0.176) | -0.047 / -0.114 | +0.040 | no |
+| adx_trending | 2347 / 1242 | -0.147 / -0.171 | +0.024 (-0.135 to +0.184) | -0.075 / -0.083 | -0.034 | no |
+| rsi_room | 3335 / 254 | -0.169 / +0.027 | -0.196 (-0.497 to +0.105) | -0.085 / +0.036 | -0.057 | no |
+| vwap_side | 2495 / 1094 | -0.144 / -0.181 | +0.036 (-0.128 to +0.200) | -0.090 / -0.051 | -0.034 | no |
+| macd_agrees | 2856 / 733 | -0.140 / -0.213 | +0.073 (-0.112 to +0.258) | -0.085 / -0.050 | +0.032 | no |
+| sweep_first | 1997 / 1592 | -0.161 / -0.149 | -0.012 (-0.164 to +0.141) | -0.083 / -0.071 | -0.035 | no |
+| killzone | 1283 / 2306 | -0.114 / -0.178 | +0.064 (-0.095 to +0.223) | -0.075 / -0.079 | +0.009 | no |
+| discount_premium | 975 / 2614 | -0.203 / -0.138 | -0.065 (-0.234 to +0.103) | -0.092 / -0.072 | +0.028 | no |
+| rel_volume | 1905 / 1684 | -0.146 / -0.166 | +0.019 (-0.132 to +0.171) | -0.097 / -0.056 | -0.003 | no |
+
+What this says:
+
+- No filter held, for any single setup or for all of them pooled. None of these indicators measurably improved the setups on this data, so they must not raise the agent's stated confidence.
+- Pointing the right way in and out of sample, without clearing the corrected test: trend_ema200 (coin flips improve about as much, so this is the market, not the setup), adx_trending, killzone.
+- Removing better trades than it keeps, in and out of sample: rsi_room, sweep_first, discount_premium. The textbook reading of these did not fit this data.
+- No filtered set of trades has an out-of-sample average R above zero at 95%. Filtering does not turn these setups into an edge after fees.
 
 ## Leverage
 
@@ -98,17 +135,17 @@ The same season played under different disqualification lines. Prop-firm challen
 
 Written to `docs/backtest/base-rates.json`. When the agent cites a setup, these numbers are what its stated confidence should be anchored to, not a feeling.
 
-| Setup | Interval | Cases | Hit 2R before stop | 95% interval | Avg R |
-|---|---|---|---|---|---|
-| choch_retest | 15m | 440 | 31.8% | 27.6% to 36.3% | -0.27 |
-| flip_retest | 15m | 1176 | 33.4% | 30.8% to 36.2% | -0.22 |
-| fvg_retrace | 15m | 517 | 35.8% | 31.8% to 40.0% | -0.12 |
-| choch_retest | 1h | 449 | 35.2% | 30.9% to 39.7% | -0.07 |
-| flip_retest | 1h | 1154 | 34.6% | 31.9% to 37.4% | -0.09 |
-| fvg_retrace | 1h | 496 | 31.9% | 27.9% to 36.1% | -0.16 |
-| choch_retest | 4h | 478 | 32.4% | 28.4% to 36.7% | -0.08 |
-| flip_retest | 4h | 1190 | 32.6% | 30.0% to 35.3% | -0.07 |
-| fvg_retrace | 4h | 489 | 35.8% | 31.7% to 40.1% | 0.03 |
+| Setup | Interval | Cases | Hit 2R before stop | 95% interval | Avg R | With a filter that held |
+|---|---|---|---|---|---|---|
+| choch_retest | 15m | 440 | 31.8% | 27.6% to 36.3% | -0.27 | - |
+| flip_retest | 15m | 1176 | 33.4% | 30.8% to 36.2% | -0.22 | - |
+| fvg_retrace | 15m | 517 | 35.8% | 31.8% to 40.0% | -0.12 | - |
+| choch_retest | 1h | 449 | 35.2% | 30.9% to 39.7% | -0.07 | - |
+| flip_retest | 1h | 1154 | 34.6% | 31.9% to 37.4% | -0.09 | - |
+| fvg_retrace | 1h | 496 | 31.9% | 27.9% to 36.1% | -0.16 | - |
+| choch_retest | 4h | 478 | 32.4% | 28.4% to 36.7% | -0.08 | - |
+| flip_retest | 4h | 1190 | 32.6% | 30.0% to 35.3% | -0.07 | - |
+| fvg_retrace | 4h | 489 | 35.8% | 31.7% to 40.1% | 0.03 | - |
 
 ## Limits of this test
 

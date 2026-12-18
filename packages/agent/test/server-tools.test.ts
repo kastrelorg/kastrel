@@ -19,6 +19,31 @@ const sources = (): Sources => ({
   kolFeed: async () => [],
   setAlert: async () => ({ id: 'al1' }),
   baseRates: [{ setup: 'choch_retest', interval: '1h', n: 120, winRate: 0.41, ci: [0.33, 0.5], avgR: 0.18 }],
+  filterEvidence: [{ filter: 'killzone', holds: false, heldFor: [], outOfSampleKeptR: -0.07, outOfSampleRemovedR: -0.08 }],
+  // the last of the 80 candles is still forming
+  now: () => 79 * H + 1000,
+})
+
+test('indicators read the last closed candle and say what the backtest showed', async () => {
+  const run = makeServerTools(sources())
+  const r = (await run('a', 'get_indicators', { market: 'BTC-PERP', interval: '1h' })) as {
+    asOf: number; close: number; ema200: number | null; rsi14: number; filters: { long: Record<string, boolean | null> }; backtest: string; session: { killzone: string }
+  }
+  assert.equal(r.asOf, 78 * 3600)
+  assert.equal(r.close, +closes[78].toPrecision(6))
+  assert.equal(r.ema200, null) // 79 closed candles are not enough for a 200 EMA, and it says so instead of guessing
+  assert.equal(r.filters.long.trend_ema200, null)
+  assert.ok(r.rsi14 > 0 && r.rsi14 < 100)
+  assert.match(r.backtest, /None of these filters improved/)
+  assert.ok(r.session.killzone)
+})
+
+test('indicators refuse a thin series and admit missing evidence', async () => {
+  const thin = { ...sources(), candles: async () => candles.slice(0, 30) }
+  await assert.rejects(makeServerTools(thin)('a', 'get_indicators', { market: 'BTC-PERP', interval: '1h' }), /only \d+ closed 1h candles/)
+  const blind = makeServerTools({ ...sources(), filterEvidence: [] })
+  const r = (await blind('a', 'get_indicators', { market: 'BTC-PERP', interval: '1h' })) as { backtest: string }
+  assert.match(r.backtest, /No backtest evidence/)
 })
 
 test('detect_structure returns cited ids and the base rate for each setup', async () => {

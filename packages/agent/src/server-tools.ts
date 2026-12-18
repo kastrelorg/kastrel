@@ -1,4 +1,7 @@
-import { detectStructure, type Candle, type Interval, type Structure } from '@kestrel/market'
+import {
+  bollinger, computeSeries, detectStructure, FILTERS, INTERVAL_MS, killzone, newYorkClock, rangePosition,
+  type Candle, type Interval, type Structure,
+} from '@kestrel/market'
 
 /*
  * Server-side tool implementations. Data comes in through `Sources` so the same code runs against
@@ -13,6 +16,8 @@ export interface BaseRate {
   winRate: number
   ci: [number, number]
   avgR: number
+  /** the same setup restricted to trades that passed a filter which held in the backtest */
+  conditional?: { filter: string; n: number; winRate: number; ci: [number, number]; avgR: number }[]
 }
 
 export interface Sources {
@@ -23,6 +28,64 @@ export interface Sources {
   kolFeed(account: string, handle?: string): Promise<unknown>
   setAlert(account: string, alert: { market: string; price: number; direction: 'above' | 'below'; note: string }): Promise<{ id: string }>
   baseRates: BaseRate[]
+  /** docs/backtest/filter-evidence.json */
+  filterEvidence: FilterEvidence[]
+  now?: () => number
+}
+
+export interface FilterEvidence {
+  filter: string
+  holds: boolean
+  /** setup groups the filter held for; empty when it held for none */
+  heldFor: string[]
+  outOfSampleKeptR: number
+  outOfSampleRemovedR: number
+}
+
+/** The 200 EMA needs history the chart does not show. */
+const INDICATOR_CANDLES = 600
+
+/**
+ * Readings on the last closed candle, the way the filters were measured: a candle still forming
+ * can flip every reading before it closes.
+ */
+export function indicatorReport(all: Candle[], interval: Interval, now: number, evidence: FilterEvidence[]) {
+  const barMs = INTERVAL_MS[interval]
+  const c = all.filter(k => k.t + barMs <= now)
+  if (c.length < 60) throw new Error(`only ${c.length} closed ${interval} candles, need 60`)
+  const s = computeSeries(c, barMs)
+  const i = c.length - 1
+  const bb = bollinger(c)
+  const v = (x: number, d?: number) => (Number.isNaN(x) ? null : d === undefined ? px(x) : +x.toFixed(d))
+  const checklist = (side: 'long' | 'short') => Object.fromEntries(FILTERS.map(f => [f.name, f.pass(s, i, side)]))
+  const held = evidence.filter(e => e.holds)
+  const clock = newYorkClock(now)
+  const hhmm = `${String(Math.floor(clock.minute / 60)).padStart(2, '0')}:${String(clock.minute % 60).padStart(2, '0')}`
+  return {
+    interval,
+    asOf: c[i].t / 1000,
+    close: px(c[i].c),
+    ema50: v(s.ema50[i]),
+    ema200: v(s.ema200[i]),
+    ema200SlopePctOver10Bars: i >= 10 ? v(((s.ema200[i] - s.ema200[i - 10]) / s.ema200[i - 10]) * 100, 3) : null,
+    rsi14: v(s.rsi[i], 1),
+    macdHist: v(s.macdHist[i]),
+    adx14: { adx: v(s.adx[i], 1), plusDi: v(s.plusDi[i], 1), minusDi: v(s.minusDi[i], 1) },
+    atr14: v(s.atr[i]),
+    vwapToday: v(s.vwap[i]),
+    bollinger20: { upper: v(bb.upper[i]), mid: v(bb.mid[i]), lower: v(bb.lower[i]) },
+    relVolume20: v(s.relVol[i], 2),
+    rangePosition50: +rangePosition(c, i).toFixed(2),
+    session: { newYork: hhmm, killzone: killzone(now) ?? 'off_hours' },
+    recentSweeps: s.sweeps.filter(w => i - w.reclaimedAt <= 50).slice(-3)
+      .map(w => ({ side: w.side, level: px(w.level), extreme: px(w.extreme), barsAgo: i - w.reclaimedAt })),
+    filters: { long: checklist('long'), short: checklist('short') },
+    backtest: !evidence.length
+      ? 'No backtest evidence is loaded, so treat every filter as unproven.'
+      : held.length
+        ? `Held in the backtest: ${held.map(e => `${e.filter} (for ${e.heldFor.join(', ')})`).join('; ')}. The base rate with that filter applied is in detect_structure. Every other filter is context only.`
+        : 'None of these filters improved the setups in the backtest. Use them to describe the market, never to raise confidence above the base rate.',
+  }
 }
 
 const SETUP_OF: Record<string, string> = { choch: 'choch_retest', rbs: 'flip_retest', sbr: 'flip_retest', fvg: 'fvg_retrace' }
@@ -32,7 +95,11 @@ export function summarize(s: Structure, candles: Candle[], interval: Interval, r
   const last = candles.length - 1
   const rate = (kind: string) => {
     const r = rates.find(b => b.setup === SETUP_OF[kind] && b.interval === interval)
-    return r ? { setup: r.setup, hitRate: +r.winRate.toFixed(3), interval95: r.ci.map(x => +x.toFixed(3)), cases: r.n, avgR: +r.avgR.toFixed(2) } : undefined
+    if (!r) return undefined
+    const round = (x: { winRate: number; ci: [number, number]; n: number; avgR: number }) =>
+      ({ hitRate: +x.winRate.toFixed(3), interval95: x.ci.map(y => +y.toFixed(3)), cases: x.n, avgR: +x.avgR.toFixed(2) })
+    const withFilter = r.conditional?.length ? Object.fromEntries(r.conditional.map(c => [c.filter, round(c)])) : undefined
+    return { setup: r.setup, ...round(r), withFilter }
   }
   return {
     interval,
@@ -68,6 +135,10 @@ export function makeServerTools(src: Sources) {
         const interval = input.interval as Interval
         const c = await src.candles(market, interval, input.lookback as number)
         return summarize(detectStructure(c), c, interval, src.baseRates)
+      }
+      case 'get_indicators': {
+        const interval = input.interval as Interval
+        return indicatorReport(await src.candles(market, interval, INDICATOR_CANDLES), interval, src.now?.() ?? Date.now(), src.filterEvidence)
       }
       case 'get_account':
         return src.account(account)

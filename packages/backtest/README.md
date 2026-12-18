@@ -14,6 +14,7 @@ The first run fetches about 80,000 candles from the public info API, paced under
 | `src/path.ts` | The price path inside a bar, stop side first, with every trigger crossing inserted |
 | `src/sim.ts` | One account through the real engine: signal at close, fill at the next open, funding hourly, risk or margin sizing |
 | `src/metrics.ts` | Wilson intervals, the interval of average R, drawdown, Sharpe |
+| `src/filters.ts` | Whether each indicator filter improves the setups: kept against removed trades, a multiple-test-corrected in-sample interval, an out-of-sample check, coin flips as the control |
 | `src/season.ts` | A crowd of synthetic traders (careful, degen, churners, wash pairs, lazy, underfunded, not joined) through the real venue, scored by the real campaign code |
 | `src/report.ts` | The markdown report; verdicts are computed, not written by hand |
 | `src/cli.ts` | Fetches, runs everything, writes the report and JSON |

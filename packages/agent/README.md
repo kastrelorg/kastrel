@@ -9,6 +9,6 @@ The Claude side of Kestrel: tool definitions, input validation, the policy that 
 | `src/policy.ts` | `authorize()`: allow, ask the user, or deny, from the user's limits and account state |
 | `src/prompt.ts` | Frozen system prompt (cached) and the per-turn state message |
 | `src/loop.ts` | Streaming manual loop. Browser calls and approvals pause the turn; `resume()` picks it up |
-| `src/server-tools.ts` | Runs the read tools against injected sources: compact candles, book with mid and spread, structure with cited ids and backtested base rates, the caller's own account |
+| `src/server-tools.ts` | Runs the read tools against injected sources: compact candles, book with mid and spread, structure with cited ids and backtested base rates, indicators and the filter checklist on the last closed candle with what each filter did in the backtest, the caller's own account |
 
 Design: [docs/SYSTEM.md](../../docs/SYSTEM.md#3-the-agent). Tests: `pnpm test` (the loop test drives the real SDK types with a fake client, no API key needed).

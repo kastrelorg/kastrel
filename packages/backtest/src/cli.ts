@@ -1,15 +1,17 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 import { DEFAULT_RULES } from '@kestrel/campaign'
-import type { Interval } from '@kestrel/market'
+import { checkFilters, computeSeries, FILTERS, INTERVAL_MS, type Interval } from '@kestrel/market'
 import { BIG_CAPS } from '@kestrel/paper-engine'
 import { loadCandles, loadFunding } from './data.ts'
+import { conditionalRates, studyFilters } from './filters.ts'
 import { runStats, tradeStats, wilson } from './metrics.ts'
 import { render, type Results, type SetupRow, type SweepRow } from './report.ts'
 import { simulateSeason, type SimMarket } from './season.ts'
 import { precompute, run, type RunResult, type Trade } from './sim.ts'
 import { randomEntries, SETUPS } from './strategies.ts'
 
-// Usage: pnpm backtest [--refresh]. Writes docs/BACKTEST.md, docs/backtest/results.json and base-rates.json.
+// Usage: pnpm backtest [--refresh]. Writes docs/BACKTEST.md and, in docs/backtest/, results.json,
+// base-rates.json and filter-evidence.json (the last two are what the agent reads).
 
 const refresh = process.argv.includes('--refresh')
 const COINS = ['BTC', 'ETH', 'SOL', 'HYPE'] as const
@@ -19,7 +21,7 @@ const OUT = new URL('../../../docs/', import.meta.url)
 const log = (msg: string) => process.stdout.write(`${new Date().toISOString().slice(11, 19)} ${msg}\n`)
 
 const results: Results = { generatedAt: new Date().toISOString(), data: [], setups: [], sweep: [], season: null!, baseRates: [] }
-const tagged: (Trade & { coin: string; interval: Interval; oos: boolean })[] = []
+const tagged: (Trade & { coin: string; interval: Interval; oos: boolean; filters: Record<string, boolean | null> })[] = []
 const perRun = new Map<string, ReturnType<typeof runStats>[]>()
 const sweepRuns = new Map<string, { r: RunResult; signals: number }[]>()
 
@@ -33,13 +35,22 @@ for (const coin of COINS) {
     log(`${coin} ${interval}: ${candles.length} candles, computing structure`)
     const structures = precompute(candles)
     const split = candles[Math.floor(candles.length * 0.6)].t
+    // indicators over the whole series are still causal: each value only uses bars up to its own
+    const series = computeSeries(candles, INTERVAL_MS[interval])
+    const indexOf = new Map(candles.map((c, i) => [c.t, i]))
+    const unknown = Object.fromEntries(FILTERS.map(f => [f.name, null]))
+    const tag = (t: Trade) => {
+      // filled at the open of the bar after the signal
+      const i = indexOf.get(t.openedAt - INTERVAL_MS[interval])
+      tagged.push({ ...t, coin, interval, oos: t.openedAt >= split, filters: i === undefined ? unknown : checkFilters(series, i, t.side) })
+    }
     let signals = 0
 
     for (const make of SETUPS) {
       const strategy = make()
       const r = run({ candles, structures, interval, market, strategy, funding, sizing: { mode: 'risk', riskPct: 0.01, leverage: 10 } })
       signals += r.signals
-      for (const t of r.trades) tagged.push({ ...t, coin, interval, oos: t.openedAt >= split })
+      for (const t of r.trades) tag(t)
       const key = `${strategy.name}|${interval}`
       perRun.set(key, [...(perRun.get(key) ?? []), runStats(r)])
 
@@ -58,7 +69,7 @@ for (const coin of COINS) {
     const rate = signals / 3 / (candles.length - 300)
     for (let seed = 1; seed <= 5; seed++) {
       const r = run({ candles, structures, interval, market, strategy: randomEntries(rate, seed), funding, sizing: { mode: 'risk', riskPct: 0.01, leverage: 10 } })
-      for (const t of r.trades) tagged.push({ ...t, coin, interval, oos: t.openedAt >= split })
+      for (const t of r.trades) tag(t)
       const key = `random|${interval}`
       perRun.set(key, [...(perRun.get(key) ?? []), runStats(r)])
     }
@@ -66,6 +77,24 @@ for (const coin of COINS) {
 }
 
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0)
+const study = (results.filters = studyFilters(tagged))
+const held = (setup: string) =>
+  [...new Set(study.rows.filter(r => r.holds && (r.group === setup || r.group === 'all_setups')).map(r => r.filter))]
+// what the agent may say about each filter, for all setups pooled, with the coin-flip control beside it
+const evidence = study.rows.filter(r => r.group === 'all_setups').map(r => {
+  const c = study.control.find(x => x.filter === r.filter)!
+  const round = (x: number) => +x.toFixed(3)
+  return {
+    filter: r.filter,
+    rule: FILTERS.find(f => f.name === r.filter)!.rule,
+    holds: r.holds,
+    heldFor: study.rows.filter(x => x.filter === r.filter && x.holds).map(x => x.group),
+    inSampleDiffR: round(r.isDiff),
+    outOfSampleKeptR: round(r.oosKept.avgR),
+    outOfSampleRemovedR: round(r.oosRemoved.avgR),
+    randomEntriesDiffR: round(c.isDiff),
+  }
+})
 for (const key of perRun.keys()) {
   const [setup, interval] = key.split('|') as [string, Interval]
   const trades = tagged.filter(t => t.setup === setup && t.interval === interval)
@@ -81,7 +110,10 @@ for (const key of perRun.keys()) {
   results.setups.push(row)
   if (setup !== 'random') {
     const wins = trades.filter(t => t.net > 0).length
-    results.baseRates.push({ setup, interval, n: trades.length, winRate: s.winRate, ci: wilson(wins, trades.length), avgR: s.avgR })
+    results.baseRates.push({
+      setup, interval, n: trades.length, winRate: s.winRate, ci: wilson(wins, trades.length), avgR: s.avgR,
+      conditional: conditionalRates(trades, setup, interval, held(setup)),
+    })
   }
 }
 
@@ -131,5 +163,6 @@ results.data.push(...season.map((m, i) => ({ coin: COINS[i], interval: '5m' as I
 await mkdir(new URL('backtest/', OUT), { recursive: true })
 await writeFile(new URL('backtest/results.json', OUT), JSON.stringify(results, null, 1))
 await writeFile(new URL('backtest/base-rates.json', OUT), JSON.stringify(results.baseRates, null, 1))
+await writeFile(new URL('backtest/filter-evidence.json', OUT), JSON.stringify(evidence, null, 1))
 await writeFile(new URL('BACKTEST.md', OUT), render(results))
 log(`done: ${tagged.length} trades. See docs/BACKTEST.md`)

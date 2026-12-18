@@ -66,6 +66,12 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({ market, interval, lookback: int('Candles to scan', 50, 1000) }),
   },
   {
+    name: 'get_indicators',
+    description: 'Indicator readings on the last closed candle: 50 and 200 EMA, RSI, MACD histogram, ADX with +DI and -DI, ATR, daily VWAP, Bollinger bands, relative volume, position in the recent range, the New York session now, recent liquidity sweeps, and the long and short filter checklist with what each filter did in the backtest.',
+    runs: 'server', minLevel: 0,
+    input_schema: obj({ market, interval }),
+  },
+  {
     name: 'get_account',
     description: "The user's paper account: equity, free margin, open positions with liquidation prices, resting orders, today's realized PnL, and the limits you operate under.",
     runs: 'server', minLevel: 0,

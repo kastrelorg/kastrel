@@ -1,0 +1,92 @@
+[
+ {
+  "filter": "trend_ema200",
+  "rule": "Close on the trade side of the 200 EMA, and the 200 EMA sloping that way over the last 10 bars.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.023,
+  "outOfSampleKeptR": -0.047,
+  "outOfSampleRemovedR": -0.114,
+  "randomEntriesDiffR": 0.04
+ },
+ {
+  "filter": "adx_trending",
+  "rule": "ADX(14) at 20 or above: the market is trending, whichever way.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.024,
+  "outOfSampleKeptR": -0.075,
+  "outOfSampleRemovedR": -0.083,
+  "randomEntriesDiffR": -0.034
+ },
+ {
+  "filter": "rsi_room",
+  "rule": "RSI(14) not stretched toward the trade: below 70 for a long, above 30 for a short.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": -0.196,
+  "outOfSampleKeptR": -0.085,
+  "outOfSampleRemovedR": 0.036,
+  "randomEntriesDiffR": -0.057
+ },
+ {
+  "filter": "vwap_side",
+  "rule": "Close on the trade side of the day's VWAP (anchored at 00:00 UTC).",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.036,
+  "outOfSampleKeptR": -0.09,
+  "outOfSampleRemovedR": -0.051,
+  "randomEntriesDiffR": -0.034
+ },
+ {
+  "filter": "macd_agrees",
+  "rule": "MACD(12, 26, 9) histogram on the trade side of zero.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.073,
+  "outOfSampleKeptR": -0.085,
+  "outOfSampleRemovedR": -0.05,
+  "randomEntriesDiffR": 0.032
+ },
+ {
+  "filter": "sweep_first",
+  "rule": "Liquidity taken against the trade and reclaimed in the last 20 bars: a swing low swept before a long, a swing high before a short.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": -0.012,
+  "outOfSampleKeptR": -0.083,
+  "outOfSampleRemovedR": -0.071,
+  "randomEntriesDiffR": -0.035
+ },
+ {
+  "filter": "killzone",
+  "rule": "Entry inside the London (02:00 to 05:00), New York AM (07:00 to 10:00) or New York PM (13:30 to 16:00) window, New York time.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.064,
+  "outOfSampleKeptR": -0.075,
+  "outOfSampleRemovedR": -0.079,
+  "randomEntriesDiffR": 0.009
+ },
+ {
+  "filter": "discount_premium",
+  "rule": "Long from the lower half of the range of the last 50 bars (discount), short from the upper half (premium).",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": -0.065,
+  "outOfSampleKeptR": -0.092,
+  "outOfSampleRemovedR": -0.072,
+  "randomEntriesDiffR": 0.028
+ },
+ {
+  "filter": "rel_volume",
+  "rule": "Signal bar volume at or above the average of the 20 bars before it.",
+  "holds": false,
+  "heldFor": [],
+  "inSampleDiffR": 0.019,
+  "outOfSampleKeptR": -0.097,
+  "outOfSampleRemovedR": -0.056,
+  "randomEntriesDiffR": -0.003
+ }
+]

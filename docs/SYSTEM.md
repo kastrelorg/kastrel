@@ -90,7 +90,7 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 
 | Runs | Tools | From level |
 |---|---|---|
-| server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_account`, `get_kol_feed`, `set_alert` | 0 |
+| server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_indicators`, `get_account`, `get_kol_feed`, `set_alert` | 0 |
 | browser | `switch_view`, `point_at` | 0 |
 | browser | `draw_on_chart`, `clear_drawings` | 1 |
 | browser | `type_in_field` | 2 |
@@ -99,6 +99,8 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 There is no tool that withdraws, transfers, exports a key or edits withdrawal addresses, and a test fails if one is added.
 
 Server tools run in `packages/agent/src/server-tools.ts`. Candles go to the model as columns, not objects, to save tokens; the book carries mid and spread; `get_account` always reads the caller, never an account named in the input. `detect_structure` returns each swing, break, level, flip and gap with a stable id the agent cites when it draws, and attaches the backtested base rate for every setup it finds (hit rate, 95% interval, number of cases). The rates are passed in through `Sources.baseRates`; the web app loads them from `docs/backtest/base-rates.json`, which `pnpm backtest` rewrites. The prompt tells the agent to start its confidence from that number and move it only for a reason it can name.
+
+`get_indicators` reads the last closed candle (a forming candle can flip every reading before it closes): 50 and 200 EMA, RSI, MACD histogram, ADX with +DI and -DI, ATR, daily VWAP, Bollinger bands, relative volume, position in the 50-bar range, the New York session, recent liquidity sweeps, and the nine-filter checklist for a long and a short. The indicators and filters live in `packages/market` and are the same code the backtest measured. Each result says what the filters did in the backtest, from `docs/backtest/filter-evidence.json` (`Sources.filterEvidence`). In the current run none of them improved the setups after fees, so the agent uses them to describe the market and never to raise its confidence. If a filter holds in a later run, `detect_structure` carries the base rate with that filter applied, and the agent may use that rate instead.
 
 ### Policy
 
@@ -328,6 +330,7 @@ Routes:
 Full tables in [BACKTEST.md](BACKTEST.md); regenerate with `pnpm backtest`.
 
 - **No setup has an edge on its own.** CHoCH retests, RBS/SBR flips and FVG retraces, traded mechanically on BTC, ETH, SOL and HYPE at 15m, 1h and 4h, either lose after fees or cannot be told apart from a coin flip with the same stop and target. Fees hurt most on short bars, where stops are tight.
+- **Indicator filters do not fix that.** Nine standard filters were tested on the same trades: 200 EMA trend, ADX, RSI, VWAP, MACD, a liquidity sweep first, killzones, discount and premium, relative volume. None cleared a test corrected for running 36 comparisons and still held out of sample. The 200 EMA trend filter pointed the right way, but coin-flip entries improved about as much, so it describes the market rather than confirming a setup. Requiring RSI room, a prior sweep, or a discount entry removed better trades than it kept.
 - **So the agent must not oversell.** Its confidence starts from these base rates, which sit around one in three for a 2R target. With a sensible threshold, level 3 should rarely act on a setup alone. That is the honest behaviour, and the product copy should promise a disciplined assistant, not profits.
 - **The leverage caps work as designed.** See section 4.
 - **The season rules pay the people they are meant to.** See section 7.

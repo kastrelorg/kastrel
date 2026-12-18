@@ -1,4 +1,5 @@
-import type { Interval } from '@kestrel/market'
+import { FILTERS, type Interval } from '@kestrel/market'
+import type { Conditional, FilterRow } from './filters.ts'
 import type { SeasonReport } from './season.ts'
 
 export interface SetupRow {
@@ -39,7 +40,8 @@ export interface Results {
   sweep: SweepRow[]
   season: SeasonReport
   lossLines?: { maxDrawdown: number; maxDailyLoss: number; carefulRanked: number; carefulTotal: number; outForLoss: number }[]
-  baseRates: { setup: string; interval: Interval; n: number; winRate: number; ci: [number, number]; avgR: number }[]
+  filters?: { rows: FilterRow[]; control: FilterRow[]; z: number }
+  baseRates: { setup: string; interval: Interval; n: number; winRate: number; ci: [number, number]; avgR: number; conditional?: Conditional[] }[]
 }
 
 const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`
@@ -51,6 +53,49 @@ function verdict(r: SetupRow): string {
   if (r.rCi[0] > 0) return 'edge'
   if (r.rCi[1] < 0) return 'loses'
   return 'no edge shown'
+}
+
+function renderFilters(f: NonNullable<Results['filters']>, line: (s?: string) => void) {
+  const r = (x: number) => (Number.isFinite(x) ? (x >= 0 ? '+' : '') + x.toFixed(3) : 'n/a')
+  const tests = f.rows.length
+  line('## Indicator filters')
+  line()
+  line(`Nine common filters, fixed before the test with textbook settings and the same code the agent runs (\`packages/market/src/filters.ts\`). Every setup trade above is tagged with each filter's verdict on the bar that gave the signal. A filter is useful only if the trades it keeps do better than the trades it removes. In-sample (first 60% of each series) the difference must clear a 95% interval widened for the ${tests} tests run at once (z = ${f.z.toFixed(2)} instead of 1.96), because among that many tests some look good by luck. Out-of-sample (last 40%) the kept trades must still beat the removed ones. Coin-flip entries go through the same filters as a control: a filter that lifts them as much as the setups is a market filter, not a confirmation of the setup.`)
+  line()
+  line('| Filter | Rule |')
+  line('|---|---|')
+  for (const x of FILTERS) line(`| ${x.name} | ${x.rule} |`)
+  line()
+  line('All three setups pooled, every coin and interval. R is net of fees and funding.')
+  line()
+  line('| Filter | Kept / removed (in-sample) | Avg R kept / removed (in-sample) | Difference (corrected 95% interval) | Avg R kept / removed (out-of-sample) | Same filter on coin flips (in-sample difference) | Holds |')
+  line('|---|---|---|---|---|---|---|')
+  const pooled = f.rows.filter(x => x.group === 'all_setups')
+  for (const x of pooled) {
+    const c = f.control.find(y => y.filter === x.filter)!
+    line(`| ${x.filter} | ${x.isKept.n} / ${x.isRemoved.n} | ${r(x.isKept.avgR)} / ${r(x.isRemoved.avgR)} | ${r(x.isDiff)} (${r(x.isCi[0])} to ${r(x.isCi[1])}) | ${r(x.oosKept.avgR)} / ${r(x.oosRemoved.avgR)} | ${r(c.isDiff)} | ${x.holds ? 'yes' : 'no'} |`)
+  }
+  line()
+  const held = f.rows.filter(x => x.holds)
+  const leans = pooled.filter(x => !x.holds && x.isDiff > 0 && x.oosKept.avgR > x.oosRemoved.avgR)
+  const backwards = pooled.filter(x => x.isDiff < 0 && x.oosKept.avgR < x.oosRemoved.avgR)
+  const positive = f.rows.filter(x => x.oosKept.rCi[0] > 0)
+  line('What this says:')
+  line()
+  line(held.length
+    ? `- Held: ${held.map(x => `${x.filter} (${x.group})`).join(', ')}. The base rates below carry the rate with each of these filters applied.`
+    : `- No filter held, for any single setup or for all of them pooled. None of these indicators measurably improved the setups on this data, so they must not raise the agent's stated confidence.`)
+  if (leans.length) {
+    line(`- Pointing the right way in and out of sample, without clearing the corrected test: ${leans.map(x => {
+      const c = f.control.find(y => y.filter === x.filter)!
+      return `${x.filter}${c.isDiff >= x.isDiff * 0.5 ? ' (coin flips improve about as much, so this is the market, not the setup)' : ''}`
+    }).join(', ')}.`)
+  }
+  if (backwards.length) line(`- Removing better trades than it keeps, in and out of sample: ${backwards.map(x => x.filter).join(', ')}. The textbook reading of these did not fit this data.`)
+  line(positive.length
+    ? `- Filtered trades with an out-of-sample average R above zero at 95%: ${positive.map(x => `${x.filter} on ${x.group}`).join(', ')}.`
+    : '- No filtered set of trades has an out-of-sample average R above zero at 95%. Filtering does not turn these setups into an edge after fees.')
+  line()
 }
 
 export function render(res: Results): string {
@@ -81,6 +126,8 @@ export function render(res: Results): string {
     line(`| ${r.setup} | ${r.interval} | ${r.trades} | ${pct(r.winRate)} (${pct(r.ci[0])} to ${pct(r.ci[1])}) | ${num(r.avgR)} (${num(r.rCi[0])} to ${num(r.rCi[1])}) | ${num(r.oosAvgR)} (${r.oosTrades}) | ${num(r.profitFactor)} | ${pct(r.avgReturn)} | ${pct(r.avgMaxDrawdown)} | ${r.setup === 'random' ? 'baseline' : verdict(r)} |`)
   }
   line()
+
+  if (res.filters) renderFilters(res.filters, line)
 
   line('## Leverage')
   line()
@@ -123,9 +170,12 @@ export function render(res: Results): string {
   line()
   line('Written to `docs/backtest/base-rates.json`. When the agent cites a setup, these numbers are what its stated confidence should be anchored to, not a feeling.')
   line()
-  line('| Setup | Interval | Cases | Hit 2R before stop | 95% interval | Avg R |')
-  line('|---|---|---|---|---|---|')
-  for (const b of res.baseRates) line(`| ${b.setup} | ${b.interval} | ${b.n} | ${pct(b.winRate)} | ${pct(b.ci[0])} to ${pct(b.ci[1])} | ${num(b.avgR)} |`)
+  line('| Setup | Interval | Cases | Hit 2R before stop | 95% interval | Avg R | With a filter that held |')
+  line('|---|---|---|---|---|---|---|')
+  for (const b of res.baseRates) {
+    const cond = b.conditional?.map(c => `${c.filter}: ${pct(c.winRate)} of ${c.n}, avg R ${num(c.avgR)}`).join('; ') || '-'
+    line(`| ${b.setup} | ${b.interval} | ${b.n} | ${pct(b.winRate)} | ${pct(b.ci[0])} to ${pct(b.ci[1])} | ${num(b.avgR)} | ${cond} |`)
+  }
   line()
   line('## Limits of this test')
   line()
