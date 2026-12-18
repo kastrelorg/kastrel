@@ -40,23 +40,24 @@ Decision: big caps come from Hyperliquid over one server-side WebSocket that fan
 - Cost control: prompt caching on the frozen system prompt and tool list; call Claude on **events** (a structure change, a user message, an alert), never on every tick; per-user daily token budget.
 - Alternative: Managed Agents (Anthropic hosts the loop) fits a scheduled background watcher better than the interactive chart. Keep it in mind for phase 3 alerts.
 
-Tool surface (first draft):
+Tool surface (implemented in `packages/agent/src/tools.ts`, design in [SYSTEM.md](SYSTEM.md#3-the-agent)):
 
 | Runs in | Tool | Notes |
 |---|---|---|
-| server | `get_candles`, `subscribe_prices` | thin wrappers over section 2 |
-| server | `detect_structure` | deterministic code finds swings, S/R, RBS/SBR, CHoCH/BOS, FVG. The model reasons over these numbers instead of guessing levels from pixels |
-| browser | `draw_on_chart`, `point_at`, `type_in_chat`, `switch_market`, `set_timeframe` | drive the visible cursor and drawings |
-| server | `propose_order` | builds a proposal card, runs the policy check |
-| server | `await_approval` | blocks until the user taps, unless autonomy level 3 |
-| server | `place_order`, `cancel_order`, `write_journal` | only through the policy engine and signer |
+| server | `get_market`, `get_candles`, `get_orderbook`, `get_account`, `get_kol_feed`, `set_alert` | read-only, answered at once |
+| server | `detect_structure` | deterministic code finds swings, S/R, RBS/SBR, CHoCH/BOS, FVG. The model reasons over these numbers instead of guessing levels from pixels, and cites their ids when it draws |
+| browser | `switch_view`, `point_at`, `draw_on_chart`, `clear_drawings`, `type_in_field` | drive the visible cursor, drawings and typing |
+| gated | `propose_order`, `close_position`, `set_stop`, `cancel_order` | policy decides allow, ask (approval card) or deny |
+
+There is no withdraw, transfer or key tool. Approvals are not a tool either: the loop saves the turn and resumes when the user taps.
 
 ## 4. Paper perps on $KSTR
 
 There is no canonical formula. Every venue documents its own, so we pick one and publish it.
 
 - **Margin mode**: isolated only (simplest to explain, no cross-position contagion).
-- **Liquidation**: long `entry × (1 − 1/L + mmr)`, short `entry × (1 + 1/L − mmr)`, with `mmr = 0.5%`, checked against the **mark price**, never the last trade.
+- **Leverage**: up to 2000x, with notional caps that shrink as leverage grows (see [SYSTEM.md](SYSTEM.md#4-paper-engine)).
+- **Liquidation**: maintenance rate `m = min(0.5%, 0.5 / L)`, so it never eats more than half the initial margin even at 2000x. Long `entry × (1 − 1/L) ÷ (1 − m)`, short `entry × (1 + 1/L) ÷ (1 + m)`, checked against the **mark price**, never the last trade. Implemented and tested in `packages/paper-engine/src/math.ts`.
 - **Mark price**: 5 minute TWAP of the $KSTR pool, plus a circuit breaker that freezes liquidations when the spot price jumps more than a set percent inside one block window. A thin, newly launched pool is easy to push around, and paper rewards make that worth doing.
 - **Funding**: hourly, from the paper open-interest skew (crowded side pays). Funding moves margin, so it also moves the liquidation price.
 - **Fees**: simulated taker fee so the scoreboard is not won by churn.

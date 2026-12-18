@@ -16,15 +16,19 @@ dapp     /app                              /api/market   proxy + cache for candl
                                            Postgres      ledger, journal, season scores
 ```
 
-Browser-side tools (`draw_on_chart`, `point_at`, `type_in_chat`, `switch_market`) come back from the agent loop as tool calls, the client animates them, then returns the result. That is what makes the agent look alive: every cursor move is a real tool call, not a canned animation.
+Browser-side tools (`point_at`, `draw_on_chart`, `type_in_field`, `switch_view`) come back from the agent loop as tool calls, the client animates them, then returns the result. That is what makes the agent look alive: every cursor move is a real tool call, not a canned animation.
+
+The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign, referral, history and sharing, KOL tracker, routes) is in [SYSTEM.md](SYSTEM.md).
 
 ## Repo layout
 
 | Path | Holds |
 |---|---|
 | `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes |
-| `packages/agent` | System prompt, tool schemas, the tool loop, autonomy levels |
-| `packages/paper-engine` | Pure TypeScript perps simulator, fully unit tested |
+| `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop |
+| `packages/paper-engine` | Pure TypeScript perps simulator: math, virtual order book, bot guards, engine |
+| `packages/campaign` | Season scoring and allocation, referral rules, sybil clusters, KOL feed rules |
+| `packages/db` | Postgres schema |
 | `packages/chain` | Elysium config, $KSTR token and season claim contracts (Foundry) |
 | `design/landing` | Standalone landing page, the review artifact before porting |
 | `scripts` | One-off tooling (card video export, data backfills) |
@@ -37,9 +41,9 @@ Browser-side tools (`draw_on_chart`, `point_at`, `type_in_chat`, `switch_market`
 | 0 | Landing page artifact | Design signed off |
 | 1 | Landing on Vercel | Ported to Next.js, Lighthouse 90+, no horizontal scroll at 360px |
 | 2 | Dapp shell, paper only | Live chart from Hyperliquid, agent chats, draws and moves its cursor through real tool calls |
-| 3 | Paper engine + $KSTR perps | Isolated margin, TWAP mark, funding, liquidations, ledger, season scoring |
-| 4 | Vaults | Create wallet, deposit, policy engine, agent key, kill switch, journal |
-| 5 | Token + season | $KSTR on Elysium, 2% season pool, Merkle claim with vesting |
+| 3 | Paper engine + $KSTR perps | Isolated margin up to 2000x, TWAP mark, funding, liquidations, order book, bot guards, ledger, history and share cards |
+| 4 | Vaults | Create wallet, deposit, withdrawal allowlist, policy engine, kill switch, journal |
+| 5 | Token + season | $KSTR on Elysium, 2% season pool, referrals, KOL tracker with X link, Merkle claim with vesting |
 | 6 | Live trading | Gated behind an external audit and legal review |
 
 Paper comes first on purpose: it is the campaign, and it lets the agent prove itself on leverage before it touches real funds.
@@ -51,8 +55,9 @@ Paper comes first on purpose: it is the campaign, and it lets the agent prove it
 3. Total supply, so the 2% season pool becomes a real number.
 4. Wallet provider: Privy or Turnkey (both need a check that they sign for chain 99901).
 5. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
-6. Paper max leverage (landing says up to 20x) and season length.
-7. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
+6. Season length and how the 2% is split across seasons (max leverage is settled at 2000x).
+7. Paper balance: the deposit sets it, or everyone starts equal (see SYSTEM.md section 4).
+8. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
 
 ## Security baseline for the public repo
 
