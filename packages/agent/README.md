@@ -1,3 +1,13 @@
 # agent
 
-Claude tool loop, system prompt, tool schemas and autonomy levels. Browser tools (draw, point, type) are returned to the client to animate; trading tools go through the policy engine.
+The Claude side of Kestrel: tool definitions, input validation, the policy that decides what the agent may do, the system prompt, and the tool loop.
+
+| File | Holds |
+|---|---|
+| `src/tools.ts` | Every tool, where it runs (server, browser, gated) and from which autonomy level. No tool can move funds. |
+| `src/validate.ts` | Checks each tool input against its schema before anything runs |
+| `src/policy.ts` | `authorize()`: allow, ask the user, or deny, from the user's limits and account state |
+| `src/prompt.ts` | Frozen system prompt (cached) and the per-turn state message |
+| `src/loop.ts` | Streaming manual loop. Browser calls and approvals pause the turn; `resume()` picks it up |
+
+Design: [docs/SYSTEM.md](../../docs/SYSTEM.md#3-the-agent). Tests: `pnpm test` (the loop test uses a fake client, no API key needed).
