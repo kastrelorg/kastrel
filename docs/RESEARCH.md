@@ -8,15 +8,26 @@ Snapshot taken 2026-12-18. Items marked **verify** come from secondary sources a
 |---|---|
 | What it is | Kinetiq's Layer 2 for the Hyperliquid ecosystem, an Arbitrum Orbit chain that settles to HyperEVM (chain 999) |
 | Mainnet | Live since 2026-11-09 |
-| Chain ID | 99901 mainnet, 99801 testnet (**verify** with `eth_chainId`, sources are third party) |
-| Gas | HYPE |
+| Chain ID | **99901, verified 2026-12-18**: `eth_chainId` on the public RPC returns `0x1863d`. Testnet 99801 (third-party sources) |
+| Gas | HYPE. `eth_gasPrice` was 0.5 gwei, so a 200k-gas call costs about 0.0001 HYPE |
 | Public RPC | `https://rpc.elysium.kinetiq.xyz`, testnet `https://testnet-rpc.elysium.kinetiq.xyz` |
 | Explorer | `elysium.kinetiq.xyz/explorer` |
 | Paid RPC | Alchemy, QuickNode, Dwellir, Chainstack all list it |
 | DEX venues | Uniswap v4 and Aerodrome Slipstream pools are indexed by Bitquery |
 | Launchpads | Montra (dominant by volume), Ascend, Navo, others |
 
-Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782). Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
+Measured on the public RPC on 2026-12-18:
+
+| | |
+|---|---|
+| Node | `nitro` (`web3_clientVersion`), so Arbitrum Nitro rules apply |
+| Block time | 0.14 s on average over the last 100,000 blocks (block 27,268,621) |
+| Finality | `safe` and `finalized` both sat 3,367 blocks (about 8 minutes) behind the head: the last batch posted to HyperEVM. Deposits are credited at `safe` |
+| `eth_getLogs` | No block-span limit hit up to 100,000 blocks; the cap is **10,000 logs per query** (error -32005). The indexer splits a range in halves when it hits it |
+| Deployed standard contracts | ERC-4337 EntryPoint v0.7 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`) and v0.8, Multicall3, Permit2, the CREATE2 deployer `0x4e59…956C`, the Safe singleton factory |
+| Quirk | PowerShell's `Invoke-RestMethod` timed out against this RPC from Windows while `curl` answered at once. Use a plain HTTP client |
+
+Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782), and viem's `elysiumTestnet` export points at the unrelated one, so define the chain by hand. Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
 
 Why it fits us: the users we want already live in the Hyperliquid ecosystem, and big-cap perp data from Hyperliquid is free (section 2).
 

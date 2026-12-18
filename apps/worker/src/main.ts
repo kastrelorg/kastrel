@@ -103,21 +103,26 @@ if (env.ELYSIUM_RPC_URL) {
   const tokens: Token[] = []
   if (env.KSTR_TOKEN_ADDRESS) tokens.push({ address: env.KSTR_TOKEN_ADDRESS, symbol: 'KSTR', decimals: 18 })
   if (env.USDC_TOKEN_ADDRESS) tokens.push({ address: env.USDC_TOKEN_ADDRESS, symbol: 'USDC', decimals: 6 })
-  if (tokens.length) {
-    const deps = {
-      rpc, store,
-      async priceUsd(symbol: string) {
-        if (symbol === 'USDC') return 1
-        // valued at the TWAP mark, so a deposit cannot be inflated by pumping the pool for one block
-        if (kstrMark === undefined) throw new Error('no KSTR mark yet; the deposit waits for one')
-        return kstrMark
-      },
-      credit: async (account: string, usd: number, ref: string) => void (await writer.submit({ kind: 'credit', account, amount: usd, reason: ref })),
-    }
-    const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, confirmations: 12, maxRange: 1000 }
-    poll(5000, () => scanOnce(cfg, deps), 'deposit scan')
-    poll(60_000, () => recheck(deps, 600), 'deposit recheck')
+  const deps = {
+    rpc, store,
+    async priceUsd(symbol: string) {
+      if (symbol === 'USDC') return 1
+      if (symbol === 'HYPE') {
+        const hype = mids.get('HYPE')
+        if (!hype) throw new Error('no HYPE price yet; the deposit waits for one')
+        return hype
+      }
+      // valued at the TWAP mark, so a deposit cannot be inflated by pumping the pool for one block
+      if (kstrMark === undefined) throw new Error('no KSTR mark yet; the deposit waits for one')
+      return kstrMark
+    },
+    credit: async (account: string, usd: number, ref: string) => void (await writer.submit({ kind: 'credit', account, amount: usd, reason: ref })),
   }
+  // ~7 blocks a second: 2000 blocks is under 5 minutes, and the safe line moves in batch-sized jumps
+  const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, native: { symbol: 'HYPE', decimals: 18 }, finality: 'safe' as const, maxRange: 2000 }
+  poll(5000, () => scanOnce(cfg, deps), 'deposit scan')
+  // about 30 minutes of blocks
+  poll(60_000, () => recheck(deps, 15_000), 'deposit recheck')
 }
 
 process.on('SIGINT', () => {

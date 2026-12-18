@@ -211,9 +211,9 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 **Deposit.**
 1. The wallet page shows the vault address and a QR code, with the accepted tokens (KSTR, HYPE, USDC on Elysium).
-2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads ERC20 transfers into vault addresses once they are 12 blocks deep, in ranges the RPC accepts.
+2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads deposits once their block is at or below the node's `safe` block, the last one posted to HyperEVM (about 8 minutes behind the head on Elysium's 0.14 s blocks). A range that hits the RPC's 10,000-log cap is split in halves until it fits.
 3. Each transfer is valued in USD and credited under the key chain, transaction and log index. The ledger's unique key makes posting twice a no-op, and the credit is posted before the deposit row is written, so a crash between the two retries into a no-op instead of losing the deposit.
-4. Deposits from the last 600 blocks are re-checked every minute. If a block was replaced, the deposit is reversed with its own ledger row and marked `reorged`.
+4. Deposits from the last 15,000 blocks (about 30 minutes) are re-checked every minute. If a block was replaced, the deposit is reversed with its own ledger row and marked `reorged`.
 5. Native HYPE sends emit no transfer log and are not credited yet. Either the indexer tracks balances, or deposits take wrapped HYPE only; this is an open decision.
 
 **Withdraw.**
@@ -336,7 +336,6 @@ Decisions:
 
 To verify before building on it:
 
-- Elysium chain ID 99901 from an official Kinetiq source, the RPC's `eth_getLogs` block range limit, and the confirmation count to credit deposits.
 - The KSTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KSTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
 - Privy or Turnkey signing on chain 99901.
 - X API access tier and cost for OAuth sign-in with `users.read`.
