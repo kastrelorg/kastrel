@@ -1,8 +1,8 @@
-import type { Candle } from '@kestrel/market'
+import type { Candle } from './types.ts'
 
 /*
- * One WebSocket to Hyperliquid for the whole app. Prices, books and trades fan out from here to
- * the writer and, over the bus, to every browser. Reconnects with backoff and resubscribes.
+ * One WebSocket to Hyperliquid. The worker feeds its writer from it; the web app opens its own per
+ * browser. Subscribes only to what it has a handler for, reconnects with backoff and resubscribes.
  */
 
 export const HL_WS = 'wss://api.hyperliquid.xyz/ws'
@@ -41,8 +41,10 @@ export function hyperliquidFeed(coins: string[], h: FeedHandlers, o: FeedOptions
   const delay = o.delay ?? ((fn, ms) => setTimeout(fn, ms))
   const subs: object[] = h.mids ? [{ type: 'allMids' }] : []
   for (const coin of coins) {
-    subs.push({ type: 'l2Book', coin }, { type: 'trades', coin }, { type: 'activeAssetCtx', coin })
-    for (const interval of o.candleIntervals ?? ['1m']) subs.push({ type: 'candle', coin, interval })
+    if (h.book) subs.push({ type: 'l2Book', coin })
+    if (h.trades) subs.push({ type: 'trades', coin })
+    if (h.ctx) subs.push({ type: 'activeAssetCtx', coin })
+    if (h.candle) for (const interval of o.candleIntervals ?? ['1m']) subs.push({ type: 'candle', coin, interval })
   }
 
   let ws: WsLike

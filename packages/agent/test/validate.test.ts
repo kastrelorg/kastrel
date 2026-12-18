@@ -30,6 +30,17 @@ test('nested arrays are checked', () => {
   assert.ok(errs.includes('$.points[0].time: expected integer'))
 })
 
+test('a note needs a place and a basis; wrong_if and reply_to are optional', () => {
+  const note = toolByName.get('write_note')!
+  assert.equal(note.runs, 'client')
+  assert.equal(note.minLevel, 1)
+  const base = { at: { time: 1797588000, price: 45120 }, title: 'Held as support', text: 'Old resistance held on the retest.', basis: 'rbs:1797588000' }
+  assert.deepEqual(validate(note.input_schema, base), [])
+  assert.deepEqual(validate(note.input_schema, { ...base, wrong_if: { close: 'below', price: 44980 }, reply_to: 'n1' }), [])
+  assert.ok(validate(note.input_schema, { ...base, wrong_if: { close: 'under', price: 1 } }).length)
+  assert.ok(validate(note.input_schema, { ...base, text: 'x'.repeat(281) }).length)
+})
+
 test('the agent has no way to move funds out', () => {
   for (const t of TOOLS) assert.doesNotMatch(t.name, /withdraw|transfer|send|export|key|address/)
   // the one tool that touches real funds takes no destination: the contract keeps the proceeds

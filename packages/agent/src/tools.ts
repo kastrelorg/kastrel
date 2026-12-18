@@ -127,10 +127,23 @@ export const TOOLS: ToolDef[] = [
     }),
   },
   {
-    name: 'clear_drawings',
-    description: 'Remove your drawings: the listed ids, or all of them when ids is omitted.',
+    name: 'write_note',
+    description: 'Pin a short written note to a candle on the chart: what you see there and why it matters. Or comment under one of your earlier notes by passing its id in reply_to. Give wrong_if when a close beyond a price would prove the note wrong; the app watches it and comments on the note when that happens. Keep to three notes or fewer per read.',
     runs: 'client', minLevel: 1,
-    input_schema: obj({ ids: { type: 'array', items: str('Drawing id', 32), maxItems: 50 } }, []),
+    input_schema: obj({
+      at: point,
+      title: str('Headline, shown on the pin', 40),
+      text: str('The note itself, one or two plain sentences', 280),
+      basis: str('detect_structure id, or "manual"', 32),
+      wrong_if: obj({ close: oneOf('Side of the price a candle must close on', ['above', 'below']), price: num('Price', 0) }),
+      reply_to: str('Id of the note this comments on', 32),
+    }, ['at', 'title', 'text', 'basis']),
+  },
+  {
+    name: 'clear_drawings',
+    description: 'Remove your drawings and notes: the listed ids, or all of them when ids is omitted.',
+    runs: 'client', minLevel: 1,
+    input_schema: obj({ ids: { type: 'array', items: str('Drawing or note id', 32), maxItems: 50 } }, []),
   },
   {
     name: 'type_in_field',

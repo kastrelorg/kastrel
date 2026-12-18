@@ -25,15 +25,15 @@ class FakeWs implements WsLike {
   }
 }
 
-test('without a mids handler the slow allMids channel is not subscribed', () => {
+test('without a mids handler the slow allMids channel is not subscribed', t => {
   FakeWs.all = []
   const feed = hyperliquidFeed(['ETH'], { ctx: () => {} }, { WebSocketImpl: FakeWs, delay: () => {} })
+  t.after(() => feed.stop())
   FakeWs.all[0].onopen!()
-  assert.deepEqual(FakeWs.all[0].sent.map(s => JSON.parse(s).subscription.type), ['l2Book', 'trades', 'activeAssetCtx', 'candle'])
-  feed.stop()
+  assert.deepEqual(FakeWs.all[0].sent.map(s => JSON.parse(s).subscription.type), ['activeAssetCtx'], 'only what has a handler')
 })
 
-test('subscribes on open, parses every channel, reconnects with backoff and resubscribes', () => {
+test('subscribes on open, parses every channel, reconnects with backoff and resubscribes', t => {
   FakeWs.all = []
   const got: Record<string, unknown[]> = { mids: [], ctx: [], book: [], trades: [] }
   const waits: number[] = []
@@ -42,7 +42,7 @@ test('subscribes on open, parses every channel, reconnects with backoff and resu
     mids: m => got.mids.push(m.get('BTC')),
     ctx: (coin, c) => got.ctx.push([coin, c.mark, c.mid, c.funding]),
     book: (coin, b) => got.book.push([coin, b.bids[0], b.asks[0]]),
-    trades: (coin, t) => got.trades.push([coin, t[0]]),
+    trades: (coin, list) => got.trades.push([coin, list[0]]),
   }, {
     WebSocketImpl: FakeWs,
     delay: (fn, ms) => {
@@ -50,11 +50,12 @@ test('subscribes on open, parses every channel, reconnects with backoff and resu
       later.push(fn)
     },
   })
+  t.after(() => feed.stop()) // or a failed assertion leaves the ping timer running and the run hangs
 
   const ws = FakeWs.all[0]
   ws.onopen!()
   const subs = ws.sent.map(s => JSON.parse(s).subscription.type)
-  assert.deepEqual(subs, ['allMids', 'l2Book', 'trades', 'activeAssetCtx', 'candle'])
+  assert.deepEqual(subs, ['allMids', 'l2Book', 'trades', 'activeAssetCtx'], 'no candle handler, no candle subscription')
 
   ws.push('allMids', { mids: { BTC: '44800.5' } })
   // shape copied from a live message
@@ -74,7 +75,7 @@ test('subscribes on open, parses every channel, reconnects with backoff and resu
   assert.deepEqual(waits, [1000, 2000])
   const again = FakeWs.all[2]
   again.onopen!()
-  assert.equal(again.sent.length, 5, 'a new socket resubscribes to everything')
+  assert.equal(again.sent.length, 4, 'a new socket resubscribes to everything')
 
   feed.stop()
   assert.equal(later.length, 0, 'a stopped feed does not come back')
