@@ -1,0 +1,127 @@
+import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kestrel/paper-engine'
+import type { Hex } from 'viem'
+import { createBus } from './bus.ts'
+import { hyperliquidFeed } from './feed.ts'
+import { recheck, scanOnce, type Token } from './indexer.ts'
+import { kstrWatcher } from './kstr.ts'
+import { jsonRpc } from './rpc.ts'
+import { every, settleFunding } from './scheduler.ts'
+import { memoryStore, type WriterEvent } from './store.ts'
+import { createWriter } from './writer.ts'
+
+// Wires the worker from env. Runs on the in-memory store until the Postgres store lands with the web app.
+
+const env = process.env
+if (env.NODE_ENV === 'production') throw new Error('no Postgres store yet; refusing to keep production state in memory')
+
+export type Topics = {
+  quote: { market: string; quote: Quote }
+  book: { market: string } & Book
+  trades: { market: string; trades: { side: 'buy' | 'sell'; price: number; size: number; time: number }[] }
+  events: WriterEvent[]
+}
+
+const bus = createBus<Topics>()
+const { store } = memoryStore()
+const writer = createWriter({ markets: MARKETS, store, publish: events => bus.emit('events', events) })
+await writer.restore()
+
+const die = (err: unknown) => {
+  // a failed write stops the writer for good; the supervisor restarts us from the database
+  console.error('writer stopped', err)
+  process.exit(1)
+}
+
+const coins = Object.keys(BIG_CAPS)
+const books = new Map<string, Book>()
+const mids = new Map<string, number>()
+
+// quotes come from each coin's context push (about 1/s): allMids arrives too rarely and would trip the 3 s staleness guard
+const feed = hyperliquidFeed(coins, {
+  ctx: (coin, c) => {
+    if (!(c.mid > 0 && c.mark > 0)) return
+    mids.set(coin, c.mid)
+    const quote: Quote = { spot: c.mid, mark: c.mark, ts: Date.now(), book: books.get(coin) }
+    bus.emit('quote', { market: `${coin}-PERP`, quote })
+    writer.quote(`${coin}-PERP`, quote).catch(die)
+  },
+  book: (coin, b) => {
+    books.set(coin, b)
+    bus.emit('book', { market: `${coin}-PERP`, ...b })
+  },
+  trades: (coin, trades) => bus.emit('trades', { market: `${coin}-PERP`, trades }),
+})
+
+const stops: (() => void)[] = [
+  feed.stop,
+  every(3_600_000, async () => void (await settleFunding(writer, [...MARKETS.keys()]))),
+]
+
+/** setInterval that skips a beat instead of stacking calls when the last one is still running */
+function poll(ms: number, fn: () => Promise<unknown>, label: string) {
+  let busy = false
+  const timer = setInterval(async () => {
+    if (busy) return
+    busy = true
+    try {
+      await fn()
+    } catch (err) {
+      if (writer.stopped) die(err)
+      console.error(`${label} failed`, err)
+    } finally {
+      busy = false
+    }
+  }, ms)
+  stops.push(() => clearInterval(timer))
+}
+
+if (env.ELYSIUM_RPC_URL) {
+  if (!env.ELYSIUM_CHAIN_ID) throw new Error('ELYSIUM_CHAIN_ID is required with ELYSIUM_RPC_URL')
+  const rpc = jsonRpc(env.ELYSIUM_RPC_URL)
+  let kstrMark: number | undefined
+
+  if (env.KSTR_STATE_VIEW && env.KSTR_POOL_ID) {
+    const paired = env.KSTR_PAIRED_WITH ?? 'HYPE'
+    const read = kstrWatcher(rpc, {
+      stateView: env.KSTR_STATE_VIEW as Hex,
+      poolId: env.KSTR_POOL_ID as Hex,
+      decimals0: Number(env.KSTR_POOL_DECIMALS0 ?? 18),
+      decimals1: Number(env.KSTR_POOL_DECIMALS1 ?? 18),
+      invert: env.KSTR_POOL_INVERT === 'true',
+      twapMs: 300_000,
+      maxDeviation: 0.05,
+    }, () => (paired === 'USDC' ? 1 : mids.get('HYPE')))
+    poll(1000, async () => {
+      const quote = await read()
+      if (!quote) return
+      kstrMark = quote.mark
+      bus.emit('quote', { market: 'KSTR-PERP', quote })
+      await writer.quote('KSTR-PERP', quote)
+    }, 'kstr pool read')
+  }
+
+  const tokens: Token[] = []
+  if (env.KSTR_TOKEN_ADDRESS) tokens.push({ address: env.KSTR_TOKEN_ADDRESS, symbol: 'KSTR', decimals: 18 })
+  if (env.USDC_TOKEN_ADDRESS) tokens.push({ address: env.USDC_TOKEN_ADDRESS, symbol: 'USDC', decimals: 6 })
+  if (tokens.length) {
+    const deps = {
+      rpc, store,
+      async priceUsd(symbol: string) {
+        if (symbol === 'USDC') return 1
+        // valued at the TWAP mark, so a deposit cannot be inflated by pumping the pool for one block
+        if (kstrMark === undefined) throw new Error('no KSTR mark yet; the deposit waits for one')
+        return kstrMark
+      },
+      credit: async (account: string, usd: number, ref: string) => void (await writer.submit({ kind: 'credit', account, amount: usd, reason: ref })),
+    }
+    const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, confirmations: 12, maxRange: 1000 }
+    poll(5000, () => scanOnce(cfg, deps), 'deposit scan')
+    poll(60_000, () => recheck(deps, 600), 'deposit recheck')
+  }
+}
+
+process.on('SIGINT', () => {
+  for (const stop of stops) stop()
+  process.exit(0)
+})
+console.log(`worker up: ${coins.join(', ')} from Hyperliquid${env.ELYSIUM_RPC_URL ? ', Elysium connected' : ''}`)

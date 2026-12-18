@@ -1,0 +1,14 @@
+{
+  "name": "@kestrel/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@kestrel/market": "workspace:*",
+    "@kestrel/paper-engine": "workspace:*",
+    "viem": "^2.58.14"
+  }
+}
