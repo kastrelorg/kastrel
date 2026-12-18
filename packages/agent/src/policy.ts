@@ -32,6 +32,25 @@ export interface AccountView {
   realizedToday: number
   /** set by the server from the calendar (highImpactNear) while a high-impact US release is near */
   eventGuard?: { release: string; at: number }
+  /** the user's wallet contract as last read from chain; absent before it is deployed */
+  wallet?: WalletView
+}
+
+/**
+ * The wallet contract enforces every one of these again on chain. Policy checks them first so a
+ * refusal comes back as a reason the agent can explain, not as a reverted transaction.
+ */
+export interface WalletView {
+  /** the agent's signer is the wallet's operator */
+  agentEnabled: boolean
+  /** the platform's guardian has stopped every operator */
+  paused: boolean
+  /** pools the owner approved for the agent, with the symbols of their two tokens */
+  pools: { id: string; tokens: [string, string] }[]
+  /** by symbol, in whole tokens */
+  balances: Record<string, number>
+  /** what is left of today's swap allowance, by symbol, in whole tokens */
+  capLeft: Record<string, number>
 }
 
 export type Decision =
@@ -79,6 +98,22 @@ export function authorize(tool: ToolDef, input: Record<string, unknown>, limits:
     }
     case 'cancel_order': {
       if (!account.orders.some(o => o.id === input.order_id)) return deny('not_owned')
+      return delegated ? allow : ask('needs_approval')
+    }
+    case 'wallet_swap': {
+      const w = account.wallet
+      if (!w) return deny('no_wallet')
+      if (w.paused) return deny('operators_paused')
+      if (!w.agentEnabled) return deny('agent_not_enabled')
+      const pool = w.pools.find(p => p.id === input.pool)
+      if (!pool) return deny('pool_not_allowed')
+      const sell = input.sell as string
+      const amount = input.amount as number
+      if (!pool.tokens.includes(sell)) return deny('token_not_in_pool')
+      if (!(amount > 0)) return deny('zero_amount')
+      if (amount > (w.balances[sell] ?? 0)) return deny('over_balance')
+      if (amount > (w.capLeft[sell] ?? 0)) return deny('over_daily_cap')
+      // the owner's allowance is the delegation: inside it, level 3 needs no tap
       return delegated ? allow : ask('needs_approval')
     }
     default:

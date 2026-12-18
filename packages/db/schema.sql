@@ -32,60 +32,60 @@ create table passkeys (
 
 -- ───────────────────────── custody ─────────────────────────
 
--- One embedded wallet per account. Keys live with the provider; we hold an id, never a key.
-create table vaults (
-  account_id          uuid primary key references accounts,
-  chain_id            int not null,               -- 99901 Elysium mainnet
-  address             text not null unique,
-  provider            text not null check (provider in ('privy', 'turnkey')),
-  provider_wallet_id  text not null,
-  provider_policy_id  text,                       -- provider-side rule: outbound only to the allowlist
-  created_at          timestamptz not null default now()
+-- One KestrelWallet contract per account (packages/chain). The user's own key owns it; the agent's
+-- signer may be its operator, swap-only inside caps the owner sets. We hold no key that can move
+-- funds out of it.
+create table wallets (
+  account_id     uuid primary key references accounts,
+  chain_id       int not null,                    -- 99901 Elysium mainnet
+  address        text not null unique,            -- CREATE2 from the factory, salted by the owner
+  owner_address  text not null,                   -- the sign-in wallet, accounts.owner_address
+  operator       text,                            -- the agent's signer while the owner allows it
+  deploy_tx      text,                            -- the address is shown for deposits only once this is final
+  created_at     timestamptz not null default now()
 );
 
-create table deposits (
-  id             uuid primary key default gen_random_uuid(),
-  account_id     uuid not null references accounts,
-  chain_id       int not null,
-  tx_hash        text not null,
-  log_index      int not null,
-  token          text not null,
-  amount         numeric(78, 0) not null check (amount > 0),
-  usd_value      numeric(38, 8),                  -- priced when credited (TWAP for KSTR); counts toward the $100 entry
-  block_number   bigint not null,
-  status         text not null default 'seen' check (status in ('seen', 'confirmed', 'credited', 'reorged')),
-  seen_at        timestamptz not null default now(),
-  credited_at    timestamptz,
-  unique (chain_id, tx_hash, log_index)
-);
-
--- A new address can be used 24 hours after it is added, and adding one needs a passkey.
-create table withdraw_addresses (
-  id           uuid primary key default gen_random_uuid(),
-  account_id   uuid not null references accounts,
-  address      text not null,
-  label        text,
-  added_at     timestamptz not null default now(),
-  usable_from  timestamptz not null default now() + interval '24 hours',
-  removed_at   timestamptz,
-  unique (account_id, address)
-);
-
-create table withdrawals (
-  id            uuid primary key default gen_random_uuid(),
+-- What the indexer read from the chain: deposits in, the owner's withdrawals out, swaps inside the
+-- wallet (two rows, one per leg). Each row also posts one ledger row in the same transaction.
+create table chain_entries (
+  key           text primary key,                 -- chain:tx:log, plus :sold or :bought for a swap leg
   account_id    uuid not null references accounts,
-  address_id    uuid not null references withdraw_addresses,
+  kind          text not null check (kind in ('deposit', 'withdrawal', 'swap')),
   token         text not null,
-  amount        numeric(78, 0) not null check (amount > 0),
-  step_up       text not null check (step_up in ('passkey', 'totp')),
-  status        text not null default 'requested'
-                check (status in ('requested', 'review', 'approved', 'broadcast', 'confirmed', 'failed', 'cancelled')),
-  reviewed_by   text,
-  tx_hash       text,
-  requested_at  timestamptz not null default now(),
-  done_at       timestamptz
+  amount        numeric(78, 0) not null check (amount <> 0),  -- signed base units, positive into the wallet
+  usd_value     numeric(38, 8) not null,          -- signed, at the price when read (TWAP for KSTR)
+  counterparty  text not null,                    -- sender of a deposit, recipient of a withdrawal, caller of a swap
+  block_number  bigint not null,
+  block_hash    text not null,
+  status        text not null default 'posted' check (status in ('posted', 'reorged')),
+  seen_at       timestamptz not null default now()
 );
-create index withdrawals_open on withdrawals (status) where status in ('requested', 'review', 'approved', 'broadcast');
+create index chain_entries_recent on chain_entries (block_number) where status = 'posted';
+
+-- The season's deposit rule: deposits less withdrawals, each at its own price. Swaps are left out
+-- because they only move value between tokens in the same wallet.
+create view held_deposits as
+  select account_id, greatest(sum(usd_value), 0) as usd
+  from chain_entries where status = 'posted' and kind in ('deposit', 'withdrawal')
+  group by account_id;
+
+-- Owner actions the platform submits for the user (KestrelWallet.relay), so a user with no HYPE for
+-- gas can still withdraw or change settings. The owner's signature is the authority: we can delay
+-- one, never alter it, and the owner can always send the same call directly.
+create table relays (
+  id          uuid primary key default gen_random_uuid(),
+  account_id  uuid not null references accounts,
+  wallet      text not null,
+  nonce       numeric(78, 0) not null,
+  call_data   text not null,
+  deadline    timestamptz not null,
+  signature   text not null,
+  status      text not null default 'queued' check (status in ('queued', 'sent', 'confirmed', 'failed', 'expired')),
+  tx_hash     text,
+  error       text,
+  created_at  timestamptz not null default now(),
+  unique (wallet, nonce)
+);
 
 -- Every balance change, on-chain or paper. Balances are sums, never stored.
 create table ledger_entries (
@@ -94,7 +94,7 @@ create table ledger_entries (
   asset       text not null,                      -- KSTR, HYPE, USDC on chain; USD is the paper trading balance
   amount      numeric(38, 18) not null,           -- signed
   kind        text not null check (kind in (
-                'deposit', 'withdrawal', 'withdrawal_fee', 'season_grant',
+                'deposit', 'withdrawal', 'swap', 'season_grant',
                 'trade_margin', 'trade_payout', 'trade_fee', 'funding', 'reward_claim', 'adjustment')),
   ref_type    text not null,
   ref_id      text not null,

@@ -59,6 +59,35 @@ test('only own positions and orders', () => {
   assert.deepEqual(authorize(t('cancel_order'), { order_id: 'o2' }, at(3), view), { kind: 'deny', reason: 'not_owned' })
 })
 
+const wallet = {
+  agentEnabled: true, paused: false,
+  pools: [{ id: '0xpool', tokens: ['HYPE', 'KSTR'] as [string, string] }],
+  balances: { HYPE: 10, KSTR: 5000 }, capLeft: { HYPE: 2, KSTR: 0 },
+}
+const swap = { pool: '0xpool', sell: 'HYPE', amount: 1, max_slippage_bps: 50, reason: 'x' }
+
+test('a wallet swap inside the allowance asks below level 3 and goes through at level 3', () => {
+  const v = { ...view, wallet }
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(2), v), { kind: 'ask', reason: 'needs_approval' })
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(3), v), { kind: 'allow' })
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(1), v), { kind: 'deny', reason: 'needs_level_2' })
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(3, { killSwitch: true }), v), { kind: 'deny', reason: 'kill_switch' })
+})
+
+test('a wallet swap is refused, with a reason, for everything the contract would refuse', () => {
+  const reason = (input: object, w: object | undefined) =>
+    (authorize(t('wallet_swap'), input as Record<string, unknown>, at(3), { ...view, wallet: w as typeof wallet }) as { reason: string }).reason
+  assert.equal(reason(swap, undefined), 'no_wallet')
+  assert.equal(reason(swap, { ...wallet, paused: true }), 'operators_paused')
+  assert.equal(reason(swap, { ...wallet, agentEnabled: false }), 'agent_not_enabled')
+  assert.equal(reason({ ...swap, pool: '0xother' }, wallet), 'pool_not_allowed')
+  assert.equal(reason({ ...swap, sell: 'USDC' }, wallet), 'token_not_in_pool')
+  assert.equal(reason({ ...swap, amount: 0 }, wallet), 'zero_amount')
+  assert.equal(reason({ ...swap, amount: 11 }, wallet), 'over_balance')
+  assert.equal(reason({ ...swap, amount: 3 }, wallet), 'over_daily_cap')
+  assert.equal(reason({ ...swap, sell: 'KSTR', amount: 1 }, wallet), 'over_daily_cap', 'no allowance set means none')
+})
+
 test('trailing a stop is delegated, loosening it never is', () => {
   assert.deepEqual(authorize(t('set_stop'), { position_id: 'p1', stop_loss: 61000 }, at(3), view), { kind: 'allow' })
   assert.deepEqual(authorize(t('set_stop'), { position_id: 'p1', stop_loss: 59000 }, at(3), view), { kind: 'ask', reason: 'loosens_stop' })

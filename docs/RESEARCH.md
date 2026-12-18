@@ -27,6 +27,14 @@ Measured on the public RPC on 2026-12-18:
 | Deployed standard contracts | ERC-4337 EntryPoint v0.7 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`) and v0.8, Multicall3, Permit2, the CREATE2 deployer `0x4e59…956C`, the Safe singleton factory |
 | Quirk | PowerShell's `Invoke-RestMethod` timed out against this RPC from Windows while `curl` answered at once. Use a plain HTTP client |
 
+Uniswap v4 on Elysium, found from swap logs on 2026-12-19 (head block 27,288,007). No official deployment list for this chain was found, so these are what the chain shows, not what Uniswap publishes:
+
+| | |
+|---|---|
+| PoolManager candidates | `0x5c54a7293d96b11a29a0256ee8dfdbc3059637da`, about 26,000 swaps in the last 30,000 blocks; `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`, about 6,500. Both carry 24,009 bytes of code and answer v4's `unlock`, `swap`, `sync`, `settle`, `take`, `extsload`, `initialize` and `protocolFeeController`; `owner()` returns zero on both |
+| Recent pools | native HYPE (currency0 = zero address) against new tokens, fee 0, tick spacing 200, hooks `0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC`, most likely a launchpad's |
+| For us | The wallet contract takes its PoolManager at deployment (`POOL_MANAGER`), so the choice is made once per factory. **Verify** which one KSTR's pool lives on, and fork-test a swap through it, before deploying |
+
 Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782), and viem's `elysiumTestnet` export points at the unrelated one, so define the chain by hand. Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
 
 Why it fits us: the users we want already live in the Hyperliquid ecosystem, and big-cap perp data from Hyperliquid is free (section 2).
@@ -82,7 +90,9 @@ There is no canonical formula. Every venue documents its own, so we pick one and
 | **Turnkey** | Policy engine runs inside the enclave, raw EVM signing works on any chain ID | Lower-level, more glue code |
 | **Coinbase CDP server wallets** | TEE keys, spend limits, allowlists | Built around Coinbase-supported networks; Elysium support unlikely, **verify** |
 
-Recommendation: Privy or Turnkey for the per-user vault, with the agent signing through a **separate, scoped key**. For live trading on Hyperliquid, the native **API (agent) wallet** fits: the master wallet approves an agent address once, and the agent can place orders. Third-party docs describe these as trade-only with no withdrawal rights; **verify** against Hyperliquid's own "approve an API wallet" docs, and set an expiry on every agent key.
+Chosen instead (2026-12-19): a wallet contract per user that the user's own key owns, with the agent as a swap-only operator inside on-chain daily caps (SYSTEM.md section 6). The limits then live in the contract rather than in a provider's policy engine, no third party holds a key, and chain 99901 needs no provider support. The providers above stay the fallback if account abstraction on Elysium turns out to be needed.
+
+The earlier recommendation was Privy or Turnkey for the per-user vault, with the agent signing through a **separate, scoped key**. For live trading on Hyperliquid, the native **API (agent) wallet** fits: the master wallet approves an agent address once, and the agent can place orders. Third-party docs describe these as trade-only with no withdrawal rights; **verify** against Hyperliquid's own "approve an API wallet" docs, and set an expiry on every agent key.
 
 Non-negotiables:
 

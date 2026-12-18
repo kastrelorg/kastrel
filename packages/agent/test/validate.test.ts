@@ -30,8 +30,12 @@ test('nested arrays are checked', () => {
   assert.ok(errs.includes('$.points[0].time: expected integer'))
 })
 
-test('the agent has no way to move funds', () => {
+test('the agent has no way to move funds out', () => {
   for (const t of TOOLS) assert.doesNotMatch(t.name, /withdraw|transfer|send|export|key|address/)
+  // the one tool that touches real funds takes no destination: the contract keeps the proceeds
+  const swap = toolByName.get('wallet_swap')!
+  assert.deepEqual(Object.keys(swap.input_schema.properties!), ['pool', 'sell', 'amount', 'max_slippage_bps', 'reason'])
+  assert.equal(swap.runs, 'gated')
 })
 
 test('API copies are strict and carry bounds as text only', () => {

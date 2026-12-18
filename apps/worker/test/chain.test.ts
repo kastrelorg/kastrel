@@ -1,20 +1,27 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decodeFunctionData, encodeFunctionResult, type Hex } from 'viem'
-import { NATIVE_RECEIVED_TOPIC, recheck, scanOnce, TRANSFER_TOPIC, type IndexerConfig, type IndexerDeps } from '../src/indexer.ts'
+import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, encodeFunctionResult, toHex, type Hex } from 'viem'
+import { NATIVE, WALLET_ABI } from '@kestrel/chain'
+import { recheck, scanOnce, TRANSFER_TOPIC, type IndexerConfig, type IndexerDeps } from '../src/indexer.ts'
 import { kstrWatcher, poolQuoteUsd, STATE_VIEW } from '../src/kstr.ts'
 import { hex, type Rpc } from '../src/rpc.ts'
-import { memoryStore } from '../src/store.ts'
+import { heldDepositUsd, memoryStore } from '../src/store.ts'
 
 const KSTR = '0x00000000000000000000000000000000000000a1'
 const OTHER = '0x00000000000000000000000000000000000000b2'
-const VAULT = '0x00000000000000000000000000000000000000c3'
+const WALLET = '0x00000000000000000000000000000000000000c3'
 const STRANGER = '0x00000000000000000000000000000000000000d4'
+const POOL_MANAGER = '0x00000000000000000000000000000000000000e5'
+const AGENT = '0x00000000000000000000000000000000000000f6'
+const WALLET2 = '0x00000000000000000000000000000000000000c4'
+const E18 = 10n ** 18n
 const topic = (addr: string) => `0x${addr.slice(2).padStart(64, '0')}`
 
+interface RawLog { address: string; topics: string[]; data: string; blockNumber: string; blockHash: string; transactionHash: string; logIndex: string }
+type WalletEventName = 'NativeReceived' | 'Withdrawn' | 'Swapped'
+
 function chain() {
-  // native: an event emitted by the wallet at `address` itself, the way the wallet contract reports HYPE
-  const logs: { address: string; to: string; amount: bigint; block: number; tx: string; index: number; hash: string; native?: boolean }[] = []
+  const logs: RawLog[] = []
   const state = { head: 100, safe: 0, maxLogs: Infinity }
   const getLogsCalls: [number, number][] = []
   const rpc: Rpc = {
@@ -25,49 +32,51 @@ function chain() {
         return { number: hex(state.safe) } as T
       }
       if (method === 'eth_getLogs') {
-        const f = params[0] as { fromBlock: string; toBlock: string; address?: string[]; topics: string[] }
+        const f = params[0] as { fromBlock: string; toBlock: string; address?: string[]; topics: (string | string[])[] }
         const [from, to] = [parseInt(f.fromBlock, 16), parseInt(f.toBlock, 16)]
         getLogsCalls.push([from, to])
-        const native = f.topics[0] === NATIVE_RECEIVED_TOPIC
-        const hits = logs
-          .filter(l => l.block >= from && l.block <= to && !!l.native === native && (native || f.address!.includes(l.address)))
-          .map(l => ({
-            address: l.address, topics: native ? [NATIVE_RECEIVED_TOPIC, topic(STRANGER)] : [TRANSFER_TOPIC, topic(STRANGER), topic(l.to)], data: hex(Number(l.amount)),
-            blockNumber: hex(l.block), blockHash: l.hash, transactionHash: l.tx, logIndex: hex(l.index),
-          }))
+        const first = ([] as string[]).concat(f.topics[0])
+        const hits = logs.filter(l => {
+          const b = parseInt(l.blockNumber, 16)
+          return b >= from && b <= to && first.includes(l.topics[0]) && (!f.address || f.address.includes(l.address))
+        })
         if (hits.length > state.maxLogs) throw new Error('rpc eth_getLogs: logs count limit exceeded (10000) consider refine/narrow down your query')
         return hits as T
       }
       if (method === 'eth_getTransactionReceipt') {
-        const l = logs.find(x => x.tx === params[0])
-        return (l ? { blockHash: l.hash } : null) as T
+        const l = logs.find(x => x.transactionHash === params[0])
+        return (l ? { blockHash: l.blockHash } : null) as T
       }
       throw new Error(`unexpected ${method}`)
     },
   }
-  return { rpc, logs, state, getLogsCalls }
+  const at = (block: number, tx: string, index: number, hash = `0xh${block}`) =>
+    ({ blockNumber: hex(block), blockHash: hash, transactionHash: tx, logIndex: hex(index) })
+  return {
+    rpc, logs, state, getLogsCalls,
+    transfer(token: string, from: string, to: string, amount: bigint, block: number, tx: string, index: number, hash?: string) {
+      logs.push({ address: token, topics: [TRANSFER_TOPIC, topic(from), topic(to)], data: toHex(amount, { size: 32 }), ...at(block, tx, index, hash) })
+    },
+    /** an event emitted by the wallet contract at `wallet` itself */
+    emit(wallet: string, eventName: WalletEventName, args: Record<string, string>, values: bigint[], block: number, tx: string, index: number, hash?: string) {
+      const topics = encodeEventTopics({ abi: WALLET_ABI, eventName, args } as never) as string[]
+      const data = encodeAbiParameters(values.map(() => ({ type: 'uint256' })), values)
+      logs.push({ address: wallet, topics, data, ...at(block, tx, index, hash) })
+    },
+  }
 }
 
 function indexer() {
   const c = chain()
   const mem = memoryStore()
-  mem.addVault(VAULT, 'acct1')
-  const credits: [string, number, string][] = []
-  const seen = new Set<string>()
-  let failCredits = 0
-  const deps: IndexerDeps = {
-    rpc: c.rpc, store: mem.store,
-    priceUsd: async () => 0.5,
-    // idempotent by reference, like the writer
-    async credit(account, usd, ref) {
-      if (failCredits > 0 && failCredits--) throw new Error('writer busy')
-      if (seen.has(ref)) return
-      seen.add(ref)
-      credits.push([account, usd, ref])
-    },
+  mem.addWallet(WALLET, 'acct1')
+  const deps: IndexerDeps = { rpc: c.rpc, store: mem.store, priceUsd: async s => (s === 'HYPE' ? 40 : 0.5) }
+  const cfg: IndexerConfig = {
+    chainId: 99901, tokens: [{ address: KSTR, symbol: 'KSTR', decimals: 18 }], native: { symbol: 'HYPE', decimals: 18 }, finality: 12, maxRange: 50,
   }
-  const cfg: IndexerConfig = { chainId: 99901, tokens: [{ address: KSTR, symbol: 'KSTR', decimals: 18 }], finality: 12, maxRange: 50 }
-  return { ...c, mem, deps, cfg, credits, failNext: (n: number) => (failCredits = n) }
+  /** the on-chain ledger as [account, asset, kind, whole tokens, usd, ref] */
+  const ledger = () => mem.ledger.map(l => [l.account, l.asset, l.kind, Number(l.amount) / 1e18, l.usd, l.ref])
+  return { ...c, mem, deps, cfg, ledger }
 }
 
 test("with finality 'safe' only blocks at or below the node's safe block are read", async () => {
@@ -76,58 +85,103 @@ test("with finality 'safe' only blocks at or below the node's safe block are rea
   x.state.head = 5000
   x.state.safe = 40
   await x.mem.store.setCursor('deposits', 30)
-  x.logs.push({ address: KSTR, to: VAULT, amount: 10n ** 18n, block: 45, tx: '0x0a', index: 0, hash: '0xh45' })
-  assert.deepEqual(await scanOnce(x.cfg, x.deps), { from: 30, to: 40, credited: 0 })
+  x.transfer(KSTR, STRANGER, WALLET, E18, 45, '0x0a', 0)
+  assert.deepEqual(await scanOnce(x.cfg, x.deps), { from: 30, to: 40, posted: 0 })
   x.state.safe = 45
   await scanOnce(x.cfg, x.deps)
-  assert.equal(x.credits.length, 1)
+  assert.equal(x.mem.ledger.length, 1)
 })
 
 test('a range with too many logs is split until the node accepts it', async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 0)
-  for (let b = 0; b < 8; b++) x.logs.push({ address: KSTR, to: VAULT, amount: 10n ** 18n, block: b, tx: `0x1${b}`, index: 0, hash: `0xb${b}` })
+  for (let b = 0; b < 8; b++) x.transfer(KSTR, STRANGER, WALLET, E18, b, `0x1${b}`, 0, `0xb${b}`)
   x.state.maxLogs = 3
   x.cfg.maxRange = 8
   const r = await scanOnce(x.cfg, x.deps)
-  assert.equal(r!.credited, 8)
-  assert.deepEqual(x.getLogsCalls.slice(0, 3), [[0, 7], [0, 3], [0, 1]])
+  assert.equal(r!.posted, 8)
+  // the wallet-event query first (no hits), then the transfer query split in halves
+  assert.deepEqual(x.getLogsCalls.slice(0, 4), [[0, 7], [0, 7], [0, 3], [0, 1]])
 })
 
-test('native HYPE is credited from the wallet event, and only from known wallets', async () => {
+test('native HYPE is a deposit from the wallet event, and only from known wallets', async () => {
   const x = indexer()
-  x.cfg.native = { symbol: 'HYPE', decimals: 18 }
-  x.deps.priceUsd = async s => (s === 'HYPE' ? 40 : 0.5)
   await x.mem.store.setCursor('deposits', 10)
-  x.logs.push({ address: VAULT, to: VAULT, amount: 3n * 10n ** 18n, block: 20, tx: '0x20', index: 1, hash: '0xh20', native: true })
-  x.logs.push({ address: STRANGER, to: STRANGER, amount: 9n * 10n ** 18n, block: 21, tx: '0x21', index: 0, hash: '0xh21', native: true })
-  x.logs.push({ address: KSTR, to: VAULT, amount: 2n * 10n ** 18n, block: 20, tx: '0x22', index: 0, hash: '0xh20' })
+  x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [3n * E18], 20, '0x20', 1)
+  x.emit(STRANGER, 'NativeReceived', { from: STRANGER }, [9n * E18], 21, '0x21', 0)
+  x.transfer(KSTR, STRANGER, WALLET, 2n * E18, 20, '0x22', 0)
   await scanOnce(x.cfg, x.deps)
-  // credited in block and log order, the KSTR transfer (log 0) before the HYPE (log 1)
-  assert.deepEqual(x.credits, [['acct1', 1, '99901:0x22:0'], ['acct1', 120, '99901:0x20:1']])
+  // posted in block and log order, the KSTR transfer (log 0) before the HYPE (log 1)
+  assert.deepEqual(x.ledger(), [
+    ['acct1', 'KSTR', 'deposit', 2, 1, '99901:0x22:0'],
+    ['acct1', 'HYPE', 'deposit', 3, 120, '99901:0x20:1'],
+  ])
+  assert.equal(x.mem.entries.get('99901:0x20:1')!.counterparty, STRANGER)
 })
 
-test('a deposit is credited once, in USD, only after enough confirmations', async () => {
+test('a deposit is posted once, in token units with its USD value, only after enough confirmations', async () => {
   const x = indexer()
   x.state.head = 50
   await x.mem.store.setCursor('deposits', 30)
-  x.logs.push({ address: KSTR, to: VAULT, amount: 200n * 10n ** 18n, block: 45, tx: '0x01', index: 0, hash: '0xh45' })
+  x.transfer(KSTR, STRANGER, WALLET, 200n * E18, 45, '0x01', 0)
   await scanOnce(x.cfg, x.deps)
-  assert.equal(x.credits.length, 0, 'block 45 is only 5 deep')
+  assert.equal(x.mem.ledger.length, 0, 'block 45 is only 5 deep')
   x.state.head = 60
   await scanOnce(x.cfg, x.deps)
   await x.mem.store.setCursor('deposits', 30)
   await scanOnce(x.cfg, x.deps)
-  assert.deepEqual(x.credits, [['acct1', 100, '99901:0x01:0']])
+  assert.deepEqual(x.ledger(), [['acct1', 'KSTR', 'deposit', 200, 100, '99901:0x01:0']])
 })
 
-test('transfers to strangers and from unknown tokens are ignored', async () => {
+test('transfers to strangers, from unknown tokens, and from a wallet to itself are ignored', async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 10)
-  x.logs.push({ address: KSTR, to: STRANGER, amount: 10n ** 18n, block: 20, tx: '0x02', index: 0, hash: '0xh20' })
-  x.logs.push({ address: OTHER, to: VAULT, amount: 10n ** 18n, block: 21, tx: '0x03', index: 0, hash: '0xh21' })
+  x.transfer(KSTR, STRANGER, STRANGER, E18, 20, '0x02', 0)
+  x.transfer(OTHER, STRANGER, WALLET, E18, 21, '0x03', 0)
+  x.transfer(KSTR, WALLET, WALLET, E18, 22, '0x04', 0)
   await scanOnce(x.cfg, x.deps)
-  assert.equal(x.credits.length, 0)
+  assert.equal(x.mem.ledger.length, 0)
+})
+
+test("a swap posts its two legs, and the pool manager's payout in the same transaction is not a deposit", async () => {
+  const x = indexer()
+  await x.mem.store.setCursor('deposits', 10)
+  // the agent sells 3 HYPE for 100 KSTR: the pool manager pays the KSTR out, then the wallet reports
+  x.transfer(KSTR, POOL_MANAGER, WALLET, 100n * E18, 20, '0x30', 1)
+  x.emit(WALLET, 'Swapped', { by: AGENT, currencyIn: NATIVE, currencyOut: KSTR }, [3n * E18, 100n * E18], 20, '0x30', 2)
+  // a real KSTR deposit a block later
+  x.transfer(KSTR, STRANGER, WALLET, 10n * E18, 21, '0x31', 0)
+  await scanOnce(x.cfg, x.deps)
+  assert.deepEqual(x.ledger(), [
+    ['acct1', 'KSTR', 'swap', 100, 50, '99901:0x30:2:bought'],
+    ['acct1', 'HYPE', 'swap', -3, -120, '99901:0x30:2:sold'],
+    ['acct1', 'KSTR', 'deposit', 10, 5, '99901:0x31:0'],
+  ])
+  assert.equal(x.mem.entries.get('99901:0x30:2:sold')!.counterparty, AGENT, 'who swapped is kept, so agent trades can be told apart')
+  assert.equal(heldDepositUsd([...x.mem.entries.values()]), 5, 'a swap does not change what counts as deposited')
+})
+
+test("the owner's withdrawals post as negative entries and lower the held deposit, never below zero", async () => {
+  const x = indexer()
+  x.mem.addWallet(WALLET2, 'acct2')
+  await x.mem.store.setCursor('deposits', 10)
+  x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [5n * E18], 20, '0x40', 0)
+  x.emit(WALLET, 'Withdrawn', { currency: NATIVE, to: STRANGER }, [2n * E18], 21, '0x41', 0)
+  // HYPE sent from one Kestrel wallet to another: a withdrawal for one, a deposit for the other
+  x.emit(WALLET, 'Withdrawn', { currency: NATIVE, to: WALLET2 }, [E18], 22, '0x42', 0)
+  x.emit(WALLET2, 'NativeReceived', { from: WALLET }, [E18], 22, '0x42', 1)
+  // a token we do not list was never valued in, so it is not valued out either
+  x.emit(WALLET, 'Withdrawn', { currency: OTHER, to: STRANGER }, [E18], 23, '0x43', 0)
+  await scanOnce(x.cfg, x.deps)
+  assert.deepEqual(x.ledger(), [
+    ['acct1', 'HYPE', 'deposit', 5, 200, '99901:0x40:0'],
+    ['acct1', 'HYPE', 'withdrawal', -2, -80, '99901:0x41:0'],
+    ['acct1', 'HYPE', 'withdrawal', -1, -40, '99901:0x42:0'],
+    ['acct2', 'HYPE', 'deposit', 1, 40, '99901:0x42:1'],
+  ])
+  const of = (account: string) => [...x.mem.entries.values()].filter(e => e.account === account)
+  assert.equal(heldDepositUsd(of('acct1')), 80)
+  assert.equal(heldDepositUsd([...of('acct1'), { ...of('acct1')[1], key: 'more', usd: -500 }]), 0)
 })
 
 test('one scan never asks the node for more than maxRange blocks', async () => {
@@ -136,32 +190,32 @@ test('one scan never asks the node for more than maxRange blocks', async () => {
   await x.mem.store.setCursor('deposits', 100)
   await scanOnce(x.cfg, x.deps)
   await scanOnce(x.cfg, x.deps)
-  assert.deepEqual(x.getLogsCalls, [[100, 149], [150, 199]])
+  assert.deepEqual(x.getLogsCalls, [[100, 149], [100, 149], [150, 199], [150, 199]])
 })
 
-test('a credit that fails half way is retried into exactly one credit', async () => {
+test('a post that fails is retried into exactly one entry', async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 10)
-  x.logs.push({ address: KSTR, to: VAULT, amount: 10n ** 18n, block: 20, tx: '0x04', index: 0, hash: '0xh20' })
-  x.failNext(1)
-  await assert.rejects(scanOnce(x.cfg, x.deps), /writer busy/)
+  x.transfer(KSTR, STRANGER, WALLET, E18, 20, '0x04', 0)
+  x.mem.failPosts(1)
+  await assert.rejects(scanOnce(x.cfg, x.deps), /database unavailable/)
   assert.equal(await x.mem.store.cursor('deposits'), 10, 'the cursor stays put so the block is read again')
   await scanOnce(x.cfg, x.deps)
   await x.mem.store.setCursor('deposits', 10)
   await scanOnce(x.cfg, x.deps)
-  assert.equal(x.credits.length, 1)
+  assert.equal(x.mem.ledger.length, 1)
 })
 
-test('a deposit whose block was replaced is reversed once', async () => {
+test('an entry whose block was replaced is reversed once', async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 10)
-  x.logs.push({ address: KSTR, to: VAULT, amount: 4n * 10n ** 18n, block: 20, tx: '0x05', index: 0, hash: '0xh20' })
+  x.transfer(KSTR, STRANGER, WALLET, 4n * E18, 20, '0x05', 0)
   await scanOnce(x.cfg, x.deps)
   assert.equal(await recheck(x.deps, 600), 0)
-  x.logs[0].hash = '0xother'
+  x.logs[0].blockHash = '0xother'
   assert.equal(await recheck(x.deps, 600), 1)
   assert.equal(await recheck(x.deps, 600), 0)
-  assert.deepEqual(x.credits.map(c => c[1]), [2, -2])
+  assert.deepEqual(x.ledger().map(l => [l[3], l[4], l[5]]), [[4, 2, '99901:0x05:0'], [-4, -2, '99901:0x05:0:reorg']])
 })
 
 const sqrtX96 = (price: number) => BigInt(Math.round(Math.sqrt(price) * 2 ** 96))

@@ -7,6 +7,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
+    "@kestrel/chain": "workspace:*",
     "@kestrel/market": "workspace:*",
     "@kestrel/paper-engine": "workspace:*",
     "viem": "^2.58.14"

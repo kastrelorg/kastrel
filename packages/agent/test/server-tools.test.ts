@@ -25,6 +25,7 @@ const sources = (): Sources => ({
   book: async () => ({ bids: [{ price: 99.9, size: 2 }], asks: [{ price: 100.1, size: 3 }] }),
   stats: async () => ({ mark: 100 }),
   account: async a => ({ account: a }),
+  wallet: async a => ({ wallet: a }),
   kolFeed: async () => [],
   setAlert: async () => ({ id: 'al1' }),
   baseRates: [{ setup: 'choch_retest', interval: '1h', n: 120, winRate: 0.41, ci: [0.33, 0.5], avgR: 0.18 }],
@@ -94,13 +95,15 @@ test('candles are compacted and the book gets mid and spread', async () => {
   assert.equal(b.spreadBps, 20.02)
 })
 
-test('the account tool reads the caller, never an account named in the input', async () => {
+test('the account and wallet tools read the caller, never an account named in the input', async () => {
   const run = makeServerTools(sources())
   assert.deepEqual(await run('me', 'get_account', { account: 'someone_else' }), { account: 'me' })
+  assert.deepEqual(await run('me', 'get_wallet', { account: 'someone_else' }), { wallet: 'me' })
 })
 
 test('gated and browser tools are refused here', async () => {
   const run = makeServerTools(sources())
   await assert.rejects(run('a', 'propose_order', {}), /not a server tool/)
+  await assert.rejects(run('a', 'wallet_swap', {}), /not a server tool/)
   await assert.rejects(run('a', 'draw_on_chart', {}), /not a server tool/)
 })

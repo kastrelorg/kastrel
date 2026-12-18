@@ -57,9 +57,12 @@ export interface Deps {
   client: Anthropic
   limits(account: string): Promise<Limits>
   view(account: string): Promise<AccountView>
-  /** read-only tools: market data, structure scan, account, KOL feed, alerts */
+  /** read-only tools: market data, structure scan, account, wallet, KOL feed, alerts */
   runServer(account: string, name: string, input: Record<string, unknown>): Promise<unknown>
-  /** position and order changes; goes through the paper engine's single writer and its bot guards */
+  /**
+   * Position and order changes go through the paper engine's single writer and its bot guards.
+   * wallet_swap is signed by the agent's operator key and sent to the user's wallet contract.
+   */
   runGated(account: string, name: string, input: Record<string, unknown>): Promise<unknown>
   journal(entry: JournalEntry): Promise<void>
   /** streamed to the browser over SSE */

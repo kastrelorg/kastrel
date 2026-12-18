@@ -139,7 +139,6 @@ if (env.ELYSIUM_RPC_URL) {
       if (kstrMark === undefined) throw new Error('no KSTR mark yet; the deposit waits for one')
       return kstrMark
     },
-    credit: async (account: string, usd: number, ref: string) => void (await writer.submit({ kind: 'credit', account, amount: usd, reason: ref })),
   }
   // ~7 blocks a second: 2000 blocks is under 5 minutes, and the safe line moves in batch-sized jumps
   const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, native: { symbol: 'HYPE', decimals: 18 }, finality: 'safe' as const, maxRange: 2000 }

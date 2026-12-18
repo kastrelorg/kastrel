@@ -25,6 +25,8 @@ export interface Sources {
   book(market: string, depth: number): Promise<{ bids: { price: number; size: number }[]; asks: { price: number; size: number }[] }>
   stats(market: string): Promise<Record<string, number | string>>
   account(account: string): Promise<unknown>
+  /** the caller's wallet contract: balances, operator, approved pools with price, allowance left */
+  wallet(account: string): Promise<unknown>
   kolFeed(account: string, handle?: string): Promise<unknown>
   setAlert(account: string, alert: { market: string; price: number; direction: 'above' | 'below'; note: string }): Promise<{ id: string }>
   baseRates: BaseRate[]
@@ -178,6 +180,8 @@ export function makeServerTools(src: Sources) {
       }
       case 'get_account':
         return src.account(account)
+      case 'get_wallet':
+        return src.wallet(account)
       case 'get_kol_feed':
         return src.kolFeed(account, input.handle as string | undefined)
       case 'set_alert':

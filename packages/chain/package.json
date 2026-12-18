@@ -1,0 +1,13 @@
+{
+  "name": "@kestrel/chain",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "test:contracts": "forge test"
+  },
+  "dependencies": {
+    "viem": "^2.58.14"
+  }
+}

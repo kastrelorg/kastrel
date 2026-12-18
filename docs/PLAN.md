@@ -12,7 +12,8 @@ dapp     /app                              /api/market   proxy + cache for candl
   chart (lightweight-charts)  <---- SSE -- worker       one Hyperliquid WS, fans out
   agent overlay: cursor, drawings          paper-engine  fills, funding, liquidations
   chat + proposal cards  ---- approve ---> policy engine (limits, allowlist, chain ID)
-  vault panel                              signer        wallet provider (enclave keys)
+  wallet panel                             relayer       gas for owner-signed actions
+                                           Elysium       a wallet contract per user: owner withdraws, agent swaps within caps
                                            Postgres      ledger, journal, season scores
 ```
 
@@ -25,14 +26,14 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | Path | Holds |
 |---|---|
 | `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes |
-| `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KSTR pool watcher, deposit indexer, funding |
+| `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KSTR pool watcher, wallet indexer, economic calendar, funding |
 | `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop, server tools |
 | `packages/market` | Market structure detection, Hyperliquid info client, Uniswap v4 pool math and TWAP |
 | `packages/paper-engine` | Pure TypeScript perps simulator: math, virtual order book, bot guards, engine, venue |
 | `packages/campaign` | Season scoring, entry rules and allocation, referral rules, sybil clusters, KOL feed rules |
 | `packages/backtest` | Replays real Hyperliquid data through the engine and campaign code; writes `docs/BACKTEST.md` |
 | `packages/db` | Postgres schema |
-| `packages/chain` | Elysium config, $KSTR token and season claim contracts (Foundry) |
+| `packages/chain` | Elysium config, the per-user wallet contract and its factory (Foundry), their ABI and calldata helpers; later the $KSTR token and season claim |
 | `design/landing` | Standalone landing page, the review artifact before porting |
 | `scripts` | One-off tooling (card video export, data backfills) |
 | `docs` | This plan, research, security notes |
@@ -45,7 +46,7 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | 1 | Landing on Vercel | Ported to Next.js, Lighthouse 90+, no horizontal scroll at 360px |
 | 2 | Dapp shell, paper only | Live chart from Hyperliquid, agent chats, draws and moves its cursor through real tool calls |
 | 3 | Paper engine + $KSTR perps | Isolated margin up to 2000x, TWAP mark, funding, liquidations, order book, bot guards, ledger, history and share cards |
-| 4 | Vaults | Create wallet, deposit, withdrawal allowlist, policy engine, kill switch, journal |
+| 4 | Wallets | Wallet contract tested and audited, factory deployed, deposits indexed, owner withdrawals and relays, agent swaps within caps, kill switch, journal |
 | 5 | Token + season | $KSTR on Elysium, 2% season pool, referrals, KOL tracker with X link, Merkle claim with vesting |
 | 6 | Live trading | Gated behind an external audit and legal review |
 
@@ -56,12 +57,11 @@ Paper comes first on purpose: it is the campaign, and it lets the agent prove it
 1. Final name and ticker (working: Kestrel, $KSTR).
 2. Token launch path: our own contract on Elysium, or a launchpad (Montra, Ascend) with locked liquidity.
 3. Total supply, so the 2% season pool becomes a real number.
-4. Wallet provider: Privy or Turnkey (both need a check that they sign for chain 99901).
-5. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
-6. Season length, number of seasons and the final split of the 2% (placeholder: 1% and 1%).
-7. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
+4. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
+5. Season length, number of seasons and the final split of the 2% (placeholder: 1% and 1%).
+6. Legal review before live trading: an agent placing leveraged trades, plus token rewards, is regulated in many places.
 
-Settled: max leverage 2000x; every balance in USD; chain 99901 (measured on the public RPC, see RESEARCH.md); season entry is joining, a $100 deposit, $10M of eligible volume and 5 eligible trades; everyone starts with $100,000 of paper USD, no refills; out of the season at 30% below peak or 10% down in a day, or for conduct (SYSTEM.md sections 4, 5 and 7).
+Settled: max leverage 2000x; every balance in USD; chain 99901 (measured on the public RPC, see RESEARCH.md); season entry is joining, a $100 deposit, $10M of eligible volume and 5 eligible trades; everyone starts with $100,000 of paper USD, no refills; out of the season at 30% below peak or 10% down in a day, or for conduct (SYSTEM.md sections 4, 5 and 7); custody is a wallet contract per user that only the user's key can withdraw from, with the agent as a swap-only operator inside daily caps the user sets, instead of Privy or Turnkey (SYSTEM.md section 6).
 
 ## Security baseline for the public repo
 

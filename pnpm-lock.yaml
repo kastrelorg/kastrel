@@ -17,6 +17,9 @@ importers:
 
   apps/worker:
     dependencies:
+      '@kestrel/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
       '@kestrel/market':
         specifier: workspace:*
         version: link:../../packages/market
@@ -49,6 +52,12 @@ importers:
         version: link:../paper-engine
 
   packages/campaign: {}
+
+  packages/chain:
+    dependencies:
+      viem:
+        specifier: ^2.58.14
+        version: 2.58.14(typescript@6.0.3)
 
   packages/market: {}
 

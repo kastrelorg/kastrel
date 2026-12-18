@@ -3,7 +3,7 @@ import { breaches, DEFAULT_RULES, missing, type Conduct, type SeasonRules } from
 export interface SeasonStats {
   account: string
   joined: boolean
-  /** deposits still held at the snapshot, in USD at the price when each was credited */
+  /** deposits less the owner's withdrawals at the snapshot, each in USD at its own time; swaps in the wallet do not count (the held_deposits view) */
   depositUsd: number
   /** notional of eligible trades, opens and closes both counted */
   volumeUsd: number

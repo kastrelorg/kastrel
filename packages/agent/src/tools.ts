@@ -38,8 +38,9 @@ const market = str('Market id, for example BTC-PERP or KSTR-PERP', 16)
 const interval = oneOf('Candle interval', INTERVALS)
 const point = obj({ time: int('Candle open time, unix seconds'), price: num('Price', 0) })
 
-// There is deliberately no tool that withdraws, transfers, exports keys or edits withdrawal
-// addresses. The agent cannot move funds out, whatever it is told.
+// There is deliberately no tool that withdraws, transfers, exports keys or names a destination.
+// wallet_swap trades one token for another inside the user's own wallet contract, which builds
+// the swap itself and keeps the proceeds: the agent cannot move funds out, whatever it is told.
 export const TOOLS: ToolDef[] = [
   {
     name: 'get_market',
@@ -80,6 +81,12 @@ export const TOOLS: ToolDef[] = [
   {
     name: 'get_account',
     description: "The user's paper account: equity, free margin, open positions with liquidation prices, resting orders, today's realized PnL, and the limits you operate under.",
+    runs: 'server', minLevel: 0,
+    input_schema: obj({}),
+  },
+  {
+    name: 'get_wallet',
+    description: "The user's Kestrel wallet on Elysium, which holds their real deposit: token balances with USD value, whether you are enabled to swap in it, the pools the user approved for you with their current price, and what is left of today's swap allowance per token. Separate from the paper account.",
     runs: 'server', minLevel: 0,
     input_schema: obj({}),
   },
@@ -165,6 +172,18 @@ export const TOOLS: ToolDef[] = [
     description: 'Cancel a resting limit or stop order.',
     runs: 'gated', minLevel: 2,
     input_schema: obj({ order_id: str('Order id', 40), reason: str('Shown to the user', 200) }),
+  },
+  {
+    name: 'wallet_swap',
+    description: "Swap one token for another inside the user's Kestrel wallet, real funds on Elysium. Only in a pool the user approved, within today's allowance for the token sold; what you buy stays in the same wallet. Below level 3 the user must approve it.",
+    runs: 'gated', minLevel: 2,
+    input_schema: obj({
+      pool: str('Pool id from get_wallet', 66),
+      sell: str('Symbol of the token to sell, as get_wallet lists it', 10),
+      amount: num('How much of it to sell, in whole tokens', 0),
+      max_slippage_bps: int('Most to accept below the pool price, in basis points', 10, 300),
+      reason: str('Why, shown to the user on the approval card', 200),
+    }),
   },
 ]
 
