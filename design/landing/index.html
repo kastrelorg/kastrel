@@ -418,7 +418,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
 
   <div class="wrap stage" id="stage">
     <div class="demo" id="demo" aria-label="Demo of the Kestrel agent drawing on a BTC chart and proposing a trade">
-      <div class="dbar"><span class="dots"><i></i><i></i><i></i></span><span>BTC-PERP · 15m · paper</span><span class="addr">vault 0x7a3e..c91f</span>
+      <div class="dbar"><span class="dots"><i></i><i></i><i></i></span><span>BTC-PERP · 15m · paper</span><span class="addr">wallet 0x7f3a..d8e0</span>
         <span class="mkts"><span class="on">BTC</span><span>ETH</span><span>SOL</span><span>HYPE</span><span>KSTR</span></span></div>
       <div class="dbody">
         <div class="cw" id="cw"><svg id="chart" role="img" aria-label="Candlestick chart with agent drawings"><g id="gC"></g><g id="gD"></g><g id="gA"></g></svg></div>
@@ -516,8 +516,8 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
       <article class="card" data-reveal style="--d:90ms">
         <div class="screen"><canvas data-scene="4"></canvas></div>
         <div class="vbar"><span class="rec"></span><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
-        <h3>A vault for every user</h3>
-        <p>Create a wallet in one click and deposit to fund your balance. Keys stay in secure hardware, and the agent's key can trade but never withdraw.</p>
+        <h3>A wallet only you can withdraw from</h3>
+        <p>Every account gets its own wallet contract on Elysium for deposits. The agent can swap inside it within limits you sign, and can never send anything out.</p>
       </article>
       <article class="card" data-reveal style="--d:180ms">
         <div class="screen"><canvas data-scene="5"></canvas></div>
@@ -566,10 +566,11 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
         <li data-min="0"><i></i>Send alerts and answer questions<em>from level 0</em></li>
         <li data-min="1"><i></i>Draw levels and zones on your chart<em>from level 1</em></li>
         <li data-min="2"><i></i>Build order proposals for you to approve<em>from level 2</em></li>
+        <li data-min="2"><i></i>Swap in your wallet, in pools and amounts you allow<em>from level 2</em></li>
         <li data-min="3"><i></i>Open and close trades inside your limits<em>level 3 only</em></li>
         <li data-min="3"><i></i>Trail a stop to lock in profit<em>level 3 only</em></li>
         <li data-min="9" class="never"><i></i>Go past your leverage, size or loss limits<em>never</em></li>
-        <li data-min="9" class="never"><i></i>Withdraw or move your funds<em>never</em></li>
+        <li data-min="9" class="never"><i></i>Withdraw or send funds out of your wallet<em>never</em></li>
       </ul>
     </div>
   </div>
@@ -688,7 +689,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
     <div class="season">
       <div data-reveal>
         <div class="grid100" id="g100" aria-label="100 squares, 2 highlighted, for 2 percent of supply"></div>
-        <div class="big2"><b>2%</b><span>of the total $KSTR supply is set aside for the paper season.</span></div>
+        <div class="big2"><b>2%</b><span>of the total $KSTR supply is set aside for paper trading seasons.</span></div>
       </div>
       <div data-reveal style="--d:120ms">
         <h3>Paper season: rewards for traders who keep showing up.</h3>
@@ -698,7 +699,9 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
           <div class="wt"><span>Discipline</span><em>25%</em><div class="bar"><i style="--w:25%"></i></div><small>Sizing within limits, no revenge trading, honoring your own stops.</small></div>
         </div>
         <ul class="rules">
-          <li>To qualify: join the season, keep at least $100 deposited in your vault, and reach the minimum trading volume.</li>
+          <li>Everyone starts with the same $100,000 in paper, with no refills.</li>
+          <li>To qualify: join the season, keep at least $100 deposited in your wallet, and reach $10M in trading volume.</li>
+          <li>Fall 30% below your peak, or 10% in one day, and you are out of the season.</li>
           <li>Every balance, fee and payout is shown in USD.</li>
           <li>Wash trading and mirrored accounts are filtered out before payout.</li>
           <li>Rewards vest over the season, not in one drop.</li>
@@ -722,7 +725,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
         <circle cx="250" cy="250" r="64" fill="#ff6a3d"/>
         <g fill="none" stroke="#160904" stroke-width="7" stroke-linecap="round"><circle cx="232" cy="250" r="16"/><path d="M248 250h34M272 250v14M282 250v10"/></g>
         <g font-family="Geist,sans-serif" font-size="15" fill="#95a3b1" text-anchor="middle">
-          <text x="250" y="160">enclave key</text><text x="250" y="102">policy engine</text><text x="250" y="42">kill switch and journal</text>
+          <text x="250" y="160">your key only</text><text x="250" y="102">policy engine</text><text x="250" y="42">kill switch and journal</text>
         </g>
       </svg>
     </div>
@@ -733,10 +736,10 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
       </div>
       <p class="quote" data-reveal>A prompt can be talked out of a rule. A policy engine cannot.</p>
       <ul class="layers" data-reveal>
-        <li><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Keys live in secure hardware</b><p>Each vault key is created and held inside an enclave by our wallet provider. Our servers never see a raw private key.</p></li>
-        <li><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><b>The agent's key is trade-only</b><p>Kestrel signs with its own key that can place and cancel orders and nothing else. Withdrawals need your signature.</p></li>
+        <li><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Only you can withdraw</b><p>Your deposit sits in your own wallet contract on Elysium. It sends funds out only when your key signs, and nothing Kestrel holds can pause that.</p></li>
+        <li><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><b>The agent's key can only swap</b><p>If you switch it on, the agent can swap inside your wallet, in pools you approve and up to daily amounts you set. What it buys stays there. Even a stolen agent key could only make those swaps.</p></li>
         <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></svg><b>Limits are checked before signing</b><p>Max leverage, max size, daily loss stop and the market allowlist are enforced by code, outside the model.</p></li>
-        <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/></svg><b>One tap stops everything</b><p>The kill switch pauses the agent and revokes its key. Open positions stay yours to manage.</p></li>
+        <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5"/></svg><b>One tap stops everything</b><p>The kill switch stops every agent action at once, swaps included. Open positions stay yours to manage.</p></li>
         <li><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6Z"/><path d="M9 11h7M9 15h7"/></svg><b>Every action is on the record</b><p>Each tool call, drawing and order is journaled with the reason the agent gave at the time.</p></li>
       </ul>
     </div>
@@ -747,7 +750,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
   <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="#160904"/><circle cx="16" cy="24" r="3" fill="#160904"/></svg>
   <div class="wrap">
     <h2 class="split">Give your chart a pilot. Keep your hand on <em>the switch.</em></h2>
-    <p data-reveal>The app opens with the paper season. Create your vault, pick a level of autonomy, and let Kestrel show you how it reads the market before it ever touches a trade.</p>
+    <p data-reveal>The app opens with the paper season. Create your wallet, pick a level of autonomy, and let Kestrel show you how it reads the market before it ever touches a trade.</p>
     <div class="cta-row" data-reveal style="--d:120ms">
       <a class="btn btn-d" href="#launch">Launch app</a>
       <a class="btn btn-o" href="#model">How it thinks</a>
@@ -762,7 +765,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
       <a class="brand" href="#hero"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="#e9eef3"/><circle cx="16" cy="24" r="3" fill="#ff6a3d"/></svg>Kestrel</a>
       <nav aria-label="Footer"><a href="#model">Docs</a><a href="#security">Security</a><a href="#token">Token</a><a href="#launch">GitHub</a><a href="#launch">X</a></nav>
     </div>
-    <p class="fine">Kestrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Live trading can lose money, including with an agent acting inside your limits. The token and season terms on this page are drafts.</p>
+    <p class="fine">Kestrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet and live trading use real funds and can lose money, including with an agent acting inside your limits. The token and season terms on this page are drafts.</p>
   </div>
 </footer>
 
@@ -907,7 +910,7 @@ async function scene(){
   for(const[id,v]of[['pE',fmt(ENTRY)],['pS',fmt(STOP)],['pT',fmt(TP)],['pZ','3x · 2% risk']]){const el=$('#'+id);await move(A,ep(el,.15,.6),420);for(const c of v){el.textContent+=c;await sleep(26)}}
   await move(A,ep($('#pOk'),.5,.5),600);await wait(500);
   await move(A,[A.x-60,A.y-46],500);$('#pChip').textContent='Needs you';
-  await say('a','Long BTC, 3x on paper, risking 2% of your vault. Your call.');
+  await say('a','Long BTC, 3x on paper, risking 2% of your balance. Your call.');
   await move(U,ep($('#pOk'),.5,.5),1100);await wait(350);await click(U);
   prop.classList.add('ok');$('#pChip').textContent='Approved by you';
   const P=posLines();await anim(P,400,k=>P.forEach(d=>d.a=k));
@@ -981,10 +984,10 @@ const scenes=[
   [[h*.42,'rgba(196,214,232,.12)',a],[h*.3,'rgba(255,106,61,.35)',-a*1.5]].forEach(([r,c,rot])=>{g.strokeStyle=c;g.setLineDash([3,9]);g.beginPath();g.arc(cx,cy,r,rot,rot+Math.PI*2);g.stroke();g.setLineDash([]);g.fillStyle=c.includes('255')?FL:INK;g.beginPath();g.arc(cx+Math.cos(rot)*r,cy+Math.sin(rot)*r,3.5,0,7);g.fill()});
   rr(g,cx-26,cy-26,52,52,14);g.fillStyle=FL;g.fill();g.strokeStyle='#160904';g.lineWidth=4;g.beginPath();g.arc(cx-8,cy,8,0,7);g.stroke();g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+16,cy);g.moveTo(cx+11,cy);g.lineTo(cx+11,cy+7);g.stroke();g.lineWidth=1;
   const p1=(t%4)/4,p2=((t+2)%4)/4;g.font=sans;
-  g.fillStyle=INK;g.globalAlpha=1-p1;g.beginPath();g.arc(lerp(cx-34,22,p1),cy,4,0,7);g.fill();g.globalAlpha=1;tag(g,12,cy-30,'trade  ok',INK,'#0b1015');
+  g.fillStyle=INK;g.globalAlpha=1-p1;g.beginPath();g.arc(lerp(cx-34,22,p1),cy,4,0,7);g.fill();g.globalAlpha=1;tag(g,12,cy-30,'swap  ok',INK,'#0b1015');
   const bx=lerp(cx+34,w-60,Math.min(p2,.55));g.fillStyle=FL;g.globalAlpha=p2<.55?1:1-(p2-.55)*2.2;g.beginPath();g.arc(bx,cy,4,0,7);g.fill();g.globalAlpha=1;
   g.strokeStyle=FL;g.lineWidth=2.4;const xx=w-52;g.beginPath();g.moveTo(xx-7,cy-7);g.lineTo(xx+7,cy+7);g.moveTo(xx+7,cy-7);g.lineTo(xx-7,cy+7);g.stroke();g.lineWidth=1;tag(g,w-120,cy-30,'withdraw  no',FL,'#160904');
-  g.fillStyle=MU;g.textAlign='center';g.fillText('agent key: trade-only',cx,h-14);g.textAlign='start'},
+  g.fillStyle=MU;g.textAlign='center';g.fillText('agent key: swap only',cx,h-14);g.textAlign='start'},
  (g,w,h,t)=>{const names=['0x3a..91','0xc7..0e','0x52..ad','0x9f..13','0x1b..7c'],k=ease(seg(t,.3,5));
   const sc=[[.62,.9],[.8,.7],[.4,.84],[.55,.5],[.3,.42]];const vals=sc.map(([a,b])=>lerp(a,b,k));const order=vals.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
   const bw=w*.58,x0=86;g.font=mono;g.globalAlpha=1-seg(t,11.3,12);
