@@ -1,9 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { allocate, components, percentileRanks, scoreSeason, type SeasonStats } from '../src/points.ts'
+import { allocate, components, missing, percentileRanks, scoreSeason, type SeasonStats } from '../src/points.ts'
 
 const stats = (account: string, over: Partial<SeasonStats> = {}): SeasonStats => ({
   account,
+  joined: true,
+  depositUsd: 100,
+  volumeUsd: 25_000,
   seasonDays: 10,
   activeDays: 5,
   eligibleTrades: 20,
@@ -25,9 +28,23 @@ test('a tiny drawdown cannot blow up the risk-adjusted score', () => {
   assert.equal(c.riskAdjusted, 0.02 / 0.05)
 })
 
-test('accounts under the trade minimum score zero and do not move the field', () => {
-  const s = scoreSeason([stats('a'), stats('b', { returnPct: 0.5 }), stats('c', { eligibleTrades: 2 })])
-  assert.equal(s.get('c'), 0)
+test('entry needs joining, $100 deposited, the volume minimum and 5 trades', () => {
+  assert.deepEqual(missing(stats('ok')), [])
+  assert.deepEqual(missing(stats('x', { joined: false, depositUsd: 99.99, volumeUsd: 500, eligibleTrades: 2 })), [
+    'not_joined', 'deposit_below_min', 'volume_below_min', 'too_few_trades',
+  ])
+})
+
+test('ineligible accounts score zero and do not move the field', () => {
+  const base = scoreSeason([stats('a'), stats('b', { returnPct: 0.5 })])
+  const s = scoreSeason([
+    stats('a'), stats('b', { returnPct: 0.5 }),
+    stats('c', { eligibleTrades: 2, returnPct: 9 }),
+    stats('d', { depositUsd: 50, returnPct: 9 }),
+    stats('e', { joined: false, returnPct: 9 }),
+  ])
+  for (const x of ['c', 'd', 'e']) assert.equal(s.get(x), 0)
+  assert.equal(s.get('a'), base.get('a'))
   assert.ok(s.get('b')! > s.get('a')!)
 })
 

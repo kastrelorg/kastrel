@@ -8,7 +8,7 @@ export interface Limits {
   maxLeverage: number
   maxMarginPerTrade: number
   maxOpenPositions: number
-  /** realized loss today, in pUSD, at which the agent stops opening trades */
+  /** realized loss today, in USD, at which the agent stops opening trades */
   dailyLossStop: number
   /** at level 3, proposals under this confidence still wait for a tap */
   minConfidence: number

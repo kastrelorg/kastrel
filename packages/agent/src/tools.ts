@@ -127,7 +127,7 @@ export const TOOLS: ToolDef[] = [
       market,
       side: oneOf('Direction', ['long', 'short']),
       type: oneOf('Order type', ['market', 'limit', 'stop']),
-      margin: num('Margin in pUSD', 1),
+      margin: num('Margin in USD', 1),
       leverage: num('Leverage', 1, 2000),
       price: num('Trigger price, for limit and stop orders', 0),
       stop_loss: num('Stop loss price', 0),

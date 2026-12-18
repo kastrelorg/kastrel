@@ -51,6 +51,7 @@ create table deposits (
   log_index      int not null,
   token          text not null,
   amount         numeric(78, 0) not null check (amount > 0),
+  usd_value      numeric(38, 8),                  -- priced when credited (TWAP for KSTR); counts toward the $100 entry
   block_number   bigint not null,
   status         text not null default 'seen' check (status in ('seen', 'confirmed', 'credited', 'reorged')),
   seen_at        timestamptz not null default now(),
@@ -90,7 +91,7 @@ create index withdrawals_open on withdrawals (status) where status in ('requeste
 create table ledger_entries (
   id          bigint generated always as identity primary key,
   account_id  uuid not null references accounts,
-  asset       text not null,                      -- KSTR, HYPE, USDC, pUSD
+  asset       text not null,                      -- KSTR, HYPE, USDC on chain; USD is the paper trading balance
   amount      numeric(38, 18) not null,           -- signed
   kind        text not null check (kind in (
                 'deposit', 'withdrawal', 'withdrawal_fee', 'season_grant', 'season_refill',
@@ -136,7 +137,9 @@ create table seasons (
   name              text not null,
   starts_at         timestamptz not null,
   ends_at           timestamptz not null,
-  starting_balance  numeric not null default 10000,
+  starting_balance  numeric not null default 10000,  -- USD
+  min_deposit_usd   numeric not null default 100,
+  min_volume_usd    numeric not null,
   pool_amount       numeric(78, 0) not null,      -- KSTR base units
   weights           jsonb not null,
   status            text not null default 'upcoming'
@@ -147,9 +150,11 @@ create table seasons (
   check (ends_at > starts_at)
 );
 
-create table paper_accounts (
+-- Joining is explicit. To qualify an entry also needs $100 deposited and the minimum volume.
+create table season_entries (
   account_id  uuid not null references accounts,
   season_id   int not null references seasons,
+  joined_at   timestamptz not null default now(),
   refills     int not null default 0,              -- each refill scores as a -100% day
   primary key (account_id, season_id)
 );
@@ -261,6 +266,7 @@ create table season_stats_daily (
   account_id        uuid not null references accounts,
   day               date not null,
   eligible_trades   int not null default 0,
+  volume_usd        numeric not null default 0,   -- notional of eligible trades, opens and closes
   trades_with_stop  int not null default 0,
   violations        int not null default 0,
   realized_pnl      numeric not null default 0,

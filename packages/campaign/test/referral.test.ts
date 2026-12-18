@@ -24,10 +24,10 @@ test('binding rules', () => {
   assert.deepEqual(canBind({ ...base, referee: 'd', referrer: 'c' }), { ok: true })
 })
 
-test('qualification needs activity and a deposit', () => {
-  assert.equal(qualifies({ activeDays: 3, eligibleTrades: 5, depositOk: true }), true)
-  assert.equal(qualifies({ activeDays: 3, eligibleTrades: 5, depositOk: false }), false)
-  assert.equal(qualifies({ activeDays: 2, eligibleTrades: 50, depositOk: true }), false)
+test('a referee counts once they qualify for the season and stay active', () => {
+  assert.equal(qualifies({ activeDays: 3, seasonEligible: true }), true)
+  assert.equal(qualifies({ activeDays: 30, seasonEligible: false }), false)
+  assert.equal(qualifies({ activeDays: 2, seasonEligible: true }), false)
 })
 
 test('referral bonus: rate, referee boost, cap, and nothing for non-traders', () => {

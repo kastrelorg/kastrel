@@ -27,7 +27,6 @@ export interface ReferralConfig {
   /** referral bonus can never exceed this share of the referrer's own score */
   capOfOwn: number
   minActiveDays: number
-  minEligibleTrades: number
 }
 
 export const DEFAULT_REFERRAL: ReferralConfig = {
@@ -35,7 +34,6 @@ export const DEFAULT_REFERRAL: ReferralConfig = {
   refereeBoost: 0.05,
   capOfOwn: 0.5,
   minActiveDays: 3,
-  minEligibleTrades: 5,
 }
 
 export interface BindInput {
@@ -62,8 +60,9 @@ export function canBind(i: BindInput): Verdict {
   return { ok: true }
 }
 
-export const qualifies = (s: { activeDays: number; eligibleTrades: number; depositOk: boolean }, cfg = DEFAULT_REFERRAL): boolean =>
-  s.depositOk && s.activeDays >= cfg.minActiveDays && s.eligibleTrades >= cfg.minEligibleTrades
+/** A referee counts once they qualify for the season themselves ($100 deposit, volume, trades) and show up on 3 days. */
+export const qualifies = (s: { activeDays: number; seasonEligible: boolean }, cfg = DEFAULT_REFERRAL): boolean =>
+  s.seasonEligible && s.activeDays >= cfg.minActiveDays
 
 /**
  * Applied after scoreSeason and before allocate. Bonuses come from the pool, nobody's score is
