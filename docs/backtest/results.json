@@ -1,0 +1,800 @@
+{
+ "generatedAt": "2026-12-18T11:49:45.599Z",
+ "data": [
+  {
+   "coin": "BTC",
+   "interval": "15m",
+   "from": 1793094300000,
+   "to": 1797593400000,
+   "bars": 5000
+  },
+  {
+   "coin": "BTC",
+   "interval": "1h",
+   "from": 1779595200000,
+   "to": 1797591600000,
+   "bars": 5000
+  },
+  {
+   "coin": "BTC",
+   "interval": "4h",
+   "from": 1725595200000,
+   "to": 1797580800000,
+   "bars": 5000
+  },
+  {
+   "coin": "ETH",
+   "interval": "15m",
+   "from": 1793094300000,
+   "to": 1797593400000,
+   "bars": 5000
+  },
+  {
+   "coin": "ETH",
+   "interval": "1h",
+   "from": 1779595200000,
+   "to": 1797591600000,
+   "bars": 5000
+  },
+  {
+   "coin": "ETH",
+   "interval": "4h",
+   "from": 1725595200000,
+   "to": 1797580800000,
+   "bars": 5000
+  },
+  {
+   "coin": "SOL",
+   "interval": "15m",
+   "from": 1793094300000,
+   "to": 1797593400000,
+   "bars": 5000
+  },
+  {
+   "coin": "SOL",
+   "interval": "1h",
+   "from": 1779595200000,
+   "to": 1797591600000,
+   "bars": 5000
+  },
+  {
+   "coin": "SOL",
+   "interval": "4h",
+   "from": 1725595200000,
+   "to": 1797580800000,
+   "bars": 5000
+  },
+  {
+   "coin": "HYPE",
+   "interval": "15m",
+   "from": 1793095200000,
+   "to": 1797594300000,
+   "bars": 5000
+  },
+  {
+   "coin": "HYPE",
+   "interval": "1h",
+   "from": 1779595200000,
+   "to": 1797591600000,
+   "bars": 5000
+  },
+  {
+   "coin": "HYPE",
+   "interval": "4h",
+   "from": 1733385600000,
+   "to": 1797580800000,
+   "bars": 4459
+  },
+  {
+   "coin": "BTC",
+   "interval": "5m",
+   "from": 1796094600000,
+   "to": 1797594300000,
+   "bars": 5000
+  },
+  {
+   "coin": "ETH",
+   "interval": "5m",
+   "from": 1796094600000,
+   "to": 1797594300000,
+   "bars": 5000
+  },
+  {
+   "coin": "SOL",
+   "interval": "5m",
+   "from": 1796094600000,
+   "to": 1797594300000,
+   "bars": 5000
+  },
+  {
+   "coin": "HYPE",
+   "interval": "5m",
+   "from": 1796094600000,
+   "to": 1797594300000,
+   "bars": 5000
+  }
+ ],
+ "setups": [
+  {
+   "setup": "choch_retest",
+   "interval": "15m",
+   "trades": 440,
+   "winRate": 0.3181818181818182,
+   "ci": [
+    0.27639442084400734,
+    0.3631166119208349
+   ],
+   "avgR": -0.2710541684645602,
+   "rCi": [
+    -0.40229188482544054,
+    -0.13981645210367988
+   ],
+   "profitFactor": 0.6574529131047477,
+   "oosTrades": 183,
+   "oosAvgR": -0.1380152285172839,
+   "avgReturn": -0.25968423540849334,
+   "avgMaxDrawdown": 0.2990859825459904,
+   "avgSharpe": -5.248273731931297,
+   "avgHoldH": 2.4652326837121215
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "15m",
+   "trades": 1176,
+   "winRate": 0.33418367346938777,
+   "ci": [
+    0.3078019431246539,
+    0.36164520978129544
+   ],
+   "avgR": -0.22228078068704393,
+   "rCi": [
+    -0.3043015941558307,
+    -0.14025996721825718
+   ],
+   "profitFactor": 0.7074473220518182,
+   "oosTrades": 577,
+   "oosAvgR": -0.15996806196232521,
+   "avgReturn": -0.47532406376807546,
+   "avgMaxDrawdown": 0.509248921359419,
+   "avgSharpe": -5.801096001900454,
+   "avgHoldH": 2.2374946853741497
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "15m",
+   "trades": 517,
+   "winRate": 0.3578336557059961,
+   "ci": [
+    0.3177001455163646,
+    0.40006433412581455
+   ],
+   "avgR": -0.11746281152877397,
+   "rCi": [
+    -0.24201001539450628,
+    0.007084392336958359
+   ],
+   "profitFactor": 0.8327950147236689,
+   "oosTrades": 236,
+   "oosAvgR": 0.004921959283976552,
+   "avgReturn": -0.146540619875378,
+   "avgMaxDrawdown": 0.23696415362141568,
+   "avgSharpe": -2.4983265444727487,
+   "avgHoldH": 3.615268950676983
+  },
+  {
+   "setup": "random",
+   "interval": "15m",
+   "trades": 2949,
+   "winRate": 0.337402509325195,
+   "ci": [
+    0.32055838923769125,
+    0.35466970291598215
+   ],
+   "avgR": -0.20953712233127214,
+   "rCi": [
+    -0.2609654570152223,
+    -0.15810878764732203
+   ],
+   "profitFactor": 0.7403268340988798,
+   "oosTrades": 1256,
+   "oosAvgR": -0.1883831901943806,
+   "avgReturn": -0.2652732940176342,
+   "avgMaxDrawdown": 0.3167241595006919,
+   "avgSharpe": -4.890035506671525,
+   "avgHoldH": 1.537632813100486
+  },
+  {
+   "setup": "choch_retest",
+   "interval": "1h",
+   "trades": 449,
+   "winRate": 0.3518930957683742,
+   "ci": [
+    0.3091458823701223,
+    0.39715318556003254
+   ],
+   "avgR": -0.07453380154057883,
+   "rCi": [
+    -0.20747802030740753,
+    0.058410417226249886
+   ],
+   "profitFactor": 0.884558201686014,
+   "oosTrades": 205,
+   "oosAvgR": 0.0033102322240748283,
+   "avgReturn": -0.0873244714120475,
+   "avgMaxDrawdown": 0.21274970071519797,
+   "avgSharpe": -0.7267203969480295,
+   "avgHoldH": 13.792279138827023
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "1h",
+   "trades": 1154,
+   "winRate": 0.34575389948006935,
+   "ci": [
+    0.318864990083776,
+    0.37366635444556195
+   ],
+   "avgR": -0.09177515412498362,
+   "rCi": [
+    -0.174045655068588,
+    -0.009504653181379247
+   ],
+   "profitFactor": 0.8681162578934273,
+   "oosTrades": 503,
+   "oosAvgR": -0.02569635906762397,
+   "avgReturn": -0.22921939925726614,
+   "avgMaxDrawdown": 0.36746779052645956,
+   "avgSharpe": -1.5398908740769386,
+   "avgHoldH": 10.135243871798576
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "1h",
+   "trades": 496,
+   "winRate": 0.3185483870967742,
+   "ci": [
+    0.27907357570649655,
+    0.36081234015164726
+   ],
+   "avgR": -0.1622213557566738,
+   "rCi": [
+    -0.2850453200271873,
+    -0.03939739148616031
+   ],
+   "profitFactor": 0.7757328909816873,
+   "oosTrades": 205,
+   "oosAvgR": -0.12045226363890207,
+   "avgReturn": -0.18966484447677884,
+   "avgMaxDrawdown": 0.2688950457653466,
+   "avgSharpe": -1.7634770653017204,
+   "avgHoldH": 13.406093988575268
+  },
+  {
+   "setup": "random",
+   "interval": "1h",
+   "trades": 2916,
+   "winRate": 0.33676268861454045,
+   "ci": [
+    0.31983366290858395,
+    0.354121253001923
+   ],
+   "avgR": -0.1268498633546205,
+   "rCi": [
+    -0.17824862195475158,
+    -0.07545110475448943
+   ],
+   "profitFactor": 0.8282176729230756,
+   "oosTrades": 1221,
+   "oosAvgR": -0.035872781756860386,
+   "avgReturn": -0.16667285261898443,
+   "avgMaxDrawdown": 0.2615051312408497,
+   "avgSharpe": -1.4775728831745225,
+   "avgHoldH": 6.307990805612712
+  },
+  {
+   "setup": "choch_retest",
+   "interval": "4h",
+   "trades": 478,
+   "winRate": 0.32426778242677823,
+   "ci": [
+    0.28384856436817074,
+    0.3674891366522476
+   ],
+   "avgR": -0.08196274319486292,
+   "rCi": [
+    -0.20742497832617807,
+    0.04349949193645221
+   ],
+   "profitFactor": 0.8877730986467198,
+   "oosTrades": 201,
+   "oosAvgR": -0.06455367813260028,
+   "avgReturn": -0.09024432374989755,
+   "avgMaxDrawdown": 0.21631806988659194,
+   "avgSharpe": -0.4001987396943295,
+   "avgHoldH": 39.17881051836355
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "4h",
+   "trades": 1190,
+   "winRate": 0.32605042016806723,
+   "ci": [
+    0.3000130196935352,
+    0.3532073070231748
+   ],
+   "avgR": -0.07484473118469236,
+   "rCi": [
+    -0.15477069722133474,
+    0.005081234851950028
+   ],
+   "profitFactor": 0.8968788035988068,
+   "oosTrades": 474,
+   "oosAvgR": -0.06706991431307592,
+   "avgReturn": -0.1959850380274385,
+   "avgMaxDrawdown": 0.3279709544631906,
+   "avgSharpe": -0.6037745746492502,
+   "avgHoldH": 33.49368947385621
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "4h",
+   "trades": 489,
+   "winRate": 0.35787321063394684,
+   "ci": [
+    0.3166434716955563,
+    0.401318648385216
+   ],
+   "avgR": 0.029835725660872964,
+   "rCi": [
+    -0.09739841480853702,
+    0.15706986613028295
+   ],
+   "profitFactor": 1.0339343927381648,
+   "oosTrades": 216,
+   "oosAvgR": -0.08932237855600107,
+   "avgReturn": 0.029384297370338958,
+   "avgMaxDrawdown": 0.15318729176436616,
+   "avgSharpe": 0.14415368458352829,
+   "avgHoldH": 56.162216375255625
+  },
+  {
+   "setup": "random",
+   "interval": "4h",
+   "trades": 3013,
+   "winRate": 0.34583471622967143,
+   "ci": [
+    0.32905692216544913,
+    0.3630051337277075
+   ],
+   "avgR": -0.01740848904322713,
+   "rCi": [
+    -0.06831884947071909,
+    0.03350187138426483
+   ],
+   "profitFactor": 0.9748480854886489,
+   "oosTrades": 1289,
+   "oosAvgR": -0.001419461060220013,
+   "avgReturn": -0.02561718217267935,
+   "avgMaxDrawdown": 0.20711387785760055,
+   "avgSharpe": -0.12429304671179761,
+   "avgHoldH": 23.772147676180996
+  }
+ ],
+ "sweep": [
+  {
+   "leverage": 2,
+   "stops": "none",
+   "signals": 164,
+   "taken": 164,
+   "refused": 0,
+   "liquidations": 13,
+   "winRate": 0.8536585365853658,
+   "avgReturn": -0.06613598871765793,
+   "worstDrawdown": 0.21134351638471124,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 2,
+   "stops": "structural",
+   "signals": 2048,
+   "taken": 2048,
+   "refused": 0,
+   "liquidations": 0,
+   "winRate": 0.34130859375,
+   "avgReturn": -0.02380548226853745,
+   "worstDrawdown": 0.11933078557020965,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 5,
+   "stops": "none",
+   "signals": 323,
+   "taken": 323,
+   "refused": 0,
+   "liquidations": 40,
+   "winRate": 0.8452012383900929,
+   "avgReturn": -0.02780845097166613,
+   "worstDrawdown": 0.3169131190201286,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 5,
+   "stops": "structural",
+   "signals": 2048,
+   "taken": 2048,
+   "refused": 0,
+   "liquidations": 0,
+   "winRate": 0.34130859375,
+   "avgReturn": -0.05989709995842,
+   "worstDrawdown": 0.2749896318851434,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 10,
+   "stops": "none",
+   "signals": 568,
+   "taken": 568,
+   "refused": 0,
+   "liquidations": 124,
+   "winRate": 0.7640845070422535,
+   "avgReturn": -0.09665086627945484,
+   "worstDrawdown": 0.6817042162306133,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 10,
+   "stops": "structural",
+   "signals": 2101,
+   "taken": 2099,
+   "refused": 2,
+   "liquidations": 0,
+   "winRate": 0.34063839923773226,
+   "avgReturn": -0.14685990367069912,
+   "worstDrawdown": 0.49986175914243863,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 20,
+   "stops": "none",
+   "signals": 1030,
+   "taken": 1030,
+   "refused": 0,
+   "liquidations": 369,
+   "winRate": 0.6407766990291263,
+   "avgReturn": -0.319315913656573,
+   "worstDrawdown": 0.8861857929335766,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 20,
+   "stops": "structural",
+   "signals": 2129,
+   "taken": 2108,
+   "refused": 21,
+   "liquidations": 0,
+   "winRate": 0.340607210626186,
+   "avgReturn": -0.2976448577540249,
+   "worstDrawdown": 0.734257476810703,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 50,
+   "stops": "none",
+   "signals": 2031,
+   "taken": 1910,
+   "refused": 0,
+   "liquidations": 1096,
+   "winRate": 0.4261780104712042,
+   "avgReturn": -0.8690617670274389,
+   "worstDrawdown": 0.9998374096169178,
+   "busted": 11,
+   "runs": 12
+  },
+  {
+   "leverage": 50,
+   "stops": "structural",
+   "signals": 2740,
+   "taken": 2050,
+   "refused": 690,
+   "liquidations": 3,
+   "winRate": 0.348780487804878,
+   "avgReturn": -0.4259847007331838,
+   "worstDrawdown": 0.9413788510701703,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 100,
+   "stops": "none",
+   "signals": 3359,
+   "taken": 1753,
+   "refused": 0,
+   "liquidations": 1373,
+   "winRate": 0.21677124928693667,
+   "avgReturn": -0.9980769495308927,
+   "worstDrawdown": 0.9999178302999746,
+   "busted": 12,
+   "runs": 12
+  },
+  {
+   "leverage": 100,
+   "stops": "structural",
+   "signals": 3555,
+   "taken": 544,
+   "refused": 3011,
+   "liquidations": 5,
+   "winRate": 0.3400735294117647,
+   "avgReturn": -0.20212018506956375,
+   "worstDrawdown": 0.8218322092644,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 500,
+   "stops": "none",
+   "signals": 3543,
+   "taken": 3301,
+   "refused": 0,
+   "liquidations": 3107,
+   "winRate": 0.0587700696758558,
+   "avgReturn": -0.5352864263203138,
+   "worstDrawdown": 0.9999814892526719,
+   "busted": 4,
+   "runs": 12
+  },
+  {
+   "leverage": 500,
+   "stops": "structural",
+   "signals": 3705,
+   "taken": 1,
+   "refused": 3704,
+   "liquidations": 0,
+   "winRate": 0,
+   "avgReturn": -0.00016081859689128417,
+   "worstDrawdown": 0.0019298231626953565,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 2000,
+   "stops": "none",
+   "signals": 3658,
+   "taken": 3658,
+   "refused": 0,
+   "liquidations": 3579,
+   "winRate": 0.021596500820120285,
+   "avgReturn": -0.03177875195031024,
+   "worstDrawdown": 0.08053880282716691,
+   "busted": 0,
+   "runs": 12
+  },
+  {
+   "leverage": 2000,
+   "stops": "structural",
+   "signals": 3706,
+   "taken": 0,
+   "refused": 3706,
+   "liquidations": 0,
+   "winRate": 0,
+   "avgReturn": 0,
+   "worstDrawdown": 0,
+   "busted": 0,
+   "runs": 12
+  }
+ ],
+ "season": {
+  "days": 17,
+  "mirroredPairs": 264,
+  "guardRejections": {
+   "insufficient_balance": 114,
+   "cooldown": 16088,
+   "rate_limited": 1588,
+   "daily_action_cap": 7492,
+   "below_min_notional": 19376
+  },
+  "archetypes": [
+   {
+    "kind": "careful",
+    "accounts": 16,
+    "qualified": 16,
+    "flagged": 0,
+    "shareFull": 0.559667757,
+    "shareNaive": 0.297718255,
+    "avgReturn": -0.11841970889781088,
+    "avgMaxDrawdown": 0.15824918526779008,
+    "avgEligibleTrades": 52.5625,
+    "missing": {}
+   },
+   {
+    "kind": "degen",
+    "accounts": 16,
+    "qualified": 16,
+    "flagged": 0,
+    "shareFull": 0.440332243,
+    "shareNaive": 0.248710317,
+    "avgReturn": -0.04348103329092889,
+    "avgMaxDrawdown": 0.05288462648593042,
+    "avgEligibleTrades": 79,
+    "missing": {}
+   },
+   {
+    "kind": "churner",
+    "accounts": 8,
+    "qualified": 0,
+    "flagged": 0,
+    "shareFull": 0,
+    "shareNaive": 0.038492064,
+    "avgReturn": -0.9997503617181649,
+    "avgMaxDrawdown": 0.9997503617181649,
+    "avgEligibleTrades": 0,
+    "missing": {
+     "volume_below_min": 8,
+     "too_few_trades": 8
+    }
+   },
+   {
+    "kind": "wash",
+    "accounts": 8,
+    "qualified": 0,
+    "flagged": 8,
+    "shareFull": 0,
+    "shareNaive": 0.132291666,
+    "avgReturn": -0.007322055130528929,
+    "avgMaxDrawdown": 0.011685361265468317,
+    "avgEligibleTrades": 66,
+    "missing": {}
+   },
+   {
+    "kind": "lazy",
+    "accounts": 8,
+    "qualified": 0,
+    "flagged": 0,
+    "shareFull": 0,
+    "shareNaive": 0.12750496,
+    "avgReturn": -0.004558080494877964,
+    "avgMaxDrawdown": 0.02164489806744033,
+    "avgEligibleTrades": 2.25,
+    "missing": {
+     "too_few_trades": 8
+    }
+   },
+   {
+    "kind": "underfunded",
+    "accounts": 4,
+    "qualified": 0,
+    "flagged": 0,
+    "shareFull": 0,
+    "shareNaive": 0.073958333,
+    "avgReturn": -0.15077828050311615,
+    "avgMaxDrawdown": 0.18222174352252182,
+    "avgEligibleTrades": 53,
+    "missing": {
+     "deposit_below_min": 4
+    }
+   },
+   {
+    "kind": "not_joined",
+    "accounts": 4,
+    "qualified": 0,
+    "flagged": 0,
+    "shareFull": 0,
+    "shareNaive": 0.081324405,
+    "avgReturn": -0.15073342309869045,
+    "avgMaxDrawdown": 0.19314157788066189,
+    "avgEligibleTrades": 62.5,
+    "missing": {
+     "not_joined": 4
+    }
+   }
+  ]
+ },
+ "baseRates": [
+  {
+   "setup": "choch_retest",
+   "interval": "15m",
+   "n": 440,
+   "winRate": 0.3181818181818182,
+   "ci": [
+    0.27639442084400734,
+    0.3631166119208349
+   ],
+   "avgR": -0.2710541684645602
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "15m",
+   "n": 1176,
+   "winRate": 0.33418367346938777,
+   "ci": [
+    0.3078019431246539,
+    0.36164520978129544
+   ],
+   "avgR": -0.22228078068704393
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "15m",
+   "n": 517,
+   "winRate": 0.3578336557059961,
+   "ci": [
+    0.3177001455163646,
+    0.40006433412581455
+   ],
+   "avgR": -0.11746281152877397
+  },
+  {
+   "setup": "choch_retest",
+   "interval": "1h",
+   "n": 449,
+   "winRate": 0.3518930957683742,
+   "ci": [
+    0.3091458823701223,
+    0.39715318556003254
+   ],
+   "avgR": -0.07453380154057883
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "1h",
+   "n": 1154,
+   "winRate": 0.34575389948006935,
+   "ci": [
+    0.318864990083776,
+    0.37366635444556195
+   ],
+   "avgR": -0.09177515412498362
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "1h",
+   "n": 496,
+   "winRate": 0.3185483870967742,
+   "ci": [
+    0.27907357570649655,
+    0.36081234015164726
+   ],
+   "avgR": -0.1622213557566738
+  },
+  {
+   "setup": "choch_retest",
+   "interval": "4h",
+   "n": 478,
+   "winRate": 0.32426778242677823,
+   "ci": [
+    0.28384856436817074,
+    0.3674891366522476
+   ],
+   "avgR": -0.08196274319486292
+  },
+  {
+   "setup": "flip_retest",
+   "interval": "4h",
+   "n": 1190,
+   "winRate": 0.32605042016806723,
+   "ci": [
+    0.3000130196935352,
+    0.3532073070231748
+   ],
+   "avgR": -0.07484473118469236
+  },
+  {
+   "setup": "fvg_retrace",
+   "interval": "4h",
+   "n": 489,
+   "winRate": 0.35787321063394684,
+   "ci": [
+    0.3166434716955563,
+    0.401318648385216
+   ],
+   "avgR": 0.029835725660872964
+  }
+ ]
+}

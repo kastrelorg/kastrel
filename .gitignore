@@ -28,6 +28,8 @@ packages/chain/broadcast/**/dry-run/
 
 # tests and logs
 coverage/
+# market data cache for the backtest (refetch with `pnpm backtest --refresh`)
+packages/backtest/data/
 *.log
 npm-debug.log*
 pnpm-debug.log*

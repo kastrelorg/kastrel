@@ -1,0 +1,15 @@
+{
+  "name": "@kestrel/backtest",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "test": "node --test \"test/*.test.ts\"",
+    "backtest": "node src/cli.ts"
+  },
+  "dependencies": {
+    "@kestrel/campaign": "workspace:*",
+    "@kestrel/market": "workspace:*",
+    "@kestrel/paper-engine": "workspace:*"
+  }
+}

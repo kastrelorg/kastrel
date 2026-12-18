@@ -1,0 +1,127 @@
+import type { Interval } from '@kestrel/market'
+import type { SeasonReport } from './season.ts'
+
+export interface SetupRow {
+  setup: string
+  interval: Interval
+  trades: number
+  winRate: number
+  ci: [number, number]
+  avgR: number
+  rCi: [number, number]
+  profitFactor: number
+  oosTrades: number
+  oosAvgR: number
+  avgReturn: number
+  avgMaxDrawdown: number
+  avgSharpe: number
+  avgHoldH: number
+}
+
+export interface SweepRow {
+  leverage: number
+  stops: 'structural' | 'none'
+  signals: number
+  taken: number
+  refused: number
+  liquidations: number
+  winRate: number
+  avgReturn: number
+  worstDrawdown: number
+  busted: number
+  runs: number
+}
+
+export interface Results {
+  generatedAt: string
+  data: { coin: string; interval: Interval; from: number; to: number; bars: number }[]
+  setups: SetupRow[]
+  sweep: SweepRow[]
+  season: SeasonReport
+  baseRates: { setup: string; interval: Interval; n: number; winRate: number; ci: [number, number]; avgR: number }[]
+}
+
+const pct = (x: number, d = 1) => `${(x * 100).toFixed(d)}%`
+const num = (x: number, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : 'n/a')
+const day = (t: number) => new Date(t).toISOString().slice(0, 10)
+// win rate alone misleads: fees move the 2R breakeven above one in three, more so on short bars
+function verdict(r: SetupRow): string {
+  if (r.trades < 30) return 'too few trades'
+  if (r.rCi[0] > 0) return 'edge'
+  if (r.rCi[1] < 0) return 'loses'
+  return 'no edge shown'
+}
+
+export function render(res: Results): string {
+  const out: string[] = []
+  const line = (s = '') => out.push(s)
+  line('# Backtest')
+  line()
+  line(`Generated ${res.generatedAt.slice(0, 16).replace('T', ' ')} UTC by \`pnpm backtest\`. Regenerate it rather than editing it.`)
+  line()
+  line('Real Hyperliquid candles and funding, replayed through the same paper engine, guards and campaign code the app runs. Signals come from the bar that just closed and fill at the next open; inside a bar the price is assumed to hit the stop side first. Fees are the paper taker fee (0.05% a side); funding is Hyperliquid\'s hourly rate where history exists.')
+  line()
+  line('## Data')
+  line()
+  line('| Coin | Interval | From | To | Candles |')
+  line('|---|---|---|---|---|')
+  for (const d of res.data) line(`| ${d.coin} | ${d.interval} | ${day(d.from)} | ${day(d.to)} | ${d.bars} |`)
+  line()
+
+  line('## Setups')
+  line()
+  line('Sized to risk 1% of equity per trade at 10x, target 2R. "random" is a coin flip with the same stop and target shape at the same pace; a setup is only interesting if it beats it. Out-of-sample is the last 40% of each series. R is net of fees and funding, so a 2R target needs a bit more than a one-in-three hit rate to break even. Verdict reads the 95% interval of the average R: edge when it sits above zero, loses when it sits below zero, no edge shown when it straddles zero.')
+  line()
+  line('| Setup | Interval | Trades | Win rate (95% CI) | Avg R (95% CI) | Out-of-sample avg R | Profit factor | Avg return per coin | Avg max drawdown | Verdict |')
+  line('|---|---|---|---|---|---|---|---|---|---|')
+  const order = ['choch_retest', 'flip_retest', 'fvg_retrace', 'random']
+  const rows = [...res.setups].sort((a, b) => a.interval.localeCompare(b.interval) || order.indexOf(a.setup) - order.indexOf(b.setup))
+  for (const r of rows) {
+    line(`| ${r.setup} | ${r.interval} | ${r.trades} | ${pct(r.winRate)} (${pct(r.ci[0])} to ${pct(r.ci[1])}) | ${num(r.avgR)} (${num(r.rCi[0])} to ${num(r.rCi[1])}) | ${num(r.oosAvgR)} (${r.oosTrades}) | ${num(r.profitFactor)} | ${pct(r.avgReturn)} | ${pct(r.avgMaxDrawdown)} | ${r.setup === 'random' ? 'baseline' : verdict(r)} |`)
+  }
+  line()
+
+  line('## Leverage')
+  line()
+  line('The same 1h signals across all four coins, with 10% of equity as margin at each leverage. With structural stops, any trade whose stop sits beyond the liquidation price is refused by the engine. Without stops, the position rides to the target or to liquidation.')
+  line()
+  line('| Leverage | Stops | Signals | Taken | Refused (stop past liquidation) | Liquidations | Win rate | Avg return | Worst drawdown | Accounts below 10% of start |')
+  line('|---|---|---|---|---|---|---|---|---|---|')
+  for (const r of res.sweep) {
+    line(`| ${r.leverage}x | ${r.stops} | ${r.signals} | ${r.taken} | ${r.refused} | ${r.liquidations} | ${pct(r.winRate)} | ${pct(r.avgReturn)} | ${pct(r.worstDrawdown)} | ${r.busted} of ${r.runs} |`)
+  }
+  line()
+
+  const s = res.season
+  line('## Season simulation')
+  line()
+  line(`${s.days} days of 5m candles on four markets. A crowd of synthetic traders, each type one way people farm reward programs, plays through the real venue and guards; the season is then scored with the real campaign code. Entry rules: joined, $100 deposited, $10,000 eligible volume (placeholder), 5 eligible trades. "Without protections" scores the same crowd with no entry rules, no minimum hold and no sybil filter.`)
+  line()
+  line('| Trader type | Accounts | Qualified | Flagged as paired | Avg return | Avg max drawdown | Avg eligible trades | Pool share | Pool share without protections | Most common reason left out |')
+  line('|---|---|---|---|---|---|---|---|---|---|')
+  for (const a of s.archetypes) {
+    const top = Object.entries(a.missing).sort((x, y) => y[1] - x[1])[0]
+    line(`| ${a.kind} | ${a.accounts} | ${a.qualified} | ${a.flagged} | ${pct(a.avgReturn)} | ${pct(a.avgMaxDrawdown)} | ${num(a.avgEligibleTrades, 1)} | ${pct(a.shareFull)} | ${pct(a.shareNaive)} | ${top ? `${top[0]} (${top[1]})` : '-'} |`)
+  }
+  line()
+  line(`Paired trades detected: ${s.mirroredPairs}. Guard refusals: ${Object.entries(s.guardRejections).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}.`)
+  line()
+
+  line('## Base rates for the agent')
+  line()
+  line('Written to `docs/backtest/base-rates.json`. When the agent cites a setup, these numbers are what its stated confidence should be anchored to, not a feeling.')
+  line()
+  line('| Setup | Interval | Cases | Hit 2R before stop | 95% interval | Avg R |')
+  line('|---|---|---|---|---|---|')
+  for (const b of res.baseRates) line(`| ${b.setup} | ${b.interval} | ${b.n} | ${pct(b.winRate)} | ${pct(b.ci[0])} to ${pct(b.ci[1])} | ${num(b.avgR)} |`)
+  line()
+  line('## Limits of this test')
+  line()
+  line('- Hyperliquid serves only the latest 5000 candles per interval, so 15m covers about 52 days, 1h about 208, 4h about 833. Short windows mean wide intervals.')
+  line('- Funding history is fetched from the start of the 1h data; older 4h bars carry no funding.')
+  line('- Fills assume no slippage beyond the paper taker fee. Real fills on big caps at these sizes would be close; on KSTR they will not, which is why KSTR fills walk the pool book.')
+  line('- The rules are fixed, not tuned to this data. Tuning them here would turn the out-of-sample column into in-sample.')
+  line('- KSTR has no history yet, so nothing here says how the setups behave on a new, thin token.')
+  line()
+  return out.join('\n')
+}
