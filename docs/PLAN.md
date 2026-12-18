@@ -25,9 +25,12 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | Path | Holds |
 |---|---|
 | `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes |
-| `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop |
-| `packages/paper-engine` | Pure TypeScript perps simulator: math, virtual order book, bot guards, engine |
-| `packages/campaign` | Season scoring and allocation, referral rules, sybil clusters, KOL feed rules |
+| `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KSTR pool watcher, deposit indexer, funding |
+| `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop, server tools |
+| `packages/market` | Market structure detection, Hyperliquid info client, Uniswap v4 pool math and TWAP |
+| `packages/paper-engine` | Pure TypeScript perps simulator: math, virtual order book, bot guards, engine, venue |
+| `packages/campaign` | Season scoring, entry rules and allocation, referral rules, sybil clusters, KOL feed rules |
+| `packages/backtest` | Replays real Hyperliquid data through the engine and campaign code; writes `docs/BACKTEST.md` |
 | `packages/db` | Postgres schema |
 | `packages/chain` | Elysium config, $KSTR token and season claim contracts (Foundry) |
 | `design/landing` | Standalone landing page, the review artifact before porting |
@@ -56,8 +59,9 @@ Paper comes first on purpose: it is the campaign, and it lets the agent prove it
 4. Wallet provider: Privy or Turnkey (both need a check that they sign for chain 99901).
 5. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
 6. Season length and how the 2% is split across seasons (max leverage is settled at 2000x).
-7. Paper balance: the deposit sets it, or everyone starts equal (see SYSTEM.md section 4).
-8. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
+7. Paper balance: the deposit sets it, or everyone starts equal (see SYSTEM.md section 4). Settled: every balance is in USD, and entering a season takes joining, a $100 deposit and a minimum volume.
+8. The minimum volume amount, and the rest of the season rules (see SYSTEM.md section 14).
+9. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
 
 ## Security baseline for the public repo
 

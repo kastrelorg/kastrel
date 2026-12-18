@@ -1,14 +1,17 @@
 # System design
 
-How the app works end to end: the trading screen, the agent, the paper engine, wallets, the season campaign, referrals, history and sharing, and the KOL tracker. Parts marked **built** exist as tested code; everything else is the design the code will follow.
+How the app works end to end: the trading screen, the agent, the paper engine, wallets, the season campaign, referrals, history and sharing, and the KOL tracker. Parts marked **built** exist as tested code; everything else is the design the code will follow. Every balance, fee and payout is in USD.
 
 | Piece | Where | State |
 |---|---|---|
-| Perps math, virtual order book, bot guards, engine state machine | `packages/paper-engine` | built, 23 tests |
-| Season scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built, 16 tests |
-| Agent tools, input validation, policy, system prompt, tool loop | `packages/agent` | built, 21 tests |
-| Database | `packages/db/schema.sql` | written, not yet migrated |
-| Web app, worker, indexer, claim contract | `apps/web`, `packages/chain` | designed below |
+| Perps math, virtual order book, bot guards, engine, venue | `packages/paper-engine` | built, 31 tests |
+| Market structure (swings, BOS, CHoCH, levels, RBS/SBR, FVG), Hyperliquid client, pool math and TWAP | `packages/market` | built, 13 tests |
+| Season scoring, entry rules, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built, 17 tests |
+| Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 25 tests |
+| Backtest on real Hyperliquid data, season simulation, base rates | `packages/backtest` | built, 6 tests, results in [BACKTEST.md](BACKTEST.md) |
+| Worker: market feed, single writer, KSTR pool watcher, deposit indexer, funding | `apps/worker` | built on an in-memory store, 14 tests |
+| Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
+| Web app, claim contract | `apps/web`, `packages/chain` | designed below |
 
 ## 1. Map
 
@@ -17,7 +20,7 @@ browser  /app                          Vercel (Next.js)                       wo
 -----------------------                ---------------------------            ------------------------------
 chart + agent overlay   <--- SSE ----  /api/stream  prices, positions  <----  market feed: 1 Hyperliquid WS,
 order book, trades tape                                                         KSTR pool watcher (per block)
-order ticket           ---- POST --->  /api/orders  auth, nonce, rate  ---->  engine writer, one per market
+order ticket           ---- POST --->  /api/orders  auth, nonce, rate  ---->  one engine writer for every market
 agent panel            <--- SSE ----   /api/agent   tool loop          ---->  Claude API
   approval cards       ---- POST --->  /api/agent/answer                      indexer: deposits on Elysium
 wallet page            ---- POST --->  /api/withdrawals  passkey       ---->  signer (wallet provider policy)
@@ -95,6 +98,8 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 
 There is no tool that withdraws, transfers, exports a key or edits withdrawal addresses, and a test fails if one is added.
 
+Server tools run in `packages/agent/src/server-tools.ts`. Candles go to the model as columns, not objects, to save tokens; the book carries mid and spread; `get_account` always reads the caller, never an account named in the input. `detect_structure` returns each swing, break, level, flip and gap with a stable id the agent cites when it draws, and attaches the backtested base rate for every setup it finds (hit rate, 95% interval, number of cases). The rates are passed in through `Sources.baseRates`; the web app loads them from `docs/backtest/base-rates.json`, which `pnpm backtest` rewrites. The prompt tells the agent to start its confidence from that number and move it only for a reason it can name.
+
 ### Policy
 
 `authorize()` in `packages/agent/src/policy.ts` returns allow, ask or deny:
@@ -143,9 +148,11 @@ Claude is called on events, not on price ticks. The cached prefix (tools and sys
 
 ## 4. Paper engine
 
-**Built** in `packages/paper-engine`. One writer per market runs in the worker, so two actions on a market can never interleave. Each action writes its fills, events and ledger rows in one transaction; on restart the open state is rebuilt from the database.
+**Built** in `packages/paper-engine`, run by `apps/worker`. One writer serves every market through a single queue, so a close and a liquidation of the same position can never race; paper volume is far below what one queue handles. Each command writes its fills, events and ledger rows in one transaction. If a write fails the writer refuses all further work and the process restarts from the database, so memory never runs ahead of what is stored.
 
-- **Prices.** Big caps use Hyperliquid's mark and book. KSTR uses the pool's spot price every block and a 5 minute TWAP as mark, with a circuit breaker that freezes liquidations when spot jumps further than a set percent inside one window.
+The venue (`venue.ts`) is the only way in: it runs the guards in a fixed order (nonce, halted market, stale or diverging price, rate, cooldown, open position cap) before the engine sees an open. Closes skip the rate limits, because reducing risk should never be blocked, but are still refused on a stale price.
+
+- **Prices.** Big caps use Hyperliquid's mark and book from one WebSocket. KSTR trades on a Uniswap v4 pool on Elysium. v4 keeps no price oracle, so the worker reads spot and liquidity through the StateView contract every second and keeps its own 5 minute time-weighted average as the mark. When spot runs more than 5% from that average the market halts: no opens, no stops, no liquidations until it settles. A pool pushed for one block cannot liquidate anyone.
 - **Orders.** Market, limit, stop; attached TP and SL; reduce-only; partial closes.
 - **Fills.** The worse of spot and mark for the side taking liquidity, then the price impact of walking the book for the order's size. An order the book cannot fill is rejected. A close that runs past the book fills at the deepest level. A liquidation fills at the liquidation price with nothing returned.
 - **Each tick.** Liquidation is checked first, then stop loss, then take profit, then resting orders.
@@ -157,7 +164,7 @@ Maintenance rate `m = min(0.5%, 0.5 / L)`, so maintenance never takes more than 
 
 | Leverage | Liquidation distance | Max notional (KSTR-PERP) | Fee |
 |---|---|---|---|
-| 10x | 9.55% | 250,000 pUSD | 0.05% of notional |
+| 10x | 9.55% | $250,000 | 0.05% of notional |
 | 20x | 4.52% | 250,000 | 0.05% |
 | 100x | 0.50% | 50,000 | 0.05% |
 | 500x | 0.100% | 20,000 | 10% of profit, 60 s minimum hold |
@@ -165,14 +172,16 @@ Maintenance rate `m = min(0.5%, 0.5 / L)`, so maintenance never takes more than 
 
 **Degen mode** is everything above 100x: no notional fee, 10% of any profit instead, and profit is forfeited on positions closed within 60 seconds (losses always stand). At 2000x a 0.025% move liquidates, so this is a lottery ticket, and the scoring makes sure it pays no better than careful trading.
 
+The backtest shows what the caps do. With a structural stop, almost nothing can be opened above 100x, because the stop sits past the liquidation price and the engine refuses it. Without stops, accounts at 50x and 100x were wiped out; at 2000x they survive only because the $5,000 notional cap keeps each ticket to about $2.50 of margin.
+
 ### Paper balance
 
-The user asked for deposits to become the trading balance. Two ways to do that:
+All balances are in USD. Deposits are valued in USD when credited (USDC at 1, KSTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block). Two ways to turn that into the trading balance:
 
-- **A. Deposit sets the balance.** The deposit's value (TWAP price for KSTR) is credited as pUSD. Withdrawing during a season cuts the paper balance by the same share. Paper losses never touch the real deposit.
-- **B. Equal start.** Every account gets 10,000 pUSD per season, and a minimum deposit is what qualifies it for rewards. A refill is allowed and scores as a −100% day.
+- **A. Deposit sets the balance.** The deposit's USD value is the paper balance. Withdrawing during a season cuts the paper balance by the same share. Paper losses never touch the real deposit.
+- **B. Equal start.** Every account that joins gets the season's starting balance (10,000 USD), and the deposit is what qualifies it for rewards. A refill is allowed and scores as a −100% day.
 
-Scoring is percentage-based either way, so a large balance does not win by size. B is easier to explain and fairer to small holders during the campaign; A fits live trading later. This is an open decision.
+Scoring is percentage-based either way, so a large balance does not win by size. This is an open decision.
 
 ## 5. Anti-bot
 
@@ -187,7 +196,8 @@ Scoring is percentage-based either way, so a large balance does not win by size.
 | Fees | taker fee on notional, or 10% of profit in degen | engine |
 | Clusters | accounts sharing a device, funding wallet, withdrawal address or IP block are joined | `clusters` |
 | Wash pairs | linked accounts opening opposite sides at similar size within 10 s | `mirroredPairs` |
-| Scoring | per-component percentile ranks, 5 eligible trades minimum, at most 10 trades a day counted | `scoreSeason` |
+| Entry | joined the season, $100 deposited, minimum eligible volume, 5 eligible trades | `missing` |
+| Scoring | per-component percentile ranks, at most 10 trades a day counted | `scoreSeason` |
 | Human check | Turnstile at sign-up and claim; passkey for withdrawals and claims | web |
 | Review | flags are reviewed before the snapshot; exclusions are published with a reason code | admin |
 
@@ -201,9 +211,10 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 **Deposit.**
 1. The wallet page shows the vault address and a QR code, with the accepted tokens (KSTR, HYPE, USDC on Elysium).
-2. The indexer in the worker watches transfers into vault addresses and records each one as `seen`.
-3. After the confirmation threshold it becomes `credited` and a ledger row is posted. Posting is idempotent: the same transfer can never credit twice.
-4. If a block is replaced before it is final, the deposit is marked `reorged` and reversed with a new ledger row.
+2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads ERC20 transfers into vault addresses once they are 12 blocks deep, in ranges the RPC accepts.
+3. Each transfer is valued in USD and credited under the key chain, transaction and log index. The ledger's unique key makes posting twice a no-op, and the credit is posted before the deposit row is written, so a crash between the two retries into a no-op instead of losing the deposit.
+4. Deposits from the last 600 blocks are re-checked every minute. If a block was replaced, the deposit is reversed with its own ledger row and marked `reorged`.
+5. Native HYPE sends emit no transfer log and are not credited yet. Either the indexer tracks balances, or deposits take wrapped HYPE only; this is an open decision.
 
 **Withdraw.**
 1. Adding a withdrawal address needs a passkey and becomes usable 24 hours later. The user is notified on every add.
@@ -224,7 +235,9 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
   - Risk-adjusted return (35%): return divided by max drawdown, with the drawdown floored at 5% so a lucky small sample cannot explode.
   - Discipline (25%): share of trades with a stop loss, minus limit breaches and revenge re-entries.
 - **Ranking.** Each component is ranked as a percentile across the field before weighting, so no single metric can be pushed to infinity: the best return in the season is worth exactly as much as the best consistency.
-- **Eligibility.** At least 5 eligible trades. Excluded accounts score zero and do not shift anyone else's rank.
+- **Entry.** To qualify an account must join the season, keep at least $100 deposited, reach the minimum eligible volume, and close at least 5 eligible trades. The volume amount is still open; the code and the backtest use $10,000 as a placeholder. `missing()` lists exactly which rule an account fails, so the dashboard can tell the user what is left. Accounts that fail score zero and do not shift anyone else's rank.
+- **Tested against farming.** The season simulation in [BACKTEST.md](BACKTEST.md) plays 64 synthetic traders through the real venue on real prices. Churners, wash pairs, lazy accounts, underfunded accounts and accounts that never joined all got nothing; without the protections they would have taken 45% of the pool.
+- **Losing traders still rank.** Scores are relative, so the pool is always paid out to the qualified field, even in a season where most of it lost money. Whether a large drawdown should disqualify an account is an open decision.
 - **Allocation.** Referral bonuses are applied, then the pool is split by score in token base units with largest-remainder rounding, so the sum is exact to the last unit.
 - **Claim.** The snapshot becomes a Merkle tree of (vault address, amount); its root goes to a claim contract on Elysium. Claims vest: part at claim, the rest linear (schedule is an open decision).
 - **Transparency.** Scores, the method and every exclusion reason are published, so anyone can recompute the result.
@@ -235,7 +248,7 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 - **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `kestrel.app/@handle`.
 - **Binding.** First touch, at sign-up and before the first trade, and permanent. No self-referral, no referrer in the same cluster, no cycles.
-- **Qualifying.** The referee needs 3 active days, 5 eligible trades and a qualifying deposit.
+- **Qualifying.** The referee must meet the season's entry rules (joined, $100 deposited, minimum volume, 5 eligible trades) and be active on at least 3 days.
 - **Reward.** The referrer earns 10% of each qualified referee's score, capped at half of the referrer's own score; the referee gets a 5% boost. Someone who only recruits and never trades earns nothing. One level only.
 - **Dashboard.** Invited, qualified, and what each pending invite still needs, plus an estimate of the bonus.
 
@@ -281,7 +294,7 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 | Part | Host |
 |---|---|
 | Web app, API routes, share images | Vercel |
-| Worker: market feed, engine writers, indexer, scheduler | Fly.io or Railway (needs long-lived connections) |
+| Worker: market feed, engine writer, indexer, scheduler | Fly.io or Railway (needs long-lived connections) |
 | Postgres | Neon or Supabase |
 | Redis: rate limits, nonces, fan-out | Upstash |
 | Share images | Vercel Blob |
@@ -299,19 +312,32 @@ Routes:
 - KOL: `GET /api/kol`, `GET /api/kol/:handle`, `POST /api/follow`, `PATCH /api/follow/:id`, `GET /api/auth/x/start`, `GET /api/auth/x/callback`, `DELETE /api/social/x`
 - Admin: `/api/admin/*`, separate auth and an append-only action log
 
-## 13. Open decisions and things to verify
+## 13. What the backtest says
+
+Full tables in [BACKTEST.md](BACKTEST.md); regenerate with `pnpm backtest`.
+
+- **No setup has an edge on its own.** CHoCH retests, RBS/SBR flips and FVG retraces, traded mechanically on BTC, ETH, SOL and HYPE at 15m, 1h and 4h, either lose after fees or cannot be told apart from a coin flip with the same stop and target. Fees hurt most on short bars, where stops are tight.
+- **So the agent must not oversell.** Its confidence starts from these base rates, which sit around one in three for a 2R target. With a sensible threshold, level 3 should rarely act on a setup alone. That is the honest behaviour, and the product copy should promise a disciplined assistant, not profits.
+- **The leverage caps work as designed.** See section 4.
+- **The season rules pay the people they are meant to.** See section 7.
+
+## 14. Open decisions and things to verify
 
 Decisions:
 
 1. Paper balance: deposit sets the balance (A) or equal start (B).
-2. Number of seasons, their length, and how the 2% is split between them.
-3. Claim vesting schedule.
-4. Daily agent budget per account, and whether holders get more.
-5. Wallet provider, token launch path, total supply, final name and ticker (from PLAN.md).
+2. The season's minimum eligible volume (placeholder $10,000).
+3. Whether a large drawdown disqualifies an account from rewards.
+4. Native HYPE deposits: track balances, or accept wrapped HYPE only.
+5. Number of seasons, their length, and how the 2% is split between them.
+6. Claim vesting schedule.
+7. Daily agent budget per account, and whether holders get more.
+8. Wallet provider, token launch path, total supply, final name and ticker (from PLAN.md).
 
 To verify before building on it:
 
 - Elysium chain ID 99901 from an official Kinetiq source, the RPC's `eth_getLogs` block range limit, and the confirmation count to credit deposits.
+- The KSTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KSTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
 - Privy or Turnkey signing on chain 99901.
 - X API access tier and cost for OAuth sign-in with `users.read`.
 - Hyperliquid agent wallets being trade-only, before any live trading.
