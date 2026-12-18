@@ -1,0 +1,8 @@
+{
+  "name": "kestrel",
+  "private": true,
+  "packageManager": "pnpm@10.0.0",
+  "engines": {
+    "node": ">=22"
+  }
+}

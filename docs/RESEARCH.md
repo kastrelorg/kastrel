@@ -1,0 +1,93 @@
+# Research: APIs, chain, paper perps, custody
+
+Snapshot taken 2026-12-18. Items marked **verify** come from secondary sources and must be checked against the primary docs before we build on them.
+
+## 1. Elysium (where $KSTR launches)
+
+| | |
+|---|---|
+| What it is | Kinetiq's Layer 2 for the Hyperliquid ecosystem, an Arbitrum Orbit chain that settles to HyperEVM (chain 999) |
+| Mainnet | Live since 2026-11-09 |
+| Chain ID | 99901 mainnet, 99801 testnet (**verify** with `eth_chainId`, sources are third party) |
+| Gas | HYPE |
+| Public RPC | `https://rpc.elysium.kinetiq.xyz`, testnet `https://testnet-rpc.elysium.kinetiq.xyz` |
+| Explorer | `elysium.kinetiq.xyz/explorer` |
+| Paid RPC | Alchemy, QuickNode, Dwellir, Chainstack all list it |
+| DEX venues | Uniswap v4 and Aerodrome Slipstream pools are indexed by Bitquery |
+| Launchpads | Montra (dominant by volume), Ascend, Navo, others |
+
+Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782). Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
+
+Why it fits us: the users we want already live in the Hyperliquid ecosystem, and big-cap perp data from Hyperliquid is free (section 2).
+
+## 2. Market data
+
+| Source | Use | Key | Limits |
+|---|---|---|---|
+| **Hyperliquid `/info` + WS** | Primary feed for BTC, ETH, SOL, HYPE and other big caps. `candleSnapshot` for history (last 5000 candles), `candle` and `allMids` subscriptions for live | none | REST: 1200 weight/min per IP. WS: about 100 connections, 1000 subscriptions per IP (**verify**) |
+| **Binance spot public** | Backup feed, deeper history via `data.binance.vision` | none | IP-weighted; a single WS connection lives 24h; 429 then 418 ban if you ignore backoff |
+| **GeckoTerminal** | $KSTR pool candles once indexed | none | 30 calls/min, beta, "not for production polling". Elysium support **not confirmed** |
+| **Elysium RPC directly** | $KSTR price of record: read pool state and swap logs, compute our own TWAP | none | Public RPC for dev, paid RPC in prod |
+
+Decision: big caps come from Hyperliquid over one server-side WebSocket that fans out to clients (never one socket per browser). $KSTR mark price is computed by us from on-chain pool data, because it is the input to paper liquidations and must not depend on a third-party indexer.
+
+## 3. Claude API (the agent)
+
+- Model: `claude-opus-5-5` ($4 / $20 per MTok, 1M context). Thinking is always on; control depth with `output_config.effort` (default `medium`).
+- Shape: Messages API with a **manual tool loop**, streamed to the browser. A manual loop is the documented choice when a human must approve actions mid-loop, and our UI tools (draw, move cursor, type) run in the browser, not on a server.
+- Forced `tool_choice` returns 400 on this model: use `auto`, `strict: true` tools, and steer from the system prompt.
+- Turn on server-side refusal fallbacks (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`).
+- Cost control: prompt caching on the frozen system prompt and tool list; call Claude on **events** (a structure change, a user message, an alert), never on every tick; per-user daily token budget.
+- Alternative: Managed Agents (Anthropic hosts the loop) fits a scheduled background watcher better than the interactive chart. Keep it in mind for phase 3 alerts.
+
+Tool surface (first draft):
+
+| Runs in | Tool | Notes |
+|---|---|---|
+| server | `get_candles`, `subscribe_prices` | thin wrappers over section 2 |
+| server | `detect_structure` | deterministic code finds swings, S/R, RBS/SBR, CHoCH/BOS, FVG. The model reasons over these numbers instead of guessing levels from pixels |
+| browser | `draw_on_chart`, `point_at`, `type_in_chat`, `switch_market`, `set_timeframe` | drive the visible cursor and drawings |
+| server | `propose_order` | builds a proposal card, runs the policy check |
+| server | `await_approval` | blocks until the user taps, unless autonomy level 3 |
+| server | `place_order`, `cancel_order`, `write_journal` | only through the policy engine and signer |
+
+## 4. Paper perps on $KSTR
+
+There is no canonical formula. Every venue documents its own, so we pick one and publish it.
+
+- **Margin mode**: isolated only (simplest to explain, no cross-position contagion).
+- **Liquidation**: long `entry × (1 − 1/L + mmr)`, short `entry × (1 + 1/L − mmr)`, with `mmr = 0.5%`, checked against the **mark price**, never the last trade.
+- **Mark price**: 5 minute TWAP of the $KSTR pool, plus a circuit breaker that freezes liquidations when the spot price jumps more than a set percent inside one block window. A thin, newly launched pool is easy to push around, and paper rewards make that worth doing.
+- **Funding**: hourly, from the paper open-interest skew (crowded side pays). Funding moves margin, so it also moves the liquidation price.
+- **Fees**: simulated taker fee so the scoreboard is not won by churn.
+- **Ledger**: Postgres. Every fill, funding payment and liquidation is an append-only row, so season scores can be recomputed from scratch.
+
+## 5. Wallets and custody
+
+| Option | Strength | Caveat |
+|---|---|---|
+| **Privy** server/embedded wallets | Policy engine evaluated before signing (allow/deny per method and field), key quorums for big transactions | Chain restriction is not a policy condition: enforce chain ID in our code |
+| **Turnkey** | Policy engine runs inside the enclave, raw EVM signing works on any chain ID | Lower-level, more glue code |
+| **Coinbase CDP server wallets** | TEE keys, spend limits, allowlists | Built around Coinbase-supported networks; Elysium support unlikely, **verify** |
+
+Recommendation: Privy or Turnkey for the per-user vault, with the agent signing through a **separate, scoped key**. For live trading on Hyperliquid, the native **API (agent) wallet** fits: the master wallet approves an agent address once, and the agent can place orders. Third-party docs describe these as trade-only with no withdrawal rights; **verify** against Hyperliquid's own "approve an API wallet" docs, and set an expiry on every agent key.
+
+Non-negotiables:
+
+1. No raw private key ever touches our database or logs.
+2. Limits (max leverage, max size, daily loss, market allowlist, chain ID) are enforced in code before signing. The prompt never enforces anything.
+3. Kill switch revokes the agent key in one call.
+4. Every tool call is journaled with the model's stated reason.
+
+## 6. Card footage
+
+The landing cards currently play loops rendered live on canvas: sharp at any size and a few KB. If we want MP4s (for social posts or the Vercel build), headless Edge and ffmpeg are installed locally, so `scripts/` can record each card loop to video. Free stock footage sources with permissive licenses: Pexels, Mixkit, Coverr. Every downloaded clip gets reviewed before it ships.
+
+## Sources
+
+- Elysium: [Kinetiq mainnet post](https://kinetiq.xyz/blog/elysium-mainnet-launch), [launch-day recap](https://airdropalert.com/blogs/elysium-launch-day/), [Bitquery Elysium pools](https://docs.bitquery.io/docs/blockchain/elysium/elysium-liquidity-pools-api/), [chain settings guide](https://titanlocker.com/articles/elysium-chain-id-rpc-add-to-wallet), [launchpad data](https://www.weex.com/learn/articles/what-is-a-crypto-launchpad-what-200000-montra-tokens-show-nsd0exghy4v32wxmd7200uro)
+- Hyperliquid: [rate limits](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/rate-limits-and-user-limits), [WS subscriptions](https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/websocket/subscriptions), [candleSnapshot](https://docs.chainstack.com/reference/hyperliquid-info-candle-snapshot), [approveAgent](https://docs.chainstack.com/reference/hyperliquid-exchange-approve-agent), [agent wallets](https://www.dynamic.xyz/docs/recipes/integrations/hyperliquid-agent-wallets)
+- Binance: [WS streams](https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams), [rate limits](https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/rate-limits)
+- GeckoTerminal: [keyless API](https://docs.coingecko.com/docs/keyless-public-api), [FAQ](https://apiguide.geckoterminal.com/faq)
+- Custody: [Privy agentic wallets](https://docs.privy.io/recipes/wallets/agentic-wallets), [Privy Hyperliquid policies](https://docs.privy.io/recipes/hyperliquid/policies-and-offline-actions.md), [Coinbase server wallets](https://coinbase.com/cdp-wallets), [Alchemy session keys](https://www.alchemy.com/overviews/agent-wallets-session-permission-model)
+- Perps math: [Bybit isolated liquidation](https://www.bybit.com/en/help-center/article/Liquidation-Price-Calculation-under-Isolated-Mode-Unified-Trading-Account), [OKX isolated margin](https://www.okx.com/en-us/help/iv-isolated-margin-mode)

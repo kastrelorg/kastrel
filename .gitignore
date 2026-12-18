@@ -1,0 +1,46 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# builds
+.next/
+out/
+dist/
+build/
+*.tsbuildinfo
+.turbo/
+.vercel/
+
+# env and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+keystore/
+secrets/
+
+# foundry
+packages/chain/out/
+packages/chain/cache/
+packages/chain/broadcast/*/31337/
+packages/chain/broadcast/**/dry-run/
+
+# tests and logs
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# rendered media (regenerate with scripts/, keep the repo light)
+renders/
+*.mp4
+*.webm
+!apps/web/public/media/*.mp4
+
+# os and editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
