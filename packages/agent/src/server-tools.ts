@@ -1,6 +1,6 @@
 import {
-  bollinger, computeSeries, detectStructure, FILTERS, INTERVAL_MS, killzone, newYorkClock, rangePosition,
-  type Candle, type Interval, type Structure,
+  bollinger, computeSeries, detectStructure, FILTERS, highImpactNear, INTERVAL_MS, killzone, newYorkClock, rangePosition,
+  relevant, surprise, type Candle, type EconEvent, type Interval, type Structure,
 } from '@kestrel/market'
 
 /*
@@ -30,7 +30,34 @@ export interface Sources {
   baseRates: BaseRate[]
   /** docs/backtest/filter-evidence.json */
   filterEvidence: FilterEvidence[]
+  calendar(from: number, to: number): Promise<EconEvent[]>
   now?: () => number
+}
+
+const nyFormat = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+
+export function calendarReport(events: EconEvent[], now: number) {
+  const guard = highImpactNear(events, now)
+  return {
+    newYorkNow: nyFormat.format(now),
+    eventGuard: guard
+      ? { active: true, release: `${guard.country} ${guard.title}`, minutes: Math.round((guard.at - now) / 60_000), note: 'New orders wait for the user from 30 minutes before a high-impact US release until 15 minutes after.' }
+      : { active: false },
+    releases: events.filter(relevant).map(e => ({
+      time: e.at / 1000,
+      newYork: nyFormat.format(e.at),
+      inMinutes: Math.round((e.at - now) / 60_000),
+      country: e.country,
+      title: e.title,
+      kind: e.kind,
+      impact: e.impact,
+      forecast: e.forecast?.raw ?? null,
+      previous: e.previous?.raw ?? null,
+      actual: e.actual?.raw ?? null,
+      versusForecast: surprise(e)?.dir ?? null,
+    })),
+    note: 'Actual values come from FRED for the main US releases (CPI, PPI, payrolls, unemployment, retail sales, jobless claims, core PCE, GDP) once published there. Others, PMI included, show forecast and previous only; read the reaction from price.',
+  }
 }
 
 export interface FilterEvidence {
@@ -139,6 +166,15 @@ export function makeServerTools(src: Sources) {
       case 'get_indicators': {
         const interval = input.interval as Interval
         return indicatorReport(await src.candles(market, interval, INDICATOR_CANDLES), interval, src.now?.() ?? Date.now(), src.filterEvidence)
+      }
+      case 'get_calendar': {
+        const now = src.now?.() ?? Date.now()
+        const back = (input.hours_back as number) * 3_600_000
+        const ahead = (input.hours_ahead as number) * 3_600_000
+        // the guard window reaches 30 minutes ahead and 15 back, whatever range was asked for
+        const events = await src.calendar(now - Math.max(back, 15 * 60_000), now + Math.max(ahead, 30 * 60_000))
+        const r = calendarReport(events, now)
+        return { ...r, releases: r.releases.filter(x => x.time * 1000 >= now - back && x.time * 1000 <= now + ahead) }
       }
       case 'get_account':
         return src.account(account)

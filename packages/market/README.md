@@ -9,6 +9,8 @@ Market data and what the agent reads from it. No state; the Hyperliquid client t
 | `src/sessions.ts` | New York clock and killzones (Asia, London, New York AM, lunch, New York PM), daylight saving handled |
 | `src/liquidity.ts` | Liquidity sweeps (a swing taken and reclaimed within 3 candles) and the position in the recent range (premium or discount) |
 | `src/filters.ts` | The nine entry filters, defined once and shared by the backtest that measured them and the agent that reports them |
+| `src/calendar.ts` | Economic calendar: the weekly feed parsed to UTC with unreadable rows reported, release kinds (CPI, PPI, PMI, jobs, rates...), relevance for crypto, surprise against forecast, the event guard window, and chart markers per candle including upcoming releases |
+| `src/fred.ts` | Actual values for the main US releases from FRED, as known on the release day, read only once FRED has published that day |
 | `src/hyperliquid.ts` | Info API client: candles (paged), funding history, book, asset contexts. Errors are thrown, never returned as empty data |
 | `src/pool.ts` | Uniswap v4 price from `sqrtPriceX96` or a tick, a time-weighted average, and the breaker that halts a market when spot runs away from it |
 

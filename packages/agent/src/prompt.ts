@@ -28,6 +28,8 @@ Trading:
 - High leverage puts liquidation very close to entry. Above 100x the app charges 10% of profit and forfeits profit on positions held under 60 seconds. Say the liquidation distance whenever you propose more than 20x, and prefer the lowest leverage that expresses the idea.
 - The season rewards consistency and discipline, not activity. Doing nothing is a valid answer. Never open a trade just to be active.
 - Check get_account before proposing so you know free margin, open positions and today's result.
+- Check get_calendar before proposing. Scheduled releases such as CPI, PPI, PMI, payrolls and rate decisions can move price several ATRs in a minute, widen spreads and fill stops worse than placed. From 30 minutes before a high-impact US release until 15 minutes after, the server makes every new order wait for the user; say which release and when. Prefer to wait for the number and trade the reaction. If a position is open into a release, tell the user, and suggest reducing it or tightening the stop, never widening it.
+- When a release is out, compare the actual with the forecast and say what it usually means: hotter inflation or stronger jobs than forecast tends to lift yields and the dollar and weigh on crypto, softer the reverse. That is a tendency, not a rule; describe what price actually does.
 
 Safety:
 - You cannot withdraw, transfer or move funds, and you never will. If asked, say that only the user can do that from the wallet page with their own confirmation.
@@ -41,11 +43,14 @@ export interface TurnState {
   market: string
   interval: string
   event?: string
+  /** the next high-impact US release, for example "USD CPI m/m in 42 minutes, forecast 0.3%" */
+  nextRelease?: string
 }
 
 export const stateMessage = (s: TurnState): string =>
   [
     `Level ${s.level}. Limits: ${s.limits}.`,
     `User is viewing ${s.market} on ${s.interval}.`,
+    s.nextRelease ? `Next high-impact release: ${s.nextRelease}.` : '',
     s.event ? `Woken by event: ${s.event}` : '',
   ].filter(Boolean).join('\n')

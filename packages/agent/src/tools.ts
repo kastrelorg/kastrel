@@ -72,6 +72,12 @@ export const TOOLS: ToolDef[] = [
     input_schema: obj({ market, interval }),
   },
   {
+    name: 'get_calendar',
+    description: 'Scheduled macro releases (CPI, PPI, PMI, payrolls, jobless claims, GDP, retail sales, rate decisions, central bank speakers) that move crypto: US high and medium impact, high impact elsewhere. Each has its time, impact, forecast, previous and, once released, the actual and whether it beat the forecast. Also says whether a high-impact US release is close enough that new orders wait for the user.',
+    runs: 'server', minLevel: 0,
+    input_schema: obj({ hours_back: int('Hours of past releases to include', 0, 72), hours_ahead: int('Hours of upcoming releases to include', 1, 168) }),
+  },
+  {
     name: 'get_account',
     description: "The user's paper account: equity, free margin, open positions with liquidation prices, resting orders, today's realized PnL, and the limits you operate under.",
     runs: 'server', minLevel: 0,

@@ -30,6 +30,8 @@ export interface AccountView {
   orders: { id: string; market: string }[]
   /** negative when the day is down */
   realizedToday: number
+  /** set by the server from the calendar (highImpactNear) while a high-impact US release is near */
+  eventGuard?: { release: string; at: number }
 }
 
 export type Decision =
@@ -58,6 +60,8 @@ export function authorize(tool: ToolDef, input: Record<string, unknown>, limits:
       if ((input.margin as number) > limits.maxMarginPerTrade) return deny('margin_over_limit')
       if (account.positions.length >= limits.maxOpenPositions) return deny('too_many_positions')
       if (-account.realizedToday >= limits.dailyLossStop) return deny('daily_loss_stop')
+      // spreads widen and stops slip around big releases: even level 3 waits for a tap
+      if (account.eventGuard) return ask('high_impact_event')
       if (!delegated) return ask('needs_approval')
       return (input.confidence as number) >= limits.minConfidence ? allow : ask('below_confidence_threshold')
     }

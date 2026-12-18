@@ -37,6 +37,15 @@ test('limits deny instead of asking', () => {
   assert.equal((authorize(t('propose_order'), order, at(3), { ...view, realizedToday: -1000 }) as { reason: string }).reason, 'daily_loss_stop')
 })
 
+test('near a high-impact release even level 3 waits for a tap, and closing does not', () => {
+  const near = { ...view, eventGuard: { release: 'USD CPI m/m', at: 0 } }
+  assert.deepEqual(authorize(t('propose_order'), order, at(3), near), { kind: 'ask', reason: 'high_impact_event' })
+  assert.deepEqual(authorize(t('propose_order'), order, at(2), near), { kind: 'ask', reason: 'high_impact_event' })
+  // limits still deny first
+  assert.equal((authorize(t('propose_order'), { ...order, leverage: 500 }, at(3), near) as { reason: string }).reason, 'leverage_over_limit')
+  assert.deepEqual(authorize(t('close_position'), { position_id: 'p1' }, at(3), near), { kind: 'allow' })
+})
+
 test('the user can raise leverage limits up to the market cap', () => {
   assert.deepEqual(authorize(t('propose_order'), { ...order, leverage: 2000 }, at(3, { maxLeverage: 2000 }), view), { kind: 'allow' })
 })

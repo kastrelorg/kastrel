@@ -50,6 +50,18 @@ Every price a user sees and every fill the engine makes come from the same worke
 
 **Chart.** TradingView's open-source lightweight-charts (Apache 2.0, keep its attribution link). The agent overlay is a separate layer above it: one cursor sprite plus SVG drawings placed through the chart's time and price to pixel conversion, so drawings stay pinned while the user pans and zooms. Agent drawings use the flame color, the user's own drawings use ink.
 
+**Indicators.** A toggle row above the chart: 50 and 200 EMA, VWAP and Bollinger bands drawn on price; RSI, MACD and ADX in a pane below; killzone bands shaded behind the candles in New York time. Every line comes from `packages/market/src/indicators.ts`, the same code the agent reads through `get_indicators`, so what the user sees and what the agent cites never disagree.
+
+**Economic calendar on the chart.** Small markers along the bottom of the price pane, one per candle that has a release, built by `chartMarkers()` in `packages/market/src/calendar.ts`:
+- Which releases: every US release of high or medium impact, and high-impact releases elsewhere (rate decisions, CPI, GDP of the big economies).
+- The icon is a small circle with the release kind's letter (C for CPI, P for PPI, M for PMI, J for jobs, R for rates, and so on), filled by impact: flame for high, amber for medium. Several releases in one candle share one marker with a count.
+- Past releases sit on their candle. Upcoming releases sit beyond the last candle, at their scheduled time, as an outlined marker, so the user sees what is coming before it lands.
+- Hover or tap opens a card per release: time in New York and local time, country, title, and actual, forecast and previous. The actual is colored against the forecast (above or below) only when both exist. An upcoming release shows forecast and previous and a countdown.
+- From 30 minutes before a high-impact US release until 15 minutes after, a thin band marks the window on the chart and the order ticket says that agent orders wait for approval.
+- On intervals of 4h and above, markers group by candle as on any other interval; on 1d a week of releases can share a few markers.
+
+Sources and their limits: the weekly feed at `nfs.faireconomy.media` gives time, impact, forecast and previous for the current week only, so history on the chart starts from the day the worker begins storing it, and next week's releases appear when the feed rolls over at the weekend. It is an unofficial feed, polled every 30 minutes. Actual values come from FRED (free key, `FRED_API_KEY`) for the main US series only: CPI, core CPI, PPI, core PPI, payrolls, unemployment rate, retail sales, jobless claims, core PCE and GDP. PMI has no free official source for actuals, so a PMI marker shows forecast and previous only.
+
 **Order book.**
 - Big caps: Hyperliquid's real `l2Book` stream, aggregated to the selected tick (grouping control). Paper orders never touch that liquidity. Fills are simulated by walking the book, and the user's own resting paper orders show as a small marker on their price row, not as added depth.
 - KSTR-PERP: a virtual book built from the on-chain pool's liquidity (`ammBook` in the engine, levels from 0.1% to 10% away), labeled "Depth from pool". It refreshes on every swap.
@@ -90,7 +102,7 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 
 | Runs | Tools | From level |
 |---|---|---|
-| server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_indicators`, `get_account`, `get_kol_feed`, `set_alert` | 0 |
+| server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_indicators`, `get_calendar`, `get_account`, `get_kol_feed`, `set_alert` | 0 |
 | browser | `switch_view`, `point_at` | 0 |
 | browser | `draw_on_chart`, `clear_drawings` | 1 |
 | browser | `type_in_field` | 2 |
@@ -102,13 +114,15 @@ Server tools run in `packages/agent/src/server-tools.ts`. Candles go to the mode
 
 `get_indicators` reads the last closed candle (a forming candle can flip every reading before it closes): 50 and 200 EMA, RSI, MACD histogram, ADX with +DI and -DI, ATR, daily VWAP, Bollinger bands, relative volume, position in the 50-bar range, the New York session, recent liquidity sweeps, and the nine-filter checklist for a long and a short. The indicators and filters live in `packages/market` and are the same code the backtest measured. Each result says what the filters did in the backtest, from `docs/backtest/filter-evidence.json` (`Sources.filterEvidence`). In the current run none of them improved the setups after fees, so the agent uses them to describe the market and never to raise its confidence. If a filter holds in a later run, `detect_structure` carries the base rate with that filter applied, and the agent may use that rate instead.
 
+`get_calendar` lists the releases around now with forecast, previous and, when known, the actual and whether it beat the forecast, and reports whether the event guard is on. The guard is enforced by policy, not by the prompt: while a high-impact US release is between 30 minutes away and 15 minutes past, `authorize()` answers every `propose_order` with ask (`high_impact_event`), at level 3 too. Closing and tightening a stop are never held back. The per-turn state message names the next high-impact release so the agent knows about it without a tool call.
+
 ### Policy
 
 `authorize()` in `packages/agent/src/policy.ts` returns allow, ask or deny:
 
 - Kill switch on: deny everything except reads.
 - Below the tool's level: deny.
-- `propose_order`: deny outside the market allowlist, over max leverage or margin, at max open positions, or after the daily loss stop. Then level 2 asks; level 3 allows if confidence meets the threshold, otherwise asks.
+- `propose_order`: deny outside the market allowlist, over max leverage or margin, at max open positions, or after the daily loss stop. Then ask, whatever the level, while the event guard is on (a high-impact US release from 30 minutes ahead to 15 minutes past). Otherwise level 2 asks; level 3 allows if confidence meets the threshold, otherwise asks.
 - `close_position`, `cancel_order`: only the user's own; level 3 allows, level 2 asks. Closing works even after the daily loss stop, because it only reduces risk.
 - `set_stop`: tightening a stop is allowed at level 3 (that is how it trails a winner); loosening one always asks.
 

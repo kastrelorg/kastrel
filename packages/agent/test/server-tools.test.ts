@@ -1,7 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Candle } from '@kestrel/market'
+import { parseFeed, parseValue, type Candle } from '@kestrel/market'
 import { makeServerTools, type Sources } from '../src/server-tools.ts'
+
+// releases around the fake clock (79 * H + 1000): CPI 20 minutes ahead, PPI an hour back with its actual
+const NOW = 79 * 3_600_000 + 1000
+const iso = (ms: number) => new Date(ms).toISOString().replace('Z', '+00:00')
+const releases = parseFeed([
+  { title: 'PPI m/m', country: 'USD', date: iso(NOW - 3_600_000), impact: 'High', forecast: '0.2%', previous: '0.3%' },
+  { title: 'CPI m/m', country: 'USD', date: iso(NOW + 20 * 60_000), impact: 'High', forecast: '0.3%', previous: '0.2%' },
+  { title: 'Empire State Manufacturing Index', country: 'USD', date: iso(NOW + 20 * 60_000), impact: 'Low', forecast: '10', previous: '8' },
+]).events.map(e => (e.title === 'PPI m/m' ? { ...e, actual: parseValue('0.4%') } : e))
 
 const H = 3_600_000
 // a wavy downtrend that turns into an uptrend: at least one change of character
@@ -20,6 +29,7 @@ const sources = (): Sources => ({
   setAlert: async () => ({ id: 'al1' }),
   baseRates: [{ setup: 'choch_retest', interval: '1h', n: 120, winRate: 0.41, ci: [0.33, 0.5], avgR: 0.18 }],
   filterEvidence: [{ filter: 'killzone', holds: false, heldFor: [], outOfSampleKeptR: -0.07, outOfSampleRemovedR: -0.08 }],
+  calendar: async (from, to) => releases.filter(e => e.at >= from && e.at <= to),
   // the last of the 80 candles is still forming
   now: () => 79 * H + 1000,
 })
@@ -36,6 +46,22 @@ test('indicators read the last closed candle and say what the backtest showed', 
   assert.ok(r.rsi14 > 0 && r.rsi14 < 100)
   assert.match(r.backtest, /None of these filters improved/)
   assert.ok(r.session.killzone)
+})
+
+test('the calendar shows what moved and what is coming, and flags the guard window', async () => {
+  const run = makeServerTools(sources())
+  const r = (await run('a', 'get_calendar', { hours_back: 2, hours_ahead: 2 })) as {
+    eventGuard: { active: boolean; release?: string; minutes?: number }
+    releases: { title: string; inMinutes: number; actual: string | null; versusForecast: string | null; forecast: string }[]
+  }
+  assert.deepEqual(r.eventGuard.active && [r.eventGuard.release, r.eventGuard.minutes], ['USD CPI m/m', 20])
+  // the low-impact release is left out
+  assert.deepEqual(r.releases.map(x => x.title), ['PPI m/m', 'CPI m/m'])
+  assert.deepEqual([r.releases[0].actual, r.releases[0].versusForecast, r.releases[0].inMinutes], ['0.4%', 'above', -60])
+  assert.deepEqual([r.releases[1].actual, r.releases[1].forecast], [null, '0.3%'])
+  // asking for no history still reports the guard from the release ahead
+  const ahead = (await run('a', 'get_calendar', { hours_back: 0, hours_ahead: 1 })) as { releases: { title: string }[] }
+  assert.deepEqual(ahead.releases.map(x => x.title), ['CPI m/m'])
 })
 
 test('indicators refuse a thin series and admit missing evidence', async () => {

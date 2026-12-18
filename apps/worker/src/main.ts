@@ -1,6 +1,8 @@
+import { fred, type EconEvent, type Get } from '@kestrel/market'
 import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kestrel/paper-engine'
 import type { Hex } from 'viem'
 import { createBus } from './bus.ts'
+import { fillActuals, memoryCalendar, refreshCalendar } from './calendar.ts'
 import { hyperliquidFeed } from './feed.ts'
 import { recheck, scanOnce, type Token } from './indexer.ts'
 import { kstrWatcher } from './kstr.ts'
@@ -19,6 +21,8 @@ export type Topics = {
   book: { market: string } & Book
   trades: { market: string; trades: { side: 'buy' | 'sell'; price: number; size: number; time: number }[] }
   events: WriterEvent[]
+  /** releases from a week back to two weeks ahead, re-sent after every change */
+  calendar: EconEvent[]
 }
 
 const bus = createBus<Topics>()
@@ -73,6 +77,25 @@ function poll(ms: number, fn: () => Promise<unknown>, label: string) {
     }
   }, ms)
   stops.push(() => clearInterval(timer))
+}
+
+const calendar = memoryCalendar()
+const DAY = 86_400_000
+const get: Get = url => fetch(url, { headers: { 'user-agent': 'kestrel-worker' } })
+const publishCalendar = async () => bus.emit('calendar', await calendar.between(Date.now() - 7 * DAY, Date.now() + 14 * DAY))
+const refreshCal = async () => {
+  const r = await refreshCalendar(get, calendar)
+  if (r.skipped.length) console.warn('calendar rows not understood', r.skipped)
+  await publishCalendar()
+}
+refreshCal().catch(err => console.error('calendar refresh failed', err))
+// the feed asks for gentle polling; releases are scheduled days ahead, so 30 minutes is plenty
+poll(30 * 60_000, refreshCal, 'calendar refresh')
+if (env.FRED_API_KEY) {
+  const source = fred(env.FRED_API_KEY, get)
+  poll(10 * 60_000, async () => {
+    if (await fillActuals(source.actual, calendar, Date.now())) await publishCalendar()
+  }, 'calendar actuals')
 }
 
 if (env.ELYSIUM_RPC_URL) {

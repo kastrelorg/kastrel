@@ -360,6 +360,26 @@ create table risk_flags (
   resolution   text check (resolution in ('cleared', 'excluded', 'banned'))
 );
 
+-- ───────────────────────── economic calendar ─────────────────────────
+
+-- Macro releases for chart markers, the agent and the event guard. The weekly feed rewrites its
+-- week on every poll; actual values are filled later, from the feed or from FRED.
+create table econ_events (
+  id             text primary key,                -- ff:USD:core-ppi-m-m:<unix seconds>
+  at             timestamptz not null,
+  country        text not null,                   -- USD, EUR, ... or All
+  title          text not null,
+  kind           text not null,                   -- cpi, ppi, pmi, jobs, rate, ... (classify in packages/market)
+  impact         text not null check (impact in ('high', 'medium', 'low', 'holiday')),
+  forecast       text,
+  previous       text,
+  actual         text,
+  actual_source  text check (actual_source in ('forexfactory', 'fred')),
+  source         text not null check (source in ('forexfactory', 'fred')),
+  updated_at     timestamptz not null default now()
+);
+create index econ_events_at on econ_events (at);
+
 -- ───────────────────────── KOL tracker ─────────────────────────
 
 -- Read-only X link. The access token is used once to read the profile and then dropped.
