@@ -58,10 +58,10 @@ Paper comes first on purpose: it is the campaign, and it lets the agent prove it
 3. Total supply, so the 2% season pool becomes a real number.
 4. Wallet provider: Privy or Turnkey (both need a check that they sign for chain 99901).
 5. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
-6. Season length and how the 2% is split across seasons (max leverage is settled at 2000x).
-7. Paper balance: the deposit sets it, or everyone starts equal (see SYSTEM.md section 4). Settled: every balance is in USD, and entering a season takes joining, a $100 deposit and a minimum volume.
-8. The minimum volume amount, and the rest of the season rules (see SYSTEM.md section 14).
-9. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
+6. Season length, number of seasons and the final split of the 2% (placeholder: 1% and 1%).
+7. Legal review before live trading: a custodial agent placing leveraged trades, plus token rewards, is regulated in many places.
+
+Settled: max leverage 2000x; every balance in USD; chain 99901 (measured on the public RPC, see RESEARCH.md); season entry is joining, a $100 deposit, $10M of eligible volume and 5 eligible trades; everyone starts with $100,000 of paper USD, no refills; out of the season at 30% below peak or 10% down in a day, or for conduct (SYSTEM.md sections 4, 5 and 7).
 
 ## Security baseline for the public repo
 

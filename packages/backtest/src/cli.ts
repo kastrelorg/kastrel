@@ -1,10 +1,11 @@
 import { mkdir, writeFile } from 'node:fs/promises'
+import { DEFAULT_RULES } from '@kestrel/campaign'
 import type { Interval } from '@kestrel/market'
 import { BIG_CAPS } from '@kestrel/paper-engine'
 import { loadCandles, loadFunding } from './data.ts'
 import { runStats, tradeStats, wilson } from './metrics.ts'
 import { render, type Results, type SetupRow, type SweepRow } from './report.ts'
-import { simulateSeason } from './season.ts'
+import { simulateSeason, type SimMarket } from './season.ts'
 import { precompute, run, type RunResult, type Trade } from './sim.ts'
 import { randomEntries, SETUPS } from './strategies.ts'
 
@@ -106,7 +107,7 @@ for (const [key, runs] of sweepRuns) {
 results.sweep.sort((a, b) => a.leverage - b.leverage || a.stops.localeCompare(b.stops))
 
 log('season simulation on 5m candles')
-const season = []
+const season: SimMarket[] = []
 for (const coin of COINS) {
   const candles = await loadCandles(coin, '5m', refresh)
   season.push({ market: BIG_CAPS[coin], candles, structures: precompute(candles) })
@@ -119,6 +120,12 @@ for (const m of season) {
   m.structures = keep.map(i => m.structures[i])
 }
 results.season = simulateSeason(season)
+results.lossLines = [[0.1, 0.05], [0.2, 0.1], [0.3, 0.1], [0.5, 0.2]].map(([maxDrawdown, maxDailyLoss]) => {
+  const r = simulateSeason(season, 42, 300, { ...DEFAULT_RULES, risk: { maxDrawdown, maxDailyLoss } })
+  const careful = r.archetypes.find(a => a.kind === 'careful')!
+  const outForLoss = r.archetypes.reduce((n, a) => n + (a.out.max_drawdown ?? 0) + (a.out.daily_loss ?? 0), 0)
+  return { maxDrawdown, maxDailyLoss, carefulRanked: careful.qualified, carefulTotal: careful.accounts, outForLoss }
+})
 results.data.push(...season.map((m, i) => ({ coin: COINS[i], interval: '5m' as Interval, from: m.candles[0].t, to: m.candles.at(-1)!.t, bars: m.candles.length })))
 
 await mkdir(new URL('backtest/', OUT), { recursive: true })

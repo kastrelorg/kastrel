@@ -94,7 +94,7 @@ create table ledger_entries (
   asset       text not null,                      -- KSTR, HYPE, USDC on chain; USD is the paper trading balance
   amount      numeric(38, 18) not null,           -- signed
   kind        text not null check (kind in (
-                'deposit', 'withdrawal', 'withdrawal_fee', 'season_grant', 'season_refill',
+                'deposit', 'withdrawal', 'withdrawal_fee', 'season_grant',
                 'trade_margin', 'trade_payout', 'trade_fee', 'funding', 'reward_claim', 'adjustment')),
   ref_type    text not null,
   ref_id      text not null,
@@ -137,10 +137,16 @@ create table seasons (
   name              text not null,
   starts_at         timestamptz not null,
   ends_at           timestamptz not null,
-  starting_balance  numeric not null default 10000,  -- USD
+  -- defaults mirror DEFAULT_RULES in packages/campaign/src/rules.ts
+  starting_balance  numeric not null default 100000,     -- paper USD, the same for everyone, no refills
   min_deposit_usd   numeric not null default 100,
-  min_volume_usd    numeric not null,
-  pool_amount       numeric(78, 0) not null,      -- KSTR base units
+  min_volume_usd    numeric not null default 10000000,
+  min_eligible_trades int not null default 5,
+  max_drawdown      numeric not null default 0.3 check (max_drawdown > 0 and max_drawdown < 1),
+  max_daily_loss    numeric not null default 0.1 check (max_daily_loss > 0 and max_daily_loss < 1),
+  -- share of total KSTR supply in basis points; all seasons together stay within 200 (checked in code)
+  pool_supply_bps   int not null check (pool_supply_bps > 0 and pool_supply_bps <= 200),
+  pool_amount       numeric(78, 0),               -- KSTR base units, fixed from supply when scoring starts
   weights           jsonb not null,
   status            text not null default 'upcoming'
                     check (status in ('upcoming', 'live', 'scoring', 'published', 'claimable', 'closed')),
@@ -151,12 +157,18 @@ create table seasons (
 );
 
 -- Joining is explicit. To qualify an entry also needs $100 deposited and the minimum volume.
+-- Out is final for the season: a loss line crossed live, or a conduct finding after review.
 create table season_entries (
   account_id  uuid not null references accounts,
   season_id   int not null references seasons,
   joined_at   timestamptz not null default now(),
-  refills     int not null default 0,              -- each refill scores as a -100% day
-  primary key (account_id, season_id)
+  out_at      timestamptz,
+  out_reason  text check (out_reason in (
+                'max_drawdown', 'daily_loss', 'multi_account', 'wash_trading', 'collusion', 'exploit', 'automation_abuse')),
+  peak_equity numeric,                             -- live loss-line state, see watchRisk
+  day_open    numeric,
+  primary key (account_id, season_id),
+  check ((out_at is null) = (out_reason is null))
 );
 
 create table positions (
@@ -285,6 +297,8 @@ create table season_scores (
   referral_bonus   numeric not null default 0,
   final_score      numeric not null,
   allocation       numeric(78, 0) not null default 0,
+  -- published with the results; entry gaps (not_joined, deposit_below_min, volume_below_min,
+  -- too_few_trades) or the season_entries.out_reason
   excluded_reason  text,
   primary key (season_id, account_id)
 );

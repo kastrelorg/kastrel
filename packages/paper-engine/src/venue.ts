@@ -19,6 +19,8 @@ export interface Venue {
   guards: GuardConfig
   activity: Map<string, Activity>
   nonces: Map<string, number>
+  /** accounts out of the season: they may still close, never open or place */
+  out: Set<string>
 }
 
 export interface Signed {
@@ -29,7 +31,7 @@ export interface Signed {
 const DAY = 86_400_000
 
 export const newVenue = (guards: GuardConfig = DEFAULT_GUARDS): Venue =>
-  ({ state: newState(), guards, activity: new Map(), nonces: new Map() })
+  ({ state: newState(), guards, activity: new Map(), nonces: new Map(), out: new Set() })
 
 function activityOf(v: Venue, account: string, now: number): Activity {
   let a = v.activity.get(account)
@@ -57,6 +59,7 @@ export function submitOpen(v: Venue, req: OpenRequest, ctx: Ctx, signed?: Signed
   const now = ctx.now
   const bad = signedOk(v, signed, now)
   if (bad) return rejected(now, bad)
+  if (v.out.has(req.account)) return rejected(now, 'season_out')
   if (ctx.quote.halted) return rejected(now, 'market_halted')
   const q = checkQuote(ctx.quote, now, v.guards)
   if (!q.ok) return rejected(now, q.reason)
@@ -94,6 +97,7 @@ export function submitClose(v: Venue, account: string, positionId: string, by: '
 export function submitPlace(v: Venue, o: Omit<Order, 'id' | 'createdAt'>, ctx: Ctx, signed?: Signed): Order | EngineEvent {
   const bad = signedOk(v, signed, ctx.now)
   if (bad) return rejected(ctx.now, bad)
+  if (v.out.has(o.account)) return rejected(ctx.now, 'season_out')
   const a = activityOf(v, o.account, ctx.now)
   if (a.actions >= v.guards.maxActionsPerDay) return rejected(ctx.now, 'daily_action_cap')
   a.actions++

@@ -38,6 +38,7 @@ export interface Results {
   setups: SetupRow[]
   sweep: SweepRow[]
   season: SeasonReport
+  lossLines?: { maxDrawdown: number; maxDailyLoss: number; carefulRanked: number; carefulTotal: number; outForLoss: number }[]
   baseRates: { setup: string; interval: Interval; n: number; winRate: number; ci: [number, number]; avgR: number }[]
 }
 
@@ -93,19 +94,30 @@ export function render(res: Results): string {
   line()
 
   const s = res.season
+  const usd = (x: number) => (x >= 1e6 ? `$${(x / 1e6).toFixed(x >= 1e7 ? 0 : 1)}M` : `$${Math.round(x).toLocaleString('en-US')}`)
   line('## Season simulation')
   line()
-  line(`${s.days} days of 5m candles on four markets. A crowd of synthetic traders, each type one way people farm reward programs, plays through the real venue and guards; the season is then scored with the real campaign code. Entry rules: joined, $100 deposited, $10,000 eligible volume (placeholder), 5 eligible trades. "Without protections" scores the same crowd with no entry rules, no minimum hold and no sybil filter.`)
+  line(`${s.days} days of 5m candles on four markets. A crowd of synthetic traders, each type one way people farm reward programs, plays through the real venue and guards; the season is then scored with the real campaign code. Every account starts with ${usd(s.rules.startBalanceUsd)} of paper balance. Entry rules: joined, $${s.rules.entry.minDepositUsd} deposited, ${usd(s.rules.entry.minVolumeUsd)} of eligible volume, ${s.rules.entry.minEligibleTrades} eligible trades. Out of the season: a ${pct(s.rules.risk.maxDrawdown, 0)} drawdown from peak, a ${pct(s.rules.risk.maxDailyLoss, 0)} loss inside one day, or a conduct finding such as wash trading. "Without protections" scores the same crowd with no entry rules, no loss lines, no minimum hold and no sybil filter.`)
   line()
-  line('| Trader type | Accounts | Qualified | Flagged as paired | Avg return | Avg max drawdown | Avg eligible trades | Pool share | Pool share without protections | Most common reason left out |')
-  line('|---|---|---|---|---|---|---|---|---|---|')
+  line('| Trader type | Accounts | Qualified | Flagged as paired | Avg return | Avg max drawdown | Avg worst day | Avg eligible volume | Avg eligible trades | Pool share | Pool share without protections | Most common reason left out |')
+  line('|---|---|---|---|---|---|---|---|---|---|---|---|')
   for (const a of s.archetypes) {
-    const top = Object.entries(a.missing).sort((x, y) => y[1] - x[1])[0]
-    line(`| ${a.kind} | ${a.accounts} | ${a.qualified} | ${a.flagged} | ${pct(a.avgReturn)} | ${pct(a.avgMaxDrawdown)} | ${num(a.avgEligibleTrades, 1)} | ${pct(a.shareFull)} | ${pct(a.shareNaive)} | ${top ? `${top[0]} (${top[1]})` : '-'} |`)
+    const top = Object.entries({ ...a.missing, ...a.out }).sort((x, y) => y[1] - x[1])[0]
+    line(`| ${a.kind} | ${a.accounts} | ${a.qualified} | ${a.flagged} | ${pct(a.avgReturn)} | ${pct(a.avgMaxDrawdown)} | ${pct(a.avgWorstDay)} | ${usd(a.avgVolume)} | ${num(a.avgEligibleTrades, 1)} | ${pct(a.shareFull)} | ${pct(a.shareNaive)} | ${top ? `${top[0]} (${top[1]})` : '-'} |`)
   }
   line()
   line(`Paired trades detected: ${s.mirroredPairs}. Guard refusals: ${Object.entries(s.guardRejections).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}.`)
   line()
+  if (res.lossLines?.length) {
+    line('### Choosing the loss lines')
+    line()
+    line('The same season played under different disqualification lines. Prop-firm challenges commonly use 10% overall and 5% in a day; on this data that removes most careful traders, because even disciplined setup trading drifts down after fees here.')
+    line()
+    line('| Overall drawdown line | Daily loss line | Careful traders still ranked | Accounts out for drawdown or daily loss |')
+    line('|---|---|---|---|')
+    for (const l of res.lossLines) line(`| ${pct(l.maxDrawdown, 0)} | ${pct(l.maxDailyLoss, 0)} | ${l.carefulRanked} of ${l.carefulTotal} | ${l.outForLoss} |`)
+    line()
+  }
 
   line('## Base rates for the agent')
   line()

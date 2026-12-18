@@ -1,3 +1,4 @@
+export * from './rules.ts'
 export * from './points.ts'
 export * from './referral.ts'
 export * from './sybil.ts'

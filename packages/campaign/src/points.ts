@@ -1,3 +1,5 @@
+import { breaches, DEFAULT_RULES, missing, type Conduct, type SeasonRules } from './rules.ts'
+
 export interface SeasonStats {
   account: string
   joined: boolean
@@ -14,6 +16,10 @@ export interface SeasonStats {
   violations: number
   returnPct: number
   maxDrawdown: number
+  /** worst intraday fall against a day's opening equity */
+  worstDailyLoss: number
+  /** findings from the sybil checks or review */
+  conduct?: Conduct[]
   /** eligible trades per day, one entry per season day */
   dailyEligible: number[]
 }
@@ -27,26 +33,6 @@ export interface Weights {
 export const DEFAULT_WEIGHTS: Weights = { consistency: 0.4, riskAdjusted: 0.35, discipline: 0.25 }
 export const DAILY_TRADE_CAP = 10
 
-export interface Eligibility {
-  minDepositUsd: number
-  minVolumeUsd: number
-  minEligibleTrades: number
-}
-
-/** The $100 deposit is decided. The volume figure is a placeholder until the season terms are final. */
-export const DEFAULT_ELIGIBILITY: Eligibility = { minDepositUsd: 100, minVolumeUsd: 10_000, minEligibleTrades: 5 }
-
-export type Missing = 'not_joined' | 'deposit_below_min' | 'volume_below_min' | 'too_few_trades'
-
-/** Everything an account still lacks, so the dashboard can show the whole list at once. */
-export function missing(s: SeasonStats, cfg: Eligibility = DEFAULT_ELIGIBILITY): Missing[] {
-  const out: Missing[] = []
-  if (!s.joined) out.push('not_joined')
-  if (s.depositUsd < cfg.minDepositUsd) out.push('deposit_below_min')
-  if (s.volumeUsd < cfg.minVolumeUsd) out.push('volume_below_min')
-  if (s.eligibleTrades < cfg.minEligibleTrades) out.push('too_few_trades')
-  return out
-}
 /** stops a 0.1% drawdown from turning a small gain into an enormous ratio */
 const DRAWDOWN_FLOOR = 0.05
 
@@ -80,9 +66,9 @@ export function percentileRanks(values: number[]): number[] {
  * Each component is ranked against the field before weighting, so no single metric can be farmed
  * to infinity: the best risk-adjusted return in the season is worth the same as the best streak.
  */
-export function scoreSeason(stats: SeasonStats[], w: Weights = DEFAULT_WEIGHTS, cfg: Eligibility = DEFAULT_ELIGIBILITY): Map<string, number> {
+export function scoreSeason(stats: SeasonStats[], w: Weights = DEFAULT_WEIGHTS, rules: SeasonRules = DEFAULT_RULES): Map<string, number> {
   const scores = new Map<string, number>()
-  const field = stats.filter(s => missing(s, cfg).length === 0)
+  const field = stats.filter(s => missing(s, rules.entry).length === 0 && breaches(s, rules.risk).length === 0)
   for (const s of stats) scores.set(s.account, 0)
   if (!field.length) return scores
   const comps = field.map(components)

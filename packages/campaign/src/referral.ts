@@ -60,7 +60,10 @@ export function canBind(i: BindInput): Verdict {
   return { ok: true }
 }
 
-/** A referee counts once they qualify for the season themselves ($100 deposit, volume, trades) and show up on 3 days. */
+/**
+ * A referee counts once they are ranked in the season themselves (pass `ranked()` from rules.ts as
+ * `seasonEligible`: entry rules met, no loss line or conduct breach) and show up on 3 days.
+ */
 export const qualifies = (s: { activeDays: number; seasonEligible: boolean }, cfg = DEFAULT_REFERRAL): boolean =>
   s.seasonEligible && s.activeDays >= cfg.minActiveDays
 

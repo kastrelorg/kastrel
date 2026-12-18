@@ -1,6 +1,6 @@
 import {
-  allocate, applyReferrals, clusters, DEFAULT_ELIGIBILITY, mirroredPairs, missing, qualifies, scoreSeason,
-  type Missing, type OpenRecord, type SeasonStats,
+  allocate, applyReferrals, breaches, clusters, DEFAULT_RULES, mirroredPairs, missing, qualifies, scoreSeason, worstDailyLoss,
+  type Breach, type Missing, type OpenRecord, type SeasonRules, type SeasonStats,
 } from '@kestrel/campaign'
 import { INTERVAL_MS, type Candle, type Structure } from '@kestrel/market'
 import {
@@ -42,7 +42,7 @@ interface Trader {
   opensPerDay: Map<number, number>
   strategies: Map<string, Strategy[]>
   partner?: string
-  equity: number[]
+  equity: { t: number; v: number }[]
   activeDays: Set<number>
   perDay: Map<number, number>
   scored: { eligible: number; withStop: number; volume: number }
@@ -62,11 +62,11 @@ interface Plan {
   closeAfter?: number
 }
 
-const START = 10_000
 const DAY = 86_400_000
 
 export interface SeasonReport {
   days: number
+  rules: SeasonRules
   archetypes: {
     kind: Archetype
     accounts: number
@@ -76,14 +76,18 @@ export interface SeasonReport {
     shareNaive: number
     avgReturn: number
     avgMaxDrawdown: number
+    avgWorstDay: number
     avgEligibleTrades: number
+    avgVolume: number
     missing: Partial<Record<Missing, number>>
+    out: Partial<Record<Breach, number>>
   }[]
   guardRejections: Record<string, number>
   mirroredPairs: number
 }
 
-export function simulateSeason(markets: SimMarket[], seed = 42, window = 300): SeasonReport {
+export function simulateSeason(markets: SimMarket[], seed = 42, window = 300, rules: SeasonRules = DEFAULT_RULES): SeasonReport {
+  const START = rules.startBalanceUsd
   const master = rng(seed)
   const traders: Trader[] = []
   for (const [kind, count] of Object.entries(CROWD) as [Archetype, number][]) {
@@ -224,7 +228,9 @@ export function simulateSeason(markets: SimMarket[], seed = 42, window = 300): S
           next.push({ trader: t, side: long ? 'long' : 'short', margin, leverage: lev, target: bar.c * (long ? 1.003 : 0.997), offset: 0 })
         } else if (t.kind === 'churner' && r() < 0.05) {
           // eight round trips in under a minute: the guards refuse some, the rest never score
-          for (let k = 0; k < 8; k++) next.push({ trader: t, side: r() < 0.5 ? 'long' : 'short', margin: balance(t) * 0.2, leverage: 20, offset: k * 7_000, closeAfter: 3_000 })
+          // sized inside the notional cap, as a working bot would be, so it is the guards that stop it
+          const margin = Math.min(balance(t) * 0.2, (tierFor(m, 20)?.maxNotional ?? 0) / 20)
+          for (let k = 0; k < 8; k++) next.push({ trader: t, side: r() < 0.5 ? 'long' : 'short', margin, leverage: 20, offset: k * 7_000, closeAfter: 3_000 })
         } else if (t.kind === 'wash' && t.partner && t.id < t.partner && flat(owner(t.partner), m.id) && r() < 0.003) {
           const margin = balance(t) * 0.1
           const lev = 1000
@@ -241,7 +247,7 @@ export function simulateSeason(markets: SimMarket[], seed = 42, window = 300): S
         const px = lastPrice.get(p.market) ?? p.entry
         eq += p.margin + (p.side === 'long' ? px - p.entry : p.entry - px) * p.qty
       }
-      t.equity.push(eq)
+      t.equity.push({ t: markets[0].candles[i].t, v: eq })
     }
   }
 
@@ -262,22 +268,25 @@ export function simulateSeason(markets: SimMarket[], seed = 42, window = 300): S
     eligibleTrades: naive ? t.all.trades : t.scored.eligible,
     tradesWithStop: naive ? t.all.withStop : t.scored.withStop,
     violations: naive ? 0 : t.violations,
-    returnPct: (t.equity.at(-1) ?? START) / START - 1,
-    maxDrawdown: maxDrawdown(t.equity),
+    returnPct: (t.equity.at(-1)?.v ?? START) / START - 1,
+    maxDrawdown: maxDrawdown(t.equity.map(e => e.v)),
+    worstDailyLoss: worstDailyLoss(t.equity),
+    conduct: !naive && flagged.has(t.id) ? ['wash_trading'] : undefined,
     dailyEligible: Array.from({ length: days }, (_, d) => t.perDay.get(d) ?? 0),
   })
 
   const full = traders.map(t => statsOf(t, false))
-  const base = scoreSeason(full.filter(s => !flagged.has(s.account)))
-  for (const t of traders) if (!base.has(t.id)) base.set(t.id, 0)
+  const base = scoreSeason(full, undefined, rules)
   const referralLinks = [
     { referrer: 'careful_0', referee: 'careful_1' }, { referrer: 'careful_0', referee: 'careful_2' },
     { referrer: 'careful_0', referee: 'lazy_0' }, { referrer: 'degen_0', referee: 'degen_1' },
   ]
-  const qualified = new Set(full.filter(s => !flagged.has(s.account) && missing(s).length === 0 && qualifies({ activeDays: s.activeDays, seasonEligible: true })).map(s => s.account))
+  const isRanked = (s: SeasonStats) => missing(s, rules.entry).length === 0 && breaches(s, rules.risk).length === 0
+  const qualified = new Set(full.filter(s => isRanked(s) && qualifies({ activeDays: s.activeDays, seasonEligible: true })).map(s => s.account))
   const POOL = 1_000_000_000n
   const fullAlloc = allocate(applyReferrals(base, referralLinks, qualified), POOL)
-  const naiveAlloc = allocate(scoreSeason(traders.map(t => statsOf(t, true)), undefined, { ...DEFAULT_ELIGIBILITY, minEligibleTrades: 1 }), POOL)
+  const loose: SeasonRules = { ...rules, entry: { ...rules.entry, minEligibleTrades: 1 }, risk: { maxDrawdown: Infinity, maxDailyLoss: Infinity } }
+  const naiveAlloc = allocate(scoreSeason(traders.map(t => statsOf(t, true)), undefined, loose), POOL)
 
   const share = (alloc: Map<string, bigint>, kind: Archetype) =>
     Number(traders.filter(t => t.kind === kind).reduce((a, t) => a + (alloc.get(t.id) ?? 0n), 0n)) / Number(POOL)
@@ -285,24 +294,32 @@ export function simulateSeason(markets: SimMarket[], seed = 42, window = 300): S
 
   return {
     days,
+    rules,
     mirroredPairs: pairs.length,
     guardRejections: rejections,
     archetypes: (Object.keys(CROWD) as Archetype[]).map(kind => {
       const group = traders.filter(t => t.kind === kind)
       const stats = group.map(t => full.find(s => s.account === t.id)!)
       const miss: Partial<Record<Missing, number>> = {}
-      for (const s of stats) for (const x of missing(s)) miss[x] = (miss[x] ?? 0) + 1
+      const out: Partial<Record<Breach, number>> = {}
+      for (const s of stats) {
+        for (const x of missing(s, rules.entry)) miss[x] = (miss[x] ?? 0) + 1
+        for (const x of breaches(s, rules.risk)) out[x] = (out[x] ?? 0) + 1
+      }
       return {
         kind,
         accounts: group.length,
-        qualified: stats.filter(s => missing(s).length === 0 && !flagged.has(s.account)).length,
+        qualified: stats.filter(isRanked).length,
         flagged: group.filter(t => flagged.has(t.id)).length,
         shareFull: share(fullAlloc, kind),
         shareNaive: share(naiveAlloc, kind),
         avgReturn: avg(stats.map(s => s.returnPct)),
         avgMaxDrawdown: avg(stats.map(s => s.maxDrawdown)),
+        avgWorstDay: avg(stats.map(s => s.worstDailyLoss)),
         avgEligibleTrades: avg(stats.map(s => s.eligibleTrades)),
+        avgVolume: avg(stats.map(s => s.volumeUsd)),
         missing: miss,
+        out,
       }
     }),
   }

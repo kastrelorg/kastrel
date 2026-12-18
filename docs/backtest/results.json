@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-18T11:49:45.599Z",
+ "generatedAt": "2026-12-18T16:43:36.229Z",
  "data": [
   {
    "coin": "BTC",
@@ -592,13 +592,25 @@
  ],
  "season": {
   "days": 17,
+  "rules": {
+   "startBalanceUsd": 100000,
+   "entry": {
+    "minDepositUsd": 100,
+    "minVolumeUsd": 10000000,
+    "minEligibleTrades": 5
+   },
+   "risk": {
+    "maxDrawdown": 0.3,
+    "maxDailyLoss": 0.1
+   }
+  },
   "mirroredPairs": 264,
   "guardRejections": {
-   "insufficient_balance": 114,
-   "cooldown": 16088,
-   "rate_limited": 1588,
-   "daily_action_cap": 7492,
-   "below_min_notional": 19376
+   "insufficient_balance": 84,
+   "cooldown": 20810,
+   "rate_limited": 2183,
+   "daily_action_cap": 7039,
+   "below_min_notional": 9672
   },
   "archetypes": [
    {
@@ -606,24 +618,32 @@
     "accounts": 16,
     "qualified": 16,
     "flagged": 0,
-    "shareFull": 0.559667757,
-    "shareNaive": 0.297718255,
-    "avgReturn": -0.11841970889781088,
-    "avgMaxDrawdown": 0.15824918526779008,
-    "avgEligibleTrades": 52.5625,
-    "missing": {}
+    "shareFull": 1,
+    "shareNaive": 0.273859127,
+    "avgReturn": -0.11342870854500356,
+    "avgMaxDrawdown": 0.14374133730021074,
+    "avgWorstDay": 0.03307527123750385,
+    "avgEligibleTrades": 53.9375,
+    "avgVolume": 19799334.30882672,
+    "missing": {},
+    "out": {}
    },
    {
     "kind": "degen",
     "accounts": 16,
-    "qualified": 16,
+    "qualified": 0,
     "flagged": 0,
-    "shareFull": 0.440332243,
-    "shareNaive": 0.248710317,
-    "avgReturn": -0.04348103329092889,
-    "avgMaxDrawdown": 0.05288462648593042,
+    "shareFull": 0,
+    "shareNaive": 0.294022818,
+    "avgReturn": -0.004348103329092884,
+    "avgMaxDrawdown": 0.005323746906556932,
+    "avgWorstDay": 0.0012783842422584735,
     "avgEligibleTrades": 79,
-    "missing": {}
+    "avgVolume": 1630000,
+    "missing": {
+     "volume_below_min": 16
+    },
+    "out": {}
    },
    {
     "kind": "churner",
@@ -631,13 +651,19 @@
     "qualified": 0,
     "flagged": 0,
     "shareFull": 0,
-    "shareNaive": 0.038492064,
-    "avgReturn": -0.9997503617181649,
-    "avgMaxDrawdown": 0.9997503617181649,
+    "shareNaive": 0.038492065,
+    "avgReturn": -0.9999751702438753,
+    "avgMaxDrawdown": 0.9999751702438754,
+    "avgWorstDay": 0.5545948594649399,
     "avgEligibleTrades": 0,
+    "avgVolume": 0,
     "missing": {
      "volume_below_min": 8,
      "too_few_trades": 8
+    },
+    "out": {
+     "max_drawdown": 8,
+     "daily_loss": 8
     }
    },
    {
@@ -646,11 +672,18 @@
     "qualified": 0,
     "flagged": 8,
     "shareFull": 0,
-    "shareNaive": 0.132291666,
-    "avgReturn": -0.007322055130528929,
-    "avgMaxDrawdown": 0.011685361265468317,
+    "shareNaive": 0.137326388,
+    "avgReturn": -0.0007322055130528499,
+    "avgMaxDrawdown": 0.0011706164704464981,
+    "avgWorstDay": 0.00031254845868467575,
     "avgEligibleTrades": 66,
-    "missing": {}
+    "avgVolume": 660000,
+    "missing": {
+     "volume_below_min": 8
+    },
+    "out": {
+     "wash_trading": 8
+    }
    },
    {
     "kind": "lazy",
@@ -658,13 +691,17 @@
     "qualified": 0,
     "flagged": 0,
     "shareFull": 0,
-    "shareNaive": 0.12750496,
-    "avgReturn": -0.004558080494877964,
-    "avgMaxDrawdown": 0.02164489806744033,
-    "avgEligibleTrades": 2.25,
+    "shareNaive": 0.11170635,
+    "avgReturn": -0.009102478015162688,
+    "avgMaxDrawdown": 0.02205857622664572,
+    "avgWorstDay": 0.011023808186874973,
+    "avgEligibleTrades": 2.625,
+    "avgVolume": 1133022.966911321,
     "missing": {
+     "volume_below_min": 8,
      "too_few_trades": 8
-    }
+    },
+    "out": {}
    },
    {
     "kind": "underfunded",
@@ -672,13 +709,16 @@
     "qualified": 0,
     "flagged": 0,
     "shareFull": 0,
-    "shareNaive": 0.073958333,
-    "avgReturn": -0.15077828050311615,
-    "avgMaxDrawdown": 0.18222174352252182,
-    "avgEligibleTrades": 53,
+    "shareNaive": 0.069518848,
+    "avgReturn": -0.11834688378471708,
+    "avgMaxDrawdown": 0.1468338182488947,
+    "avgWorstDay": 0.039483807782446034,
+    "avgEligibleTrades": 53.5,
+    "avgVolume": 20958398.129802972,
     "missing": {
      "deposit_below_min": 4
-    }
+    },
+    "out": {}
    },
    {
     "kind": "not_joined",
@@ -686,13 +726,16 @@
     "qualified": 0,
     "flagged": 0,
     "shareFull": 0,
-    "shareNaive": 0.081324405,
-    "avgReturn": -0.15073342309869045,
-    "avgMaxDrawdown": 0.19314157788066189,
-    "avgEligibleTrades": 62.5,
+    "shareNaive": 0.075074404,
+    "avgReturn": -0.1320854608709337,
+    "avgMaxDrawdown": 0.1679414343550662,
+    "avgWorstDay": 0.04311420068720006,
+    "avgEligibleTrades": 63.25,
+    "avgVolume": 25307706.69212406,
     "missing": {
      "not_joined": 4
-    }
+    },
+    "out": {}
    }
   ]
  },
@@ -795,6 +838,36 @@
     0.401318648385216
    ],
    "avgR": 0.029835725660872964
+  }
+ ],
+ "lossLines": [
+  {
+   "maxDrawdown": 0.1,
+   "maxDailyLoss": 0.05,
+   "carefulRanked": 3,
+   "carefulTotal": 16,
+   "outForLoss": 38
+  },
+  {
+   "maxDrawdown": 0.2,
+   "maxDailyLoss": 0.1,
+   "carefulRanked": 14,
+   "carefulTotal": 16,
+   "outForLoss": 21
+  },
+  {
+   "maxDrawdown": 0.3,
+   "maxDailyLoss": 0.1,
+   "carefulRanked": 16,
+   "carefulTotal": 16,
+   "outForLoss": 16
+  },
+  {
+   "maxDrawdown": 0.5,
+   "maxDailyLoss": 0.2,
+   "carefulRanked": 16,
+   "carefulTotal": 16,
+   "outForLoss": 16
   }
  ]
 }

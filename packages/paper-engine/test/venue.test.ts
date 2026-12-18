@@ -52,6 +52,16 @@ test('signed requests cannot be replayed', () => {
   assert.equal((submitOpen(v, req, ctx(1500), { nonce: 'n1', signedAt: 1000 }) as { reason: string }).reason, 'replayed_request')
 })
 
+test('an account out of the season can close but not open or place', () => {
+  const v = funded()
+  const id = opened(submitOpen(v, req, ctx(0))).id
+  v.out.add('a')
+  assert.equal((submitOpen(v, req, ctx(1000)) as { reason: string }).reason, 'season_out')
+  const placed = submitPlace(v, { account: 'a', market: 'KSTR-PERP', side: 'long', kind: 'limit', trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' }, ctx(1000))
+  assert.equal((placed as { reason: string }).reason, 'season_out')
+  assert.equal(submitClose(v, 'a', id, 'user', ctx(2000)).type, 'closed')
+})
+
 test('nobody closes a position that is not theirs', () => {
   const v = funded()
   const id = opened(submitOpen(v, req, ctx(0))).id

@@ -1,6 +1,6 @@
 # Backtest
 
-Generated 2026-12-18 11:49 UTC by `pnpm backtest`. Regenerate it rather than editing it.
+Generated 2026-12-18 16:43 UTC by `pnpm backtest`. Regenerate it rather than editing it.
 
 Real Hyperliquid candles and funding, replayed through the same paper engine, guards and campaign code the app runs. Signals come from the bar that just closed and fill at the next open; inside a bar the price is assumed to hit the stop side first. Fees are the paper taker fee (0.05% a side); funding is Hyperliquid's hourly rate where history exists.
 
@@ -69,19 +69,30 @@ The same 1h signals across all four coins, with 10% of equity as margin at each 
 
 ## Season simulation
 
-17 days of 5m candles on four markets. A crowd of synthetic traders, each type one way people farm reward programs, plays through the real venue and guards; the season is then scored with the real campaign code. Entry rules: joined, $100 deposited, $10,000 eligible volume (placeholder), 5 eligible trades. "Without protections" scores the same crowd with no entry rules, no minimum hold and no sybil filter.
+17 days of 5m candles on four markets. A crowd of synthetic traders, each type one way people farm reward programs, plays through the real venue and guards; the season is then scored with the real campaign code. Every account starts with $100,000 of paper balance. Entry rules: joined, $100 deposited, $10M of eligible volume, 5 eligible trades. Out of the season: a 30% drawdown from peak, a 10% loss inside one day, or a conduct finding such as wash trading. "Without protections" scores the same crowd with no entry rules, no loss lines, no minimum hold and no sybil filter.
 
-| Trader type | Accounts | Qualified | Flagged as paired | Avg return | Avg max drawdown | Avg eligible trades | Pool share | Pool share without protections | Most common reason left out |
-|---|---|---|---|---|---|---|---|---|---|
-| careful | 16 | 16 | 0 | -11.8% | 15.8% | 52.6 | 56.0% | 29.8% | - |
-| degen | 16 | 16 | 0 | -4.3% | 5.3% | 79.0 | 44.0% | 24.9% | - |
-| churner | 8 | 0 | 0 | -100.0% | 100.0% | 0.0 | 0.0% | 3.8% | volume_below_min (8) |
-| wash | 8 | 0 | 8 | -0.7% | 1.2% | 66.0 | 0.0% | 13.2% | - |
-| lazy | 8 | 0 | 0 | -0.5% | 2.2% | 2.3 | 0.0% | 12.8% | too_few_trades (8) |
-| underfunded | 4 | 0 | 0 | -15.1% | 18.2% | 53.0 | 0.0% | 7.4% | deposit_below_min (4) |
-| not_joined | 4 | 0 | 0 | -15.1% | 19.3% | 62.5 | 0.0% | 8.1% | not_joined (4) |
+| Trader type | Accounts | Qualified | Flagged as paired | Avg return | Avg max drawdown | Avg worst day | Avg eligible volume | Avg eligible trades | Pool share | Pool share without protections | Most common reason left out |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| careful | 16 | 16 | 0 | -11.3% | 14.4% | 3.3% | $20M | 53.9 | 100.0% | 27.4% | - |
+| degen | 16 | 0 | 0 | -0.4% | 0.5% | 0.1% | $1.6M | 79.0 | 0.0% | 29.4% | volume_below_min (16) |
+| churner | 8 | 0 | 0 | -100.0% | 100.0% | 55.5% | $0 | 0.0 | 0.0% | 3.8% | volume_below_min (8) |
+| wash | 8 | 0 | 8 | -0.1% | 0.1% | 0.0% | $660,000 | 66.0 | 0.0% | 13.7% | volume_below_min (8) |
+| lazy | 8 | 0 | 0 | -0.9% | 2.2% | 1.1% | $1.1M | 2.6 | 0.0% | 11.2% | volume_below_min (8) |
+| underfunded | 4 | 0 | 0 | -11.8% | 14.7% | 3.9% | $21M | 53.5 | 0.0% | 7.0% | deposit_below_min (4) |
+| not_joined | 4 | 0 | 0 | -13.2% | 16.8% | 4.3% | $25M | 63.3 | 0.0% | 7.5% | not_joined (4) |
 
-Paired trades detected: 264. Guard refusals: insufficient_balance 114, cooldown 16088, rate_limited 1588, daily_action_cap 7492, below_min_notional 19376.
+Paired trades detected: 264. Guard refusals: insufficient_balance 84, cooldown 20810, rate_limited 2183, daily_action_cap 7039, below_min_notional 9672.
+
+### Choosing the loss lines
+
+The same season played under different disqualification lines. Prop-firm challenges commonly use 10% overall and 5% in a day; on this data that removes most careful traders, because even disciplined setup trading drifts down after fees here.
+
+| Overall drawdown line | Daily loss line | Careful traders still ranked | Accounts out for drawdown or daily loss |
+|---|---|---|---|
+| 10% | 5% | 3 of 16 | 38 |
+| 20% | 10% | 14 of 16 | 21 |
+| 30% | 10% | 16 of 16 | 16 |
+| 50% | 20% | 16 of 16 | 16 |
 
 ## Base rates for the agent
 

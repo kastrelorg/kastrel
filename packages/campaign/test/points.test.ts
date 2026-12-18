@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { allocate, components, missing, percentileRanks, scoreSeason, type SeasonStats } from '../src/points.ts'
+import { allocate, components, percentileRanks, scoreSeason, type SeasonStats } from '../src/points.ts'
+import { breaches, DEFAULT_RULES, drawdown, missing, poolFor, validatePools, watchRisk, worstDailyLoss, type RiskWatch } from '../src/rules.ts'
 
 const stats = (account: string, over: Partial<SeasonStats> = {}): SeasonStats => ({
   account,
   joined: true,
   depositUsd: 100,
-  volumeUsd: 25_000,
+  volumeUsd: 12_000_000,
   seasonDays: 10,
   activeDays: 5,
   eligibleTrades: 20,
@@ -14,6 +15,7 @@ const stats = (account: string, over: Partial<SeasonStats> = {}): SeasonStats =>
   violations: 0,
   returnPct: 0.1,
   maxDrawdown: 0.1,
+  worstDailyLoss: 0.03,
   dailyEligible: [4, 4, 4, 4, 4, 0, 0, 0, 0, 0],
   ...over,
 })
@@ -28,11 +30,60 @@ test('a tiny drawdown cannot blow up the risk-adjusted score', () => {
   assert.equal(c.riskAdjusted, 0.02 / 0.05)
 })
 
-test('entry needs joining, $100 deposited, the volume minimum and 5 trades', () => {
+test('entry needs joining, $100 deposited, $10M of volume and 5 trades', () => {
   assert.deepEqual(missing(stats('ok')), [])
-  assert.deepEqual(missing(stats('x', { joined: false, depositUsd: 99.99, volumeUsd: 500, eligibleTrades: 2 })), [
+  assert.deepEqual(missing(stats('x', { joined: false, depositUsd: 99.99, volumeUsd: 9_999_999, eligibleTrades: 2 })), [
     'not_joined', 'deposit_below_min', 'volume_below_min', 'too_few_trades',
   ])
+  assert.equal(DEFAULT_RULES.startBalanceUsd, 100_000)
+})
+
+test('the loss lines and conduct findings take an account out, and it stops counting for the field', () => {
+  assert.deepEqual(breaches(stats('ok')), [])
+  assert.deepEqual(breaches(stats('x', { maxDrawdown: 0.3, worstDailyLoss: 0.1, conduct: ['wash_trading', 'wash_trading'] })), ['max_drawdown', 'daily_loss', 'wash_trading'])
+  const base = scoreSeason([stats('a'), stats('b', { returnPct: 0.5 })])
+  const s = scoreSeason([stats('a'), stats('b', { returnPct: 0.5 }), stats('blown', { maxDrawdown: 0.45, returnPct: 3 }), stats('multi', { conduct: ['multi_account'], returnPct: 3 })])
+  assert.equal(s.get('blown'), 0)
+  assert.equal(s.get('multi'), 0)
+  assert.equal(s.get('a'), base.get('a'))
+})
+
+test('drawdown runs peak to trough; daily loss resets at each UTC day', () => {
+  assert.equal(drawdown([100, 120, 90, 130, 117]), 0.25)
+  const day = 86_400_000
+  const pts = [{ t: 0, v: 100 }, { t: 1, v: 95 }, { t: day, v: 80 }, { t: day + 1, v: 76 }, { t: 2 * day, v: 120 }]
+  // day 1 opens at 80, its own open, so the 80 -> 76 fall is 5%, not the 24% since the start
+  assert.equal(worstDailyLoss(pts), 0.05)
+})
+
+test('the live watch trips on the same lines the final scoring uses', () => {
+  const day = 86_400_000
+  const run = (marks: { t: number; v: number }[]) => {
+    let w: RiskWatch | undefined
+    for (const m of marks) {
+      const r = watchRisk(w, m.v, m.t)
+      if (r.breach) return { at: m.t, breach: r.breach }
+      w = r.watch
+    }
+    return null
+  }
+  // up to 130k, then 91k: exactly 30% off the peak, spread over days so no single day hits 10%
+  const slide = [100, 115, 130, 121, 113, 105, 98, 91].map((v, i) => ({ t: i * day, v: v * 1000 }))
+  assert.deepEqual(run(slide), { at: 7 * day, breach: 'max_drawdown' })
+  assert.equal(drawdown(slide.map(p => p.v)), 0.3)
+  // 100k to 89.9k inside one day
+  assert.deepEqual(run([{ t: 0, v: 100_000 }, { t: 1000, v: 95_000 }, { t: 2000, v: 89_900 }]), { at: 2000, breach: 'daily_loss' })
+  // the same 10.1% fall across midnight is two smaller days
+  assert.equal(run([{ t: day - 1, v: 100_000 }, { t: day, v: 95_000 }, { t: day + 1, v: 89_900 }]), null)
+})
+
+test('pools: 1% and 1% by default, never more than the 2% reserve', () => {
+  const supply = 1_000_000_000n * 10n ** 18n
+  assert.equal(poolFor(1, supply), 10_000_000n * 10n ** 18n)
+  assert.equal(poolFor(1, supply) + poolFor(2, supply), supply / 50n)
+  assert.throws(() => validatePools([{ season: 1, supplyBps: 150 }, { season: 2, supplyBps: 100 }]), /more than the 200 bps/)
+  assert.throws(() => validatePools([{ season: 1, supplyBps: 50 }, { season: 1, supplyBps: 50 }]), /twice/)
+  assert.throws(() => poolFor(3, supply), /no pool/)
 })
 
 test('ineligible accounts score zero and do not move the field', () => {

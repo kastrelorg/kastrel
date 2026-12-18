@@ -176,12 +176,13 @@ The backtest shows what the caps do. With a structural stop, almost nothing can 
 
 ### Paper balance
 
-All balances are in USD. Deposits are valued in USD when credited (USDC at 1, KSTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block). Two ways to turn that into the trading balance:
+All balances are in USD. Deposits are valued in USD when credited (USDC at 1, HYPE at Hyperliquid's mid, KSTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block).
 
-- **A. Deposit sets the balance.** The deposit's USD value is the paper balance. Withdrawing during a season cuts the paper balance by the same share. Paper losses never touch the real deposit.
-- **B. Equal start.** Every account that joins gets the season's starting balance (10,000 USD), and the deposit is what qualifies it for rewards. A refill is allowed and scores as a −100% day.
+**Equal start, decided.** Every account that joins a season gets the same $100,000 of paper USD (`DEFAULT_RULES.startBalanceUsd`). There are no refills. The real deposit is the entry ticket: it qualifies the account for rewards and is never at risk, because paper losses never touch it. A size-based balance (where the deposit's value became the paper balance) was dropped for three reasons:
 
-Scoring is percentage-based either way, so a large balance does not win by size. This is an open decision.
+- Rank never depends on how much someone could afford to deposit.
+- $100,000 makes the $10M volume rule a coherent 100 times the start. About 5% of that volume goes to taker fees, which the season simulation shows careful traders can carry.
+- It is close to real trading sizes, so the leverage tiers and notional caps behave in the season as they would in practice.
 
 ## 5. Anti-bot
 
@@ -196,7 +197,9 @@ Scoring is percentage-based either way, so a large balance does not win by size.
 | Fees | taker fee on notional, or 10% of profit in degen | engine |
 | Clusters | accounts sharing a device, funding wallet, withdrawal address or IP block are joined | `clusters` |
 | Wash pairs | linked accounts opening opposite sides at similar size within 10 s | `mirroredPairs` |
-| Entry | joined the season, $100 deposited, minimum eligible volume, 5 eligible trades | `missing` |
+| Entry | joined the season, $100 deposited, $10M of eligible volume, 5 eligible trades | `missing` |
+| Loss lines | 30% below peak equity, or 10% below the day's opening equity: out of the season at once, positions closed at mark, no new opens | `watchRisk`, venue `out` |
+| Conduct | multi-account, wash trading, collusion, exploiting a fault, scripted evasion of the guards: out after review | `breaches` |
 | Scoring | per-component percentile ranks, at most 10 trades a day counted | `scoreSeason` |
 | Human check | Turnstile at sign-up and claim; passkey for withdrawals and claims | web |
 | Review | flags are reviewed before the snapshot; exclusions are published with a reason code | admin |
@@ -226,18 +229,26 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 ## 7. Campaign
 
-**Built** in `packages/campaign/src/points.ts`.
+**Built** in `packages/campaign/src/rules.ts` (what it takes to enter and what takes you out) and `points.ts` (scoring).
 
 - **Lifecycle.** upcoming → live → scoring → published (72 hour dispute window) → claimable → closed.
-- **Pool.** About 2% of supply in total, split across seasons (split is an open decision).
+- **Pool.** 2% of supply in total, set as basis points per season (`SEASON_POOLS`). The placeholder is 1% for season 1 and 1% for season 2; the owner sets the final split. `validatePools` refuses a split that adds up to more than 2%, and each pool is rounded down to token base units.
+- **Start.** $100,000 of paper USD for everyone, no refills (section 4).
 - **Score components.**
   - Consistency (40%): share of season days active, plus counted trades per day up to 10.
   - Risk-adjusted return (35%): return divided by max drawdown, with the drawdown floored at 5% so a lucky small sample cannot explode.
   - Discipline (25%): share of trades with a stop loss, minus limit breaches and revenge re-entries.
 - **Ranking.** Each component is ranked as a percentile across the field before weighting, so no single metric can be pushed to infinity: the best return in the season is worth exactly as much as the best consistency.
-- **Entry.** To qualify an account must join the season, keep at least $100 deposited, reach the minimum eligible volume, and close at least 5 eligible trades. The volume amount is still open; the code and the backtest use $10,000 as a placeholder. `missing()` lists exactly which rule an account fails, so the dashboard can tell the user what is left. Accounts that fail score zero and do not shift anyone else's rank.
-- **Tested against farming.** The season simulation in [BACKTEST.md](BACKTEST.md) plays 64 synthetic traders through the real venue on real prices. Churners, wash pairs, lazy accounts, underfunded accounts and accounts that never joined all got nothing; without the protections they would have taken 45% of the pool.
-- **Losing traders still rank.** Scores are relative, so the pool is always paid out to the qualified field, even in a season where most of it lost money. Whether a large drawdown should disqualify an account is an open decision.
+- **Entry.** To qualify an account must join the season, keep at least $100 deposited, reach $10M of eligible volume (opens and closes both count, trades held under 60 s or under the minimum notional do not), and close at least 5 eligible trades. `missing()` lists exactly which rule an account still fails, so the dashboard can tell the user what is left. Accounts that fail score zero and do not shift anyone else's rank.
+- **Out of the season.** Two loss lines, checked live on every mark by `watchRisk` against equity including open PnL:
+  - 30% below the account's peak equity in the season.
+  - 10% below that UTC day's opening equity.
+
+  Crossing either ends the season for the account at once, as on a prop-firm challenge: its positions are closed at mark, the venue refuses new opens and orders (`season_out`), and closing stays possible. Conduct findings also end it, after review: several accounts for one person, wash trading between linked accounts, collusion, exploiting a bug or a wrong price, and scripts that dodge the rate limits or the minimum hold. Every exclusion is published with its reason code. Final scoring re-checks both lists (`breaches()`), so an account the live check missed is still left out.
+- **Why 30% and 10%.** Prop-firm challenges commonly use 10% overall and 5% a day. On this product's backtest data that line removes 13 of 16 careful traders, because even disciplined setup trading draws down after fees on 17 days of real prices. At 20% and 10% two careful traders go out; at 30% and 10% none do. The table is in [BACKTEST.md](BACKTEST.md).
+- **Who the $10M volume leaves out.** Degen-only play (tiny tickets at 500x to 2000x) reached $1.6M on average in the simulation, so a player who only takes lottery tickets cannot qualify. That is intended: rewards go to people who trade a real book.
+- **Tested against farming.** The season simulation in [BACKTEST.md](BACKTEST.md) plays 64 synthetic traders through the real venue on real prices. Churners, wash pairs, lazy accounts, underfunded accounts and accounts that never joined all got nothing. Without the protections, the careful traders would have received 27% of the pool instead of all of it.
+- **Losing traders still rank.** Scores are relative, so the pool is paid out to the qualified field even in a season where most of it lost money, provided they stayed inside the loss lines.
 - **Allocation.** Referral bonuses are applied, then the pool is split by score in token base units with largest-remainder rounding, so the sum is exact to the last unit.
 - **Claim.** The snapshot becomes a Merkle tree of (vault address, amount); its root goes to a claim contract on Elysium. Claims vest: part at claim, the rest linear (schedule is an open decision).
 - **Transparency.** Scores, the method and every exclusion reason are published, so anyone can recompute the result.
@@ -248,7 +259,7 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 - **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `kestrel.app/@handle`.
 - **Binding.** First touch, at sign-up and before the first trade, and permanent. No self-referral, no referrer in the same cluster, no cycles.
-- **Qualifying.** The referee must meet the season's entry rules (joined, $100 deposited, minimum volume, 5 eligible trades) and be active on at least 3 days.
+- **Qualifying.** The referee must meet the season's entry rules (joined, $100 deposited, $10M volume, 5 eligible trades), stay inside the loss lines, and be active on at least 3 days.
 - **Reward.** The referrer earns 10% of each qualified referee's score, capped at half of the referrer's own score; the referee gets a 5% boost. Someone who only recruits and never trades earns nothing. One level only.
 - **Dashboard.** Invited, qualified, and what each pending invite still needs, plus an estimate of the bonus.
 
@@ -325,14 +336,13 @@ Full tables in [BACKTEST.md](BACKTEST.md); regenerate with `pnpm backtest`.
 
 Decisions:
 
-1. Paper balance: deposit sets the balance (A) or equal start (B).
-2. The season's minimum eligible volume (placeholder $10,000).
-3. Whether a large drawdown disqualifies an account from rewards.
-4. Native HYPE deposits: track balances, or accept wrapped HYPE only.
-5. Number of seasons, their length, and how the 2% is split between them.
-6. Claim vesting schedule.
-7. Daily agent budget per account, and whether holders get more.
-8. Wallet provider, token launch path, total supply, final name and ticker (from PLAN.md).
+Settled: equal $100,000 start with no refills; $10M minimum eligible volume; loss lines of 30% overall and 10% a day, plus the conduct reasons; 2% of supply for rewards, 1% and 1% as the placeholder split.
+
+1. Final pool split, number of seasons and their length (the code takes any split up to 2%).
+2. Native HYPE deposits: track balances, or accept wrapped HYPE only.
+3. Claim vesting schedule.
+4. Daily agent budget per account, and whether holders get more.
+5. Wallet provider, token launch path, total supply, final name and ticker (from PLAN.md).
 
 To verify before building on it:
 
