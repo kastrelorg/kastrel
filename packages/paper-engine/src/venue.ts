@@ -1,0 +1,112 @@
+import { cancel, close, newState, open, place, tick } from './engine.ts'
+import { checkCooldown, checkNonce, checkQuote, checkRate, DEFAULT_GUARDS, type GuardConfig } from './guards.ts'
+import type { Ctx, EngineEvent, OpenRequest, Order, State } from './types.ts'
+
+/*
+ * The only door into the engine. Guards run first, then the engine, so no caller (route, agent,
+ * worker, backtest) can open a position without the bot checks. One venue per market writer.
+ */
+
+interface Activity {
+  opensAt: number[]
+  day: number
+  actions: number
+  lastCloseAt: Map<string, number>
+}
+
+export interface Venue {
+  state: State
+  guards: GuardConfig
+  activity: Map<string, Activity>
+  nonces: Map<string, number>
+}
+
+export interface Signed {
+  nonce: string
+  signedAt: number
+}
+
+const DAY = 86_400_000
+
+export const newVenue = (guards: GuardConfig = DEFAULT_GUARDS): Venue =>
+  ({ state: newState(), guards, activity: new Map(), nonces: new Map() })
+
+function activityOf(v: Venue, account: string, now: number): Activity {
+  let a = v.activity.get(account)
+  if (!a) v.activity.set(account, (a = { opensAt: [], day: 0, actions: 0, lastCloseAt: new Map() }))
+  const day = Math.floor(now / DAY)
+  if (a.day !== day) {
+    a.day = day
+    a.actions = 0
+  }
+  a.opensAt = a.opensAt.filter(t => now - t < 60_000)
+  return a
+}
+
+const rejected = (at: number, reason: string): EngineEvent => ({ type: 'rejected', at, reason })
+
+function signedOk(v: Venue, signed: Signed | undefined, now: number): string | null {
+  if (!signed) return null
+  const n = checkNonce(v.nonces, signed.nonce, signed.signedAt, now, v.guards)
+  return n.ok ? null : n.reason
+}
+
+const countOpen = (v: Venue, account: string) => [...v.state.positions.values()].filter(p => p.account === account).length
+
+export function submitOpen(v: Venue, req: OpenRequest, ctx: Ctx, signed?: Signed): EngineEvent {
+  const now = ctx.now
+  const bad = signedOk(v, signed, now)
+  if (bad) return rejected(now, bad)
+  if (ctx.quote.halted) return rejected(now, 'market_halted')
+  const q = checkQuote(ctx.quote, now, v.guards)
+  if (!q.ok) return rejected(now, q.reason)
+  const a = activityOf(v, req.account, now)
+  const r = checkRate(a.opensAt, a.actions, now, v.guards)
+  if (!r.ok) return rejected(now, r.reason)
+  const c = checkCooldown(a.lastCloseAt.get(req.market), now, v.guards)
+  if (!c.ok) return rejected(now, c.reason)
+  if (countOpen(v, req.account) >= v.guards.maxOpenPositions) return rejected(now, 'too_many_positions')
+
+  const e = open(v.state, req, ctx)
+  a.actions++
+  if (e.type === 'opened') a.opensAt.push(now)
+  return e
+}
+
+/**
+ * Closing is never rate limited: blocking an exit is worse than any bot. It still refuses a stale
+ * price, because closing at an old better price is exactly the latency trade the guards exist for.
+ */
+export function submitClose(v: Venue, account: string, positionId: string, by: 'user' | 'agent', ctx: Ctx, signed?: Signed): EngineEvent {
+  const now = ctx.now
+  const bad = signedOk(v, signed, now)
+  if (bad) return rejected(now, bad)
+  const p = v.state.positions.get(positionId)
+  if (!p || p.account !== account) return rejected(now, 'unknown_position')
+  if (now - ctx.quote.ts > v.guards.maxQuoteAgeMs) return rejected(now, 'stale_price')
+  const e = close(v.state, positionId, by, ctx)
+  const a = activityOf(v, account, now)
+  a.actions++
+  if (e.type === 'closed') a.lastCloseAt.set(p.market, now)
+  return e
+}
+
+export function submitPlace(v: Venue, o: Omit<Order, 'id' | 'createdAt'>, ctx: Ctx, signed?: Signed): Order | EngineEvent {
+  const bad = signedOk(v, signed, ctx.now)
+  if (bad) return rejected(ctx.now, bad)
+  const a = activityOf(v, o.account, ctx.now)
+  if (a.actions >= v.guards.maxActionsPerDay) return rejected(ctx.now, 'daily_action_cap')
+  a.actions++
+  return place(v.state, o, ctx)
+}
+
+export const submitCancel = (v: Venue, orderId: string, account: string): boolean => cancel(v.state, orderId, account)
+
+/** Price update. Closes from stops, targets and liquidations start the re-entry cooldown too. */
+export function onQuote(v: Venue, ctx: Ctx): EngineEvent[] {
+  const events = tick(v.state, ctx)
+  for (const e of events) {
+    if (e.type === 'closed') activityOf(v, e.position.account, ctx.now).lastCloseAt.set(e.position.market, ctx.now)
+  }
+  return events
+}

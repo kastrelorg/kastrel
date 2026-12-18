@@ -1,8 +1,8 @@
 import type { Market } from './types.ts'
 
-/** Paper perp on our own token. Notional caps shrink as leverage grows so 2000x stays a small bet. */
-export const KSTR_PERP: Market = {
-  id: 'KSTR-PERP',
+/** Every paper perp shares one rule set. Notional caps shrink as leverage grows so 2000x stays a small bet. USD throughout. */
+const perp = (id: string): Market => ({
+  id,
   maxLeverage: 2000,
   minNotional: 10,
   takerFee: 0.0005,
@@ -15,4 +15,11 @@ export const KSTR_PERP: Market = {
     { maxLeverage: 500, maxNotional: 20_000 },
     { maxLeverage: 2000, maxNotional: 5_000 },
   ],
-}
+})
+
+export const KSTR_PERP = perp('KSTR-PERP')
+
+/** Big caps price from Hyperliquid; the key is the coin name there. */
+export const BIG_CAPS = { BTC: perp('BTC-PERP'), ETH: perp('ETH-PERP'), SOL: perp('SOL-PERP'), HYPE: perp('HYPE-PERP') }
+
+export const MARKETS = new Map([KSTR_PERP, ...Object.values(BIG_CAPS)].map(m => [m.id, m]))

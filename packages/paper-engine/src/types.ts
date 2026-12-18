@@ -39,6 +39,8 @@ export interface Quote {
   mark: number
   ts: number
   book?: Book
+  /** pool breaker tripped: no opens, no stops, no liquidations until it clears */
+  halted?: boolean
 }
 
 export interface Position {

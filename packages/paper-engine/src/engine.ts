@@ -113,6 +113,8 @@ export function tick(s: State, ctx: Ctx): EngineEvent[] {
   const { market: m, quote, now } = ctx
   const mark = quote.mark
   const events: EngineEvent[] = []
+  // a halted market is being pushed around; acting on its price would hand the pusher our users
+  if (quote.halted) return events
 
   for (const p of [...s.positions.values()]) {
     if (p.market !== m.id) continue
