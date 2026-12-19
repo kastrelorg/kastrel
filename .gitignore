@@ -10,6 +10,9 @@ build/
 *.tsbuildinfo
 .turbo/
 .vercel/
+next-env.d.ts
+# copied from design/landing on every dev and build
+apps/web/public/landing.html
 
 # env and secrets
 .env

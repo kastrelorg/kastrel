@@ -8,7 +8,7 @@
   },
   "scripts": {
     "test": "pnpm -r test",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && pnpm --filter @kestrel/web run typecheck",
     "backtest": "pnpm --filter @kestrel/backtest run backtest"
   },
   "devDependencies": {

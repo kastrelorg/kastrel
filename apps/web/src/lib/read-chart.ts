@@ -1,0 +1,185 @@
+import { adx, detectStructure, ema, highImpactNear, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kestrel/market'
+import { tierFor, type Market } from '@kestrel/paper-engine'
+import { duration, price } from './format.ts'
+
+/*
+ * The rule-based read: what Kestrel can say about a chart from packages/market alone, without a
+ * language model. It produces the same tool calls the Claude loop does (draw_on_chart, write_note,
+ * propose_order), so the stage that performs them does not care who is asking.
+ */
+
+export interface Point { time: number; price: number }
+export interface DrawInput {
+  kind: 'level' | 'zone' | 'trendline' | 'bos' | 'choch' | 'rbs' | 'sbr' | 'fvg' | 'label'
+  points: Point[]
+  label: string
+  tone: 'support' | 'resistance' | 'neutral'
+  basis: string
+}
+export interface WrongIf { close: 'above' | 'below'; price: number }
+export interface NoteInput { at: Point; title: string; text: string; basis: string; wrong_if?: WrongIf; reply_to?: string }
+export interface OrderInput {
+  market: string; side: 'long' | 'short'; type: 'market'; margin: number; leverage: number
+  stop_loss: number; take_profit: number; confidence: number; thesis: string
+}
+
+export type Step =
+  | { tool: 'say'; text: string }
+  | { tool: 'draw_on_chart'; input: DrawInput }
+  | { tool: 'write_note'; input: NoteInput }
+  | { tool: 'propose_order'; input: OrderInput }
+
+export interface Rate { setup: string; interval: string; n: number; winRate: number }
+
+export interface ReadArgs {
+  market: Market
+  interval: Interval
+  barMs: number
+  candles: Candle[]
+  rates: Rate[]
+  events: EconEvent[]
+  now: number
+  equity: number
+  maxMargin: number
+  maxLeverage: number
+}
+
+export const MIN_CANDLES = 60
+const sec = (ms: number) => Math.floor(ms / 1000)
+const tidy = (x: number) => +x.toPrecision(7)
+
+export function readChart(a: ReadArgs): Step[] {
+  const c = a.candles.filter(k => k.t + a.barMs <= a.now).slice(-500)
+  if (c.length < MIN_CANDLES) return [{ tool: 'say', text: `Only ${c.length} closed candles here. I need ${MIN_CANDLES} before I can read it.` }]
+
+  const id = a.market.id
+  const px = (x: number) => price(id, x)
+  const s = detectStructure(c)
+  const last = c.length - 1
+  const close = c[last].c
+  const tol = 0.35 * s.atr
+  const steps: Step[] = [{ tool: 'say', text: `Reading ${id} on ${a.interval}, the last ${c.length} closed candles.` }]
+  const draw = (input: DrawInput) => steps.push({ tool: 'draw_on_chart', input: { ...input, points: input.points.map(p => ({ time: p.time, price: tidy(p.price) })) } })
+  const note = (input: NoteInput) => steps.push({ tool: 'write_note', input: { ...input, at: { time: input.at.time, price: tidy(input.at.price) }, wrong_if: input.wrong_if && { ...input.wrong_if, price: tidy(input.wrong_if.price) } } })
+  const drawn: number[] = []
+  const near = (p: number) => drawn.some(d => Math.abs(d - p) < tol)
+
+  // 1. who is in control
+  const b = s.breaks.at(-1)
+  if (b) {
+    const up = b.dir === 'up'
+    const from = s.swings.find(w => w.id === b.swingId)
+    const opposite = s.swings.filter(w => w.kind === (up ? 'low' : 'high') && (up ? w.price < close : w.price > close)).at(-1)
+    draw({ kind: b.kind, points: [{ time: sec(from?.time ?? b.time), price: b.level }, { time: sec(b.time), price: b.level }], label: b.kind === 'choch' ? 'CHoCH' : 'BOS', tone: up ? 'support' : 'resistance', basis: b.id })
+    drawn.push(b.level)
+    const side = up ? 'above' : 'below'
+    const swing = up ? 'swing high' : 'swing low'
+    note({
+      at: { time: sec(b.time), price: b.level },
+      title: b.kind === 'choch' ? `Character changed, ${up ? 'up' : 'down'}` : `Trend is ${up ? 'up' : 'down'}`,
+      text: b.kind === 'choch'
+        ? `Closed ${side} ${px(b.level)}, the last ${swing}, against the old trend. First sign that ${up ? 'sellers' : 'buyers'} lost control, not proof of a new trend.`
+        : `Closed ${side} ${px(b.level)}, the last ${swing}, with the trend.${opposite ? ` ${up ? 'Buyers' : 'Sellers'} stay in control while ${px(opposite.price)} holds.` : ''}`,
+      basis: b.id,
+      wrong_if: opposite && { close: up ? 'below' : 'above', price: opposite.price },
+    })
+  }
+
+  // 2. the freshest broken level that held from the other side
+  const f = s.flips.at(-1)
+  const flip = f && last - f.index <= 60 ? f : undefined
+  const rate = (setup: string) => a.rates.find(r => r.setup === setup && r.interval === a.interval)
+  if (flip && !near(flip.price)) {
+    const up = flip.kind === 'rbs'
+    const r = rate('flip_retest')
+    draw({ kind: flip.kind, points: [{ time: sec(c[flip.brokeAt].t), price: flip.price }], label: flip.kind.toUpperCase(), tone: up ? 'support' : 'resistance', basis: flip.id })
+    drawn.push(flip.price)
+    note({
+      at: { time: sec(flip.time), price: flip.price },
+      title: up ? 'Old resistance held as support' : 'Old support held as resistance',
+      text: `Price broke ${px(flip.price)}, came back and held it.${r ? ` In our backtest this reached 2R before the stop ${Math.round(r.winRate * 100)}% of the time (${r.n} cases): no edge after fees.` : ''}`,
+      basis: flip.id,
+      wrong_if: { close: up ? 'below' : 'above', price: up ? flip.price - tol : flip.price + tol },
+    })
+  }
+
+  // 3. the nearest level either side, respected at least twice
+  const levels = s.levels.filter(l => l.touches >= 2 && !near(l.price))
+  const support = levels.filter(l => l.price < close).at(0)
+  const resistance = levels.filter(l => l.price >= close).at(-1)
+  const drawLevel = (l: Level, role: 'support' | 'resistance') => {
+    draw({ kind: 'level', points: [{ time: sec(c[l.firstIndex].t), price: l.price }], label: `${role === 'support' ? 'Support' : 'Resistance'} x${l.touches}`, tone: role, basis: l.id })
+    drawn.push(l.price)
+  }
+  if (support) drawLevel(support, 'support')
+  if (resistance) drawLevel(resistance, 'resistance')
+  const closest = [support, resistance].filter(l => l !== undefined).sort((x, y) => Math.abs(x.price - close) - Math.abs(y.price - close))[0]
+  if (closest) {
+    const below = closest === support
+    note({
+      at: { time: sec(c[closest.lastIndex].t), price: closest.price },
+      title: `${below ? 'Support' : 'Resistance'}, ${closest.touches} touches`,
+      text: `Price turned around ${px(closest.price)} ${closest.touches} times. It sits ${(Math.abs(close - closest.price) / s.atr).toFixed(1)} average candles ${below ? 'below' : 'above'} the last close.`,
+      basis: closest.id,
+      wrong_if: { close: below ? 'below' : 'above', price: below ? closest.price - tol : closest.price + tol },
+    })
+  }
+
+  // 4. the nearest gap price has not come back to
+  const gap = s.gaps.filter(g => g.filledAt === undefined)
+    .map(g => ({ g, d: Math.abs((g.top + g.bottom) / 2 - close) }))
+    .filter(x => x.d < 4 * s.atr).sort((x, y) => x.d - y.d)[0]?.g
+  if (gap) draw({ kind: 'fvg', points: [{ time: sec(c[gap.index - 1].t), price: gap.top }, { time: sec(c[last].t), price: gap.bottom }], label: 'FVG', tone: gap.dir === 'up' ? 'support' : 'resistance', basis: gap.id })
+
+  // 5. context, in words
+  const r14 = rsi(c).at(-1)!
+  const trend = adx(c).adx.at(-1)!
+  const slow = ema(c.map(k => k.c), 200).at(-1)!
+  const context = [
+    Number.isNaN(slow) ? '' : `${close > slow ? 'Above' : 'Below'} the 200 EMA`,
+    `RSI ${Math.round(r14)}${r14 > 70 ? ', stretched up' : r14 < 30 ? ', stretched down' : ''}`,
+    `ADX ${Math.round(trend)}, ${trend >= 20 ? 'trending' : 'ranging'}`,
+  ].filter(Boolean).join('. ')
+  steps.push({ tool: 'say', text: `${context}. Context only: none of these improved a setup in our backtest.` })
+
+  const guard = highImpactNear(a.events, a.now)
+  const next = a.events.find(e => e.country === 'USD' && e.impact === 'high' && e.at > a.now && e.at - a.now < 24 * 3_600_000)
+  if (guard) steps.push({ tool: 'say', text: `US ${guard.title} is too close to open anything new without you.` })
+  else if (next) steps.push({ tool: 'say', text: `US ${next.title} is due in ${duration(next.at - a.now)}${next.forecast ? `, forecast ${next.forecast.raw}` : ''}.` })
+
+  // 6. an order only while a setup is fresh
+  const fresh = flip && last - flip.index <= 3 ? { long: flip.kind === 'rbs', level: flip.price, setup: 'flip_retest', name: flip.kind.toUpperCase() }
+    : b?.kind === 'choch' && last - b.index <= 10 && Math.abs(close - b.level) <= s.atr ? { long: b.dir === 'up', level: b.level, setup: 'choch_retest', name: 'CHoCH' } : undefined
+  const order = fresh && propose(a, close, s.atr, fresh)
+  if (order) steps.push({ tool: 'propose_order', input: order })
+  else steps.push({ tool: 'say', text: 'No fresh setup here, so no order from me. Waiting is a position too.' })
+  return steps
+}
+
+/** Sized from the stop: a hit costs half a percent of equity, or less when a limit bites first. */
+function propose(a: ReadArgs, entry: number, atr: number, f: { long: boolean; level: number; setup: string; name: string }): OrderInput | undefined {
+  const r = a.rates.find(x => x.setup === f.setup && x.interval === a.interval)
+  if (!r) return undefined
+  const stop = f.long ? f.level - 0.6 * atr : f.level + 0.6 * atr
+  const risk = f.long ? entry - stop : stop - entry
+  if (risk <= 0.2 * atr || risk > 3 * atr) return undefined
+  const wanted = (a.equity * 0.005) / (risk / entry)
+  const notional = Math.min(wanted, a.maxMargin * a.maxLeverage, tierFor(a.market, a.maxLeverage)?.maxNotional ?? 0)
+  if (notional < 100) return undefined
+  const leverage = Math.max(1, Math.min(a.maxLeverage, Math.ceil(notional / a.maxMargin)))
+  return {
+    market: a.market.id, side: f.long ? 'long' : 'short', type: 'market',
+    margin: Math.floor(notional / leverage), leverage,
+    stop_loss: tidy(stop), take_profit: tidy(f.long ? entry + 2 * risk : entry - 2 * risk),
+    confidence: +r.winRate.toFixed(2),
+    thesis: `${f.name} retest at ${price(a.market.id, f.level)}. Wrong past ${price(a.market.id, stop)}. My confidence is only the base rate from ${r.n} past cases, so this is a coin flip with a plan, not an edge.`,
+  }
+}
+
+/** Says on the note itself when a candle closes past the price that proves it wrong. */
+export function verdict(n: { wrongIf?: WrongIf; brokenAt?: number; createdAt: number }, candle: Candle, barMs: number, market: string, interval: string): string | null {
+  if (!n.wrongIf || n.brokenAt !== undefined || candle.t + barMs <= n.createdAt) return null
+  const { close, price: p } = n.wrongIf
+  if (close === 'above' ? candle.c <= p : candle.c >= p) return null
+  return `A ${interval} candle closed at ${price(market, candle.c)}, ${close} ${price(market, p)}. This read was wrong.`
+}

@@ -1,0 +1,42 @@
+import type { Candle, Interval } from '@kestrel/market'
+import { BIG_CAPS } from '@kestrel/paper-engine'
+import type { IndicatorId, Stage } from './chart/stage.ts'
+import { INTERVALS, isCoin, type Coin } from './live.ts'
+import { signal } from './signal.ts'
+
+/** What the user is looking at. The agent reads the same view, so it never talks about another chart. */
+export const view = signal<{ coin: Coin; interval: Interval }>({ coin: 'BTC', interval: '15m' })
+export const indicators = signal<IndicatorId[]>(['ema50', 'ema200', 'volume'])
+export const showNews = signal(true)
+export const showMarks = signal(true)
+
+/** The live chart and its candles. Not signals: they change many times a second. */
+export const now: { stage: Stage | null; candles: Candle[]; key: string } = { stage: null, candles: [], key: '' }
+export const keyOf = (v: { coin: string; interval: string }) => `${v.coin}:${v.interval}`
+export const marketId = (coin: Coin) => BIG_CAPS[coin].id
+
+/** The order ticket. The agent types into the same fields the user does. */
+export interface TicketForm { side: 'long' | 'short'; type: 'market' | 'limit' | 'stop'; margin: string; leverage: string; price: string; tp: string; sl: string }
+export const ticket = signal<TicketForm>({ side: 'long', type: 'market', margin: '500', leverage: '10', price: '', tp: '', sl: '' })
+
+const KEY = 'kestrel.view.v1'
+
+export function loadView() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { coin?: string; interval?: string; indicators?: IndicatorId[]; news?: boolean }
+    if (isCoin(s.coin) && INTERVALS.includes(s.interval as never)) view.set({ coin: s.coin, interval: s.interval as Interval })
+    if (s.indicators) indicators.set(s.indicators)
+    if (s.news !== undefined) showNews.set(s.news)
+  } catch (e) {
+    // a broken preference is not worth stopping for: the defaults are fine
+    console.warn('view settings ignored', e)
+  }
+  const save = () => {
+    try {
+      localStorage.setItem(KEY, JSON.stringify({ ...view.get(), indicators: indicators.get(), news: showNews.get() }))
+    } catch (e) {
+      console.warn('view settings not saved', e)
+    }
+  }
+  for (const s of [view, indicators, showNews]) s.subscribe(save)
+}

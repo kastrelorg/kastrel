@@ -2,7 +2,7 @@ import { INTERVAL_MS, type Candle, type Interval } from './types.ts'
 
 /*
  * Hyperliquid's public info API. No key. Limits are per IP (1200 weight a minute), so the worker
- * keeps one client and fans data out; browsers never call this directly.
+ * keeps one client and fans data out. The web preview has no worker yet and calls it per browser.
  */
 
 export const INFO_URL = 'https://api.hyperliquid.xyz/info'
