@@ -175,3 +175,104 @@ export function relVolume(candles: Candle[], period = 20): number[] {
   }
   return out
 }
+
+/** Where the close sits in the range of the last `period` candles, 0 to 100, smoothed twice. */
+export function stochastic(candles: Candle[], period = 14, smooth = 3, signal = 3): { k: number[]; d: number[] } {
+  const pad = (xs: number[], n: number): number[] => [...new Array(Math.min(n, candles.length)).fill(NaN), ...xs]
+  const raw: number[] = []
+  for (let i = period - 1; i < candles.length; i++) {
+    const [hh, ll] = range(candles, i, period)
+    raw.push(hh > ll ? (100 * (candles[i].c - ll)) / (hh - ll) : 50)
+  }
+  const k = sma(raw, smooth)
+  const d = sma(k.slice(smooth - 1), signal)
+  return { k: pad(k, period - 1), d: pad(d, period + smooth - 2) }
+}
+
+function range(candles: Candle[], i: number, n: number): [number, number] {
+  let hh = -Infinity
+  let ll = Infinity
+  for (let j = i - n + 1; j <= i; j++) {
+    hh = Math.max(hh, candles[j].h)
+    ll = Math.min(ll, candles[j].l)
+  }
+  return [hh, ll]
+}
+
+/** A stop line that trails price by `mult` average ranges and changes side when a close goes through it. */
+export function supertrend(candles: Candle[], period = 10, mult = 3): { line: number[]; dir: number[] } {
+  const n = candles.length
+  const line: number[] = new Array(n).fill(NaN)
+  const dir: number[] = new Array(n).fill(NaN)
+  const a = atr(candles, period)
+  let upper = NaN
+  let lower = NaN
+  let up = true
+  for (let i = period; i < n; i++) {
+    const { h, l, c } = candles[i]
+    const before = candles[i - 1].c
+    const top = (h + l) / 2 + mult * a[i]
+    const bottom = (h + l) / 2 - mult * a[i]
+    // each band only moves toward price, until price closes through it
+    upper = Number.isNaN(upper) || top < upper || before > upper ? top : upper
+    lower = Number.isNaN(lower) || bottom > lower || before < lower ? bottom : lower
+    up = up ? c >= lower : c > upper
+    line[i] = up ? lower : upper
+    dir[i] = up ? 1 : -1
+  }
+  return { line, dir }
+}
+
+/** Candles the cloud is drawn ahead of the one it was computed on. */
+export const ICHIMOKU_SHIFT = 26
+
+export interface Ichimoku { conversion: number[]; base: number[]; spanA: number[]; spanB: number[] }
+
+/** Spans are returned at the candle they are computed on; whoever draws them moves them ahead. */
+export function ichimoku(candles: Candle[], fast = 9, mid = 26, slow = 52): Ichimoku {
+  const middle = (n: number) => candles.map((_, i) => {
+    if (i < n - 1) return NaN
+    const [hh, ll] = range(candles, i, n)
+    return (hh + ll) / 2
+  })
+  const conversion = middle(fast)
+  const base = middle(mid)
+  return { conversion, base, spanA: conversion.map((x, i) => (x + base[i]) / 2), spanB: middle(slow) }
+}
+
+const DAY = 86_400_000
+export interface Pivots { p: number[]; r1: number[]; s1: number[]; r2: number[]; s2: number[]; high: number[]; low: number[] }
+
+/**
+ * Classic pivot points, with the high and low they come from: the previous UTC day, or the previous
+ * week (from Monday) when the candles are a day long. NaN while the period before is not complete
+ * in the data, because half a day would give levels nobody else has.
+ */
+export function pivots(candles: Candle[], barMs: number): Pivots {
+  const weekly = barMs >= DAY
+  const span = weekly ? 7 * DAY : DAY
+  // 1 January 1970 was a Thursday, so weeks from Monday start four days later
+  const offset = weekly ? 4 * DAY : 0
+  const out: Pivots = { p: [], r1: [], s1: [], r2: [], s2: [], high: [], low: [] }
+  let period = NaN
+  let now: { h: number; l: number; c: number; whole: boolean } | undefined
+  let last: typeof now
+  for (const c of candles) {
+    const id = Math.floor((c.t - offset) / span)
+    if (id !== period) {
+      last = id === period + 1 && now?.whole ? now : undefined
+      now = { h: c.h, l: c.l, c: c.c, whole: (c.t - offset) % span === 0 }
+      period = id
+    } else now = { ...now!, h: Math.max(now!.h, c.h), l: Math.min(now!.l, c.l), c: c.c }
+    const p = last ? (last.h + last.l + last.c) / 3 : NaN
+    const size = last ? last.h - last.l : NaN
+    out.p.push(p)
+    out.r1.push(last ? 2 * p - last.l : NaN)
+    out.s1.push(last ? 2 * p - last.h : NaN)
+    out.r2.push(p + size)
+    out.s2.push(p - size)
+    out.high.push(last?.h ?? NaN)
+    out.low.push(last?.l ?? NaN)
+  }
+  return out
+}

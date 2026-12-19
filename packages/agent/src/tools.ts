@@ -68,7 +68,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_indicators',
-    description: 'Indicator readings on the last closed candle: 50 and 200 EMA, RSI, MACD histogram, ADX with +DI and -DI, ATR, daily VWAP, Bollinger bands, relative volume, position in the recent range, the New York session now, recent liquidity sweeps, and the long and short filter checklist with what each filter did in the backtest.',
+    description: 'Indicator readings on the last closed candle: 50 and 200 EMA, RSI, MACD histogram, ADX with +DI and -DI, ATR, daily VWAP, Bollinger bands, Supertrend, stochastic, the Ichimoku cloud, pivot points, a Fibonacci retracement of the last big move, relative volume, position in the recent range, the New York session now, recent liquidity sweeps, and the long and short filter checklist with what each filter did in the backtest. Readings named in notBacktested were never tested here: describe with them, never argue for a trade with them.',
     runs: 'server', minLevel: 0,
     input_schema: obj({ market, interval }),
   },
@@ -116,11 +116,11 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'draw_on_chart',
-    description: 'Draw on the chart: a level, a zone between two prices, a trendline, or a structure marker. Cite the detect_structure id it comes from, or "manual" for your own read.',
+    description: 'Draw on the chart: a level, a zone between two prices, a trendline, a Fibonacci retracement, or a structure marker. Cite the detect_structure id it comes from, or "manual" for your own read.',
     runs: 'client', minLevel: 1,
     input_schema: obj({
-      kind: oneOf('What to draw', ['level', 'zone', 'trendline', 'bos', 'choch', 'rbs', 'sbr', 'fvg', 'label']),
-      points: { type: 'array', items: point, minItems: 1, maxItems: 2, description: 'One point for a level or label, two for a zone or line' },
+      kind: oneOf('What to draw', ['level', 'zone', 'trendline', 'bos', 'choch', 'rbs', 'sbr', 'fvg', 'fib', 'label']),
+      points: { type: 'array', items: point, minItems: 1, maxItems: 2, description: 'One point for a level or label, two for a zone or line. For a fib, where the move starts and then where it ends' },
       label: str('Text on the drawing', 24),
       tone: oneOf('Color role', ['support', 'resistance', 'neutral']),
       basis: str('detect_structure id, or "manual"', 32),

@@ -1,6 +1,6 @@
 import {
-  bollinger, computeSeries, detectStructure, FILTERS, highImpactNear, INTERVAL_MS, killzone, newYorkClock, rangePosition,
-  relevant, surprise, type Candle, type EconEvent, type Interval, type Structure,
+  bollinger, computeSeries, detectStructure, FIB, fibPrice, FILTERS, givenBack, highImpactNear, ichimoku, ICHIMOKU_SHIFT, INTERVAL_MS,
+  killzone, lastLeg, newYorkClock, pivots, rangePosition, relevant, stochastic, supertrend, surprise, type Candle, type EconEvent, type Interval, type Structure,
 } from '@kestrel/market'
 
 /*
@@ -85,6 +85,13 @@ export function indicatorReport(all: Candle[], interval: Interval, now: number, 
   const s = computeSeries(c, barMs)
   const i = c.length - 1
   const bb = bollinger(c)
+  const st = supertrend(c)
+  const sto = stochastic(c)
+  const cloud = ichimoku(c)
+  const piv = pivots(c, barMs)
+  const leg = lastLeg(c)
+  // the cloud over this candle was computed 26 candles ago
+  const spans = [cloud.spanA[i - ICHIMOKU_SHIFT] ?? NaN, cloud.spanB[i - ICHIMOKU_SHIFT] ?? NaN]
   const v = (x: number, d?: number) => (Number.isNaN(x) ? null : d === undefined ? px(x) : +x.toFixed(d))
   const checklist = (side: 'long' | 'short') => Object.fromEntries(FILTERS.map(f => [f.name, f.pass(s, i, side)]))
   const held = evidence.filter(e => e.holds)
@@ -103,6 +110,15 @@ export function indicatorReport(all: Candle[], interval: Interval, now: number, 
     atr14: v(s.atr[i]),
     vwapToday: v(s.vwap[i]),
     bollinger20: { upper: v(bb.upper[i]), mid: v(bb.mid[i]), lower: v(bb.lower[i]) },
+    supertrend10x3: { side: Number.isNaN(st.dir[i]) ? null : st.dir[i] > 0 ? 'up' : 'down', line: v(st.line[i]) },
+    stochastic14: { k: v(sto.k[i], 1), d: v(sto.d[i], 1) },
+    ichimokuCloud: spans.some(Number.isNaN) ? null : { top: v(Math.max(...spans)), bottom: v(Math.min(...spans)) },
+    pivotPoints: { from: barMs >= 86_400_000 ? 'previous week' : 'previous UTC day', p: v(piv.p[i]), r1: v(piv.r1[i]), s1: v(piv.s1[i]), r2: v(piv.r2[i]), s2: v(piv.s2[i]), high: v(piv.high[i]), low: v(piv.low[i]) },
+    fibLastMove: leg && {
+      dir: leg.dir, from: { time: leg.from.time / 1000, price: px(leg.from.price) }, to: { time: leg.to.time / 1000, price: px(leg.to.price) },
+      givenBack: +givenBack(leg, c[i].c).toFixed(3), levels: Object.fromEntries(FIB.map(r => [r, px(fibPrice(leg, r))])),
+    },
+    notBacktested: ['supertrend10x3', 'stochastic14', 'ichimokuCloud', 'pivotPoints', 'fibLastMove'],
     relVolume20: v(s.relVol[i], 2),
     rangePosition50: +rangePosition(c, i).toFixed(2),
     session: { newYork: hhmm, killzone: killzone(now) ?? 'off_hours' },

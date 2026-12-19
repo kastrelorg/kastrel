@@ -107,3 +107,18 @@ test('gated and browser tools are refused here', async () => {
   await assert.rejects(run('a', 'wallet_swap', {}), /not a server tool/)
   await assert.rejects(run('a', 'draw_on_chart', {}), /not a server tool/)
 })
+
+test('readings that were never backtested are named as such, and unknown ones are null', async () => {
+  const run = makeServerTools(sources())
+  const r = (await run('a', 'get_indicators', { market: 'BTC-PERP', interval: '1h' })) as Record<string, unknown> & {
+    notBacktested: string[]; fibLastMove: { givenBack: number; levels: Record<string, number>; from: { price: number }; to: { price: number } } | null; stochastic14: { k: number }
+  }
+  for (const k of r.notBacktested) assert.ok(k in r, k)
+  assert.ok(r.stochastic14.k >= 0 && r.stochastic14.k <= 100)
+  if (r.fibLastMove) {
+    assert.equal(r.fibLastMove.levels['0'], r.fibLastMove.to.price)
+    assert.equal(r.fibLastMove.levels['1'], r.fibLastMove.from.price)
+    assert.ok(r.fibLastMove.givenBack >= 0 && r.fibLastMove.givenBack <= 1)
+  }
+  assert.ok(!JSON.stringify(r).includes('NaN'))
+})

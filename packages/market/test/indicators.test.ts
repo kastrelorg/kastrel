@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adx, bollinger, ema, macd, relVolume, rsi, sma, vwap } from '../src/indicators.ts'
+import { adx, bollinger, ema, ichimoku, macd, pivots, relVolume, rsi, sma, stochastic, supertrend, vwap } from '../src/indicators.ts'
+import { fibPrice, givenBack, lastLeg } from '../src/fib.ts'
 import { findSweeps, rangePosition } from '../src/liquidity.ts'
 import { killzone, newYorkClock } from '../src/sessions.ts'
 import { computeSeries, checkFilters, FILTERS } from '../src/filters.ts'
@@ -61,6 +62,65 @@ test('vwap restarts at UTC midnight; relative volume compares with the bars befo
   assert.ok(Number.isNaN(relVolume(vols)[19]))
 })
 
+test('stochastic: warm-up is NaN, the top of the range is 100 and a flat market is 50', () => {
+  const up = Array.from({ length: 40 }, (_, i) => bar(i, 100 + i, 0))
+  const { k, d } = stochastic(up)
+  assert.equal(k.length, 40)
+  assert.equal(d.length, 40)
+  assert.deepEqual([Number.isNaN(k[14]), k[15]], [true, 100])
+  assert.deepEqual([Number.isNaN(d[16]), d[17]], [true, 100])
+  assert.equal(stochastic(up.map((c, i) => bar(i, 50, 0))).k.at(-1), 50)
+  assert.equal(stochastic(up.slice(0, 5)).d.length, 5)
+})
+
+test('supertrend trails under a rise, flips over price after a fall, and never loosens', () => {
+  const rise = Array.from({ length: 40 }, (_, i) => bar(i, 100 + i * 2))
+  const fall = Array.from({ length: 40 }, (_, i) => bar(40 + i, 178 - i * 3))
+  const s = supertrend([...rise, ...fall])
+  assert.equal(s.dir[39], 1)
+  assert.ok(s.line[39] < 178)
+  for (let i = 11; i < 40; i++) assert.ok(s.line[i] >= s.line[i - 1])
+  assert.equal(s.dir.at(-1), -1)
+  assert.ok(s.line.at(-1)! > fall.at(-1)!.c)
+})
+
+test('ichimoku lines are the middle of their own window', () => {
+  const up = Array.from({ length: 60 }, (_, i) => bar(i, i, 0))
+  const c = ichimoku(up)
+  assert.equal(c.conversion[59], (59 + 51) / 2)
+  assert.equal(c.base[59], (59 + 34) / 2)
+  assert.equal(c.spanB[59], (59 + 8) / 2)
+  assert.ok(Number.isNaN(c.spanB[50]) && !Number.isNaN(c.spanB[51]))
+})
+
+test('pivots come from the whole day before, and stay unknown when that day is cut off', () => {
+  // three days of hours: the second has high 30, low 10, and closes at 20
+  const day2 = (i: number) => ({ t: i * H, o: 20, h: i === 30 ? 30 : 21, l: i === 35 ? 10 : 19, c: 20, v: 1 })
+  const all = [...Array.from({ length: 24 }, (_, i) => bar(i, 20)), ...Array.from({ length: 24 }, (_, i) => day2(24 + i)), ...Array.from({ length: 5 }, (_, i) => bar(48 + i, 22))]
+  const p = pivots(all, H)
+  assert.ok(Number.isNaN(p.p[23]))
+  assert.deepEqual([p.p.at(-1), p.r1.at(-1), p.s1.at(-1), p.r2.at(-1), p.s2.at(-1), p.high.at(-1), p.low.at(-1)], [20, 30, 10, 40, 0, 30, 10])
+  const cut = pivots(all.slice(26), H)
+  assert.ok(Number.isNaN(cut.p.at(-1)))
+  // day candles use the week from Monday: 1970-01-05 was one
+  const days = Array.from({ length: 15 }, (_, i) => ({ ...bar(0, 10 + i, 1), t: (4 + i) * 24 * H }))
+  const w = pivots(days, 24 * H)
+  assert.deepEqual([Number.isNaN(w.p[6]), w.high[7], w.low[7], w.high[13], w.high[14]], [true, 17, 9, 17, 24])
+})
+
+test('the last leg runs between the extremes in the order they came, and ignores noise', () => {
+  const up = [...Array.from({ length: 30 }, (_, i) => bar(i, 100 + i, 0.5)), ...Array.from({ length: 10 }, (_, i) => bar(30 + i, 128 - i, 0.5))]
+  const leg = lastLeg(up)!
+  assert.equal(leg.dir, 'up')
+  assert.deepEqual([leg.from.price, leg.to.price, leg.from.index, leg.to.index], [99.5, 129.5, 0, 29])
+  assert.equal(fibPrice(leg, 0.5), 114.5)
+  close(givenBack(leg, 114.5), 0.5)
+  const down = lastLeg(up.map(c => ({ ...c, o: -c.o, h: -c.l, l: -c.h, c: -c.c })).map(c => ({ ...c, o: c.o + 300, h: c.h + 300, l: c.l + 300, c: c.c + 300 })))!
+  assert.equal(down.dir, 'down')
+  close(givenBack(down, down.from.price), 1)
+  assert.equal(lastLeg(Array.from({ length: 40 }, (_, i) => bar(i, 100 + (i % 2) * 0.1))), null)
+})
+
 test('killzones follow New York daylight saving', () => {
   // 12:30 UTC is 07:30 in January (UTC-5) and 08:30 in July (UTC-4): New York AM either way
   assert.equal(killzone(Date.UTC(2026, 0, 15, 12, 30)), 'ny_am')
@@ -109,6 +169,9 @@ test('every series is causal: a prefix gives the same values as the full history
   for (const k of ['ema50', 'ema200', 'rsi', 'adx', 'plusDi', 'minusDi', 'macdHist', 'atr', 'vwap', 'relVol'] as const) {
     for (let i = 0; i < 300; i++) assert.ok(Object.is(full[k][i], part[k][i]) || Math.abs(full[k][i] - part[k][i]) < 1e-9, `${k}[${i}]`)
   }
+  const extra = (c: Candle[]) => ({ ...stochastic(c), ...supertrend(c), ...ichimoku(c), ...pivots(c, H) })
+  const [f, p] = [extra(walk), extra(walk.slice(0, 300))] as Record<string, number[]>[]
+  for (const k of Object.keys(f)) for (let i = 0; i < 300; i++) assert.ok(Object.is(f[k][i], p[k][i]) || Math.abs(f[k][i] - p[k][i]) < 1e-9, `${k}[${i}]`)
   assert.ok(full.sweeps.length > 0)
   assert.deepEqual(part.sweeps, full.sweeps.filter(s => s.reclaimedAt < 300))
   for (let i = 250; i < 300; i++) assert.deepEqual(checkFilters(part, i, 'long'), checkFilters(full, i, 'long'))

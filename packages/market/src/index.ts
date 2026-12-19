@@ -1,5 +1,6 @@
 export * from './types.ts'
 export * from './indicators.ts'
+export * from './fib.ts'
 export * from './structure.ts'
 export * from './sessions.ts'
 export * from './liquidity.ts'
