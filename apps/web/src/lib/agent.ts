@@ -242,6 +242,15 @@ export function answerApproval(yes: boolean) {
   place(a.input)
 }
 
+/** The plan is already in the ticket, so an order sent from there settles it: approving it as well would open it twice. */
+export function placedByHand(market: string) {
+  const a = approval.get()
+  if (a?.input.market !== market) return
+  approval.set(null)
+  journal({ tool: 'propose_order', input: JSON.stringify(a.input), decision: 'declined', why: 'placed_by_hand' })
+  row('say', 'You sent an order yourself, so I dropped my plan.')
+}
+
 /** A reply under a note. Under Kestrel's own notes it answers with where the note stands now. */
 export function replyToNote(n: Note, text: string) {
   const clean = text.trim()

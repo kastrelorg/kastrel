@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { BIG_CAPS, liquidationPrice, tierFor, worstOf } from '@kestrel/paper-engine'
 import { access, account, openPosition, placeOrder, say } from '../lib/account.ts'
+import { placedByHand } from '../lib/agent.ts'
 import { num, price, reasonText, usd } from '../lib/format.ts'
 import { ctxs } from '../lib/live.ts'
 import { useSignal } from '../lib/signal.ts'
@@ -51,6 +52,7 @@ export function Ticket() {
     const r = t.type === 'market' ? openPosition(req) : placeOrder({ ...req, kind: t.type, trigger: trigger ?? 0 })
     if (!r.ok) return setError(reasonText(r.reason))
     setError('')
+    placedByHand(market.id)
     say(t.type === 'market' ? `Opened ${t.side} ${market.id}` : `Placed a ${t.type} order at ${px(trigger!)}`)
   }
 
