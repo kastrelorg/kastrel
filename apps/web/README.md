@@ -17,7 +17,7 @@ pnpm --filter @kestrel/web build
 | `src/lib/chart/` | The chart outside React: series, drawings, where things sit |
 | `src/lib/public-history.ts` | Trades rebuilt from public fills; X handles read from account names |
 | `src/components/` | One file per piece of the screen |
-| `scripts/landing.mjs` | Copies `design/landing/index.html` into `public/` before dev and build |
+| `scripts/landing.mjs` | Copies `design/landing/` (the page and its images) into `public/` before dev and build |
 | `scripts/traders.mjs` | Rebuilds the list of public accounts from Hyperliquid's leaderboard |
 
 Deployed on Vercel with `apps/web` as the root directory. No environment variables.
