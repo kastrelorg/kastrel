@@ -6,8 +6,8 @@ import { useSignal } from '../lib/signal.ts'
 import { marketId, showMarks, view } from '../lib/view.ts'
 import { Icon } from './icons.tsx'
 
-const PLAIN: Record<Mark['kind'], string> = { level: 'Line', zone: 'Zone', trendline: 'Trend line', bos: 'BOS', choch: 'CHoCH', rbs: 'RBS', sbr: 'SBR', fvg: 'FVG', label: 'Label' }
-const iconOf = (k: Mark['kind']) => (k === 'trendline' ? Icon.trend : k === 'zone' || k === 'fvg' ? Icon.zone : k === 'bos' || k === 'choch' ? Icon.chart : Icon.level)
+const PLAIN: Record<Mark['kind'], string> = { level: 'Line', zone: 'Zone', trendline: 'Trend line', bos: 'BOS', choch: 'CHoCH', rbs: 'RBS', sbr: 'SBR', fvg: 'FVG', fib: 'Fib', label: 'Label' }
+const iconOf = (k: Mark['kind']) => (k === 'trendline' ? Icon.trend : k === 'fib' ? Icon.fib : k === 'zone' || k === 'fvg' ? Icon.zone : k === 'bos' || k === 'choch' ? Icon.chart : Icon.level)
 
 interface Leaf { id: string; name: string; icon: ReactNode; price: number; note: boolean; off: boolean }
 
@@ -17,6 +17,7 @@ export function ChartTree() {
   const b = useSignal(board)
   const sel = useSignal(selected)
   const open = useSignal(openNote)
+  const [shown, setShown] = useState(false)
   const [folded, setFolded] = useState<string[]>([])
   const market = marketId(coin)
 
@@ -35,11 +36,11 @@ export function ChartTree() {
     else selected.set(sel === l.id ? null : l.id)
   }
 
+  if (!groups.length) return null
   return (
-    <section className="tree scroll" aria-label="Chart tree">
-      <p className="root">{market}<small>{interval.replace('d', 'D')}</small></p>
-      {!groups.length && <p className="empty">Nothing is drawn on this chart yet.</p>}
-      {groups.map(g => {
+    <section className={`tree ${shown ? 'scroll open' : ''}`} aria-label="On this chart">
+      <button className="fold root" aria-expanded={shown} onClick={() => setShown(!shown)}>{Icon.fold}<span>On this chart</span><small>{groups.reduce((n, g) => n + g.leaves.length, 0)}</small></button>
+      {shown && groups.map(g => {
         const shut = folded.includes(g.name)
         return (
           <div key={g.name}>

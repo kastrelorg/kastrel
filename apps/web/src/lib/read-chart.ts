@@ -1,4 +1,4 @@
-import { adx, detectStructure, ema, highImpactNear, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kestrel/market'
+import { adx, detectStructure, ema, fibPrice, givenBack, highImpactNear, lastLeg, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kestrel/market'
 import { tierFor, type Market } from '@kestrel/paper-engine'
 import { duration, price } from './format.ts'
 
@@ -10,7 +10,7 @@ import { duration, price } from './format.ts'
 
 export interface Point { time: number; price: number }
 export interface DrawInput {
-  kind: 'level' | 'zone' | 'trendline' | 'bos' | 'choch' | 'rbs' | 'sbr' | 'fvg' | 'label'
+  kind: 'level' | 'zone' | 'trendline' | 'bos' | 'choch' | 'rbs' | 'sbr' | 'fvg' | 'fib' | 'label'
   points: Point[]
   label: string
   tone: 'support' | 'resistance' | 'neutral'
@@ -135,12 +135,14 @@ export function readChart(a: ReadArgs): Step[] {
   const r14 = rsi(c).at(-1)!
   const trend = adx(c).adx.at(-1)!
   const slow = ema(c.map(k => k.c), 200).at(-1)!
+  const leg = lastLeg(c)
   const context = [
     Number.isNaN(slow) ? '' : `${close > slow ? 'Above' : 'Below'} the 200 EMA`,
     `RSI ${Math.round(r14)}${r14 > 70 ? ', stretched up' : r14 < 30 ? ', stretched down' : ''}`,
     `ADX ${Math.round(trend)}, ${trend >= 20 ? 'trending' : 'ranging'}`,
+    leg && `${Math.round(givenBack(leg, close) * 100)}% of the last big move given back`,
   ].filter(Boolean).join('. ')
-  steps.push({ tool: 'say', text: `${context}. Context only: none of these improved a setup in our backtest.` })
+  steps.push({ tool: 'say', text: `${context}. Context only: in our backtest the EMA, RSI and ADX did not improve a setup${leg ? ', and the pullback was not tested' : ''}.` })
 
   const guard = highImpactNear(a.events, a.now)
   const next = a.events.find(e => e.country === 'USD' && e.impact === 'high' && e.at > a.now && e.at - a.now < 24 * 3_600_000)
@@ -154,6 +156,30 @@ export function readChart(a: ReadArgs): Step[] {
   if (order) steps.push({ tool: 'propose_order', input: order })
   else steps.push({ tool: 'say', text: 'No fresh setup here, so no order from me. Waiting is a position too.' })
   return steps
+}
+
+export const FIB_BASIS = 'fib:last-move'
+
+/** A fib of the last big move, with one note on it. Drawn only when the user asks. */
+export function fibSteps(a: Pick<ReadArgs, 'market' | 'interval' | 'barMs' | 'candles' | 'now'>): Step[] {
+  const c = a.candles.filter(k => k.t + a.barMs <= a.now)
+  const leg = lastLeg(c)
+  if (!leg) return [{ tool: 'say', text: 'There is no move big enough to measure here. Try a higher interval.' }]
+  const px = (x: number) => price(a.market.id, x)
+  const at = (p: { time: number; price: number }): Point => ({ time: sec(p.time), price: tidy(p.price) })
+  const up = leg.dir === 'up'
+  return [
+    { tool: 'draw_on_chart', input: { kind: 'fib', points: [at(leg.from), at(leg.to)], label: 'Fib', tone: 'neutral', basis: FIB_BASIS } },
+    {
+      tool: 'write_note',
+      input: {
+        at: at(leg.to), title: `Fib of the last move ${leg.dir}`,
+        text: `Price ran from ${px(leg.from.price)} ${up ? 'up' : 'down'} to ${px(leg.to.price)} and has given back ${Math.round(givenBack(leg, c.at(-1)!.c) * 100)}% of it. The part many people watch is ${px(fibPrice(leg, 0.5))} to ${px(fibPrice(leg, 0.618))}.`,
+        basis: FIB_BASIS, wrong_if: { close: up ? 'below' : 'above', price: tidy(leg.from.price) },
+      },
+    },
+    { tool: 'say', text: 'A fib is a habit many traders share, not a proven edge. I have not backtested it.' },
+  ]
 }
 
 /** Sized from the stop: a hit costs half a percent of equity, or less when a limit bites first. */
