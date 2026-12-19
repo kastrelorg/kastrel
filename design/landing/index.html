@@ -217,7 +217,7 @@ h3{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-.015em}
 .lit{position:relative;background:linear-gradient(180deg,#241a10 0,#17130f 110px,#110f0d);box-shadow:inset 0 0 0 1px rgba(240,162,76,.13)}
 .lit::before{content:"";position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,#f0a24c 30%,#ffdcae 58%,transparent)}
 .dial p{margin-top:14px;color:var(--g1);text-wrap:pretty}
-.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:30px;padding:5px;border-radius:16px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:30px;padding:5px;border-radius:16px;background:var(--well);box-shadow:inset 0 0 0 1px var(--line)}
 .seg button{all:unset;box-sizing:border-box;min-height:54px;padding:8px 4px;border-radius:12px;text-align:center;cursor:pointer;font-size:16px;font-weight:450;line-height:1.2;color:var(--g1);transition:color .25s}
 .seg button small{display:block;margin-top:2px;font-size:12.5px;color:var(--g2)}
 .seg button[aria-pressed=true]{color:#fff;background:linear-gradient(180deg,#2c241d,#7a5832);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(255,190,110,.7),0 8px 26px -10px rgba(240,162,76,.7)}
@@ -428,7 +428,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 .spark{top:calc(84px + 16vw);width:60vw}
 .word{font-size:33vw;bottom:-9.4vw}
 }
-@media(max-width:480px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.krow{grid-template-columns:minmax(0,1fr) auto}.kpos{grid-column:1/-1;grid-row:2}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.out b{font-size:18px}.out div{padding-left:12px}.seg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.krow{grid-template-columns:minmax(0,1fr) auto}.kpos{grid-column:1/-1;grid-row:2}.four{grid-template-columns:repeat(2,minmax(0,1fr))}.out b{font-size:18px}.out div{padding-left:12px}}
 @media(min-width:481px) and (max-width:760px){.four{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.js [data-reveal],.js .split .w>span{opacity:1!important;transform:none!important;translate:none!important}}
 </style>
@@ -576,7 +576,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <li class="step"><svg viewBox="0 0 24 24"><path d="M3 17l5-5 4 4 8-9M3 21h18"/></svg><b>Read</b><small>Finds swings, levels, flips and breaks of structure.</small></li>
     <li class="step"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16ZM14 6l3 3"/></svg><b>Explain</b><small>Draws on your chart and pins a note that says why.</small></li>
     <li class="step"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/></svg><b>Propose</b><small>Builds a full plan: entry, stop, target and size.</small></li>
-    <li class="step"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><b>You approve</b><small>Nothing moves until you tap, unless you delegated.</small></li>
+    <li class="step"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg><b>You approve</b><small>Nothing moves until you tap.</small></li>
     <li class="step"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg><b>Act and log</b><small>Places the order and writes the reason to your journal.</small></li>
   </ol>
   <div class="dial lit" data-reveal>
@@ -584,19 +584,18 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="h3">Choose how much it may do.</div>
       <p>Autonomy is a setting you sign, not a mood the model is in. The policy engine enforces it before anything happens, whatever the prompt says.</p>
       <div class="seg" role="group" aria-label="Autonomy level">
-        <button type="button" id="lv0" aria-pressed="false">Talk<small>level 0</small></button>
-        <button type="button" id="lv1" aria-pressed="false">Draw<small>level 1</small></button>
-        <button type="button" id="lv2" aria-pressed="true">Ask<small>level 2</small></button>
-        <button type="button" id="lv3" aria-pressed="false">Act<small>level 3</small></button>
+        <button type="button" id="lv0" aria-pressed="false">Only talk</button>
+        <button type="button" id="lv1" aria-pressed="false">Draw</button>
+        <button type="button" id="lv2" aria-pressed="true">Suggest orders</button>
       </div>
       <p class="lvl-d" id="lvlD"></p>
     </div>
     <ul class="caps" id="caps">
-      <li data-min="0"><i></i>Read prices, candles and news<em>from level 0</em></li>
-      <li data-min="1"><i></i>Draw levels and pin notes on your chart<em>from level 1</em></li>
-      <li data-min="2"><i></i>Build an order for you to approve<em>from level 2</em></li>
-      <li data-min="2"><i></i>Ask to swap in pools you allow<em>from level 2</em></li>
-      <li data-min="3"><i></i>Open and close trades inside your limits<em>level 3 only</em></li>
+      <li data-min="0"><i></i>Read prices, candles and news<em>always</em></li>
+      <li data-min="1"><i></i>Draw levels and pin notes on your chart<em>from Draw</em></li>
+      <li data-min="2"><i></i>Build an order for you to approve<em>Suggest orders</em></li>
+      <li data-min="2"><i></i>Ask to swap in pools you allow<em>Suggest orders</em></li>
+      <li data-min="9" class="never"><i></i>Place an order without your tap<em>not in this preview</em></li>
       <li data-min="9" class="never"><i></i>Go past your leverage, size or loss limits<em>never</em></li>
       <li data-min="9" class="never"><i></i>Withdraw or send funds out of your wallet<em>never</em></li>
     </ul>
@@ -1080,9 +1079,9 @@ setCall(0);new IntersectionObserver(es=>{bandSeen=es[0].isIntersecting}).observe
 if(!reduce)setInterval(()=>{if(bandSeen&&!document.hidden)setCall(ei=(ei+1)%6)},2000)}
 
 /* autonomy, in the words of the app */
-const LV=['Only talks. Nothing on your chart, nothing in your ticket.','Draws and leaves notes on the chart.','Also builds orders, and waits for your tap on every one.','May place orders alone, inside the limits you signed.'];
+const LV=['Answers you and leaves your chart alone.','Also marks levels and pins notes on your chart.','Also fills in an order. You approve every single one.'];
 function setLevel(n){$$('.seg button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===n)));$('#lvlD').textContent=LV[n];$$('#caps li').forEach(li=>li.classList.toggle('ok',+li.dataset.min<=n))}
-[0,1,2,3].forEach(n=>$('#lv'+n).addEventListener('click',()=>setLevel(n)));
+[0,1,2].forEach(n=>$('#lv'+n).addEventListener('click',()=>setLevel(n)));
 setLevel(2);
 
 /* paper perps calculator */
