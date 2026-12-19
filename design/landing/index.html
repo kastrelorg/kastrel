@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kestrel landing page</title>
+<title>Kestrel: the chart has a mind of its own</title>
+<meta name="description" content="A trading chart with an agent that reads it with you, leaves its notes on the candles, and says so when it was wrong.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta name="claude:search" content="Landing page for Kestrel, an agentic trading chart where an AI agent watches crypto markets, draws support, resistance, RBS and CHoCH on the chart, and proposes trades that wait for human approval. Visitors watch a live demo of the agent's cursor drawing and typing, try a paper leverage calculator and an autonomy dial, and read about the token, the paper trading season and wallet security. Dark graphite design with flame orange agent marks, glossy 3D feature cards and scroll animations.">
 <script>document.documentElement.classList.add('js')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -394,9 +396,9 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
       Kestrel
     </a>
     <nav class="links" aria-label="Sections">
-      <a href="#problem">Problem</a><a href="#features">Features</a><a href="#model">How it thinks</a><a href="#perps">Paper perps</a><a href="#kol">KOLs</a><a href="#token">Token</a><a href="#security">Security</a>
+      <a href="#problem">Problem</a><a href="#features">Features</a><a href="#model">How it thinks</a><a href="#perps">Paper perps</a><a href="#public">Public history</a><a href="#token">Token</a><a href="#security">Security</a>
     </nav>
-    <a class="btn btn-flame" href="#launch">Launch app</a>
+    <a class="btn btn-flame" href="/app">Launch app</a>
   </div>
 </header>
 
@@ -409,7 +411,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
     <div>
       <p class="lede hero-fade" style="--d:.55s"><strong>Kestrel is an AI trading agent that lives inside your chart.</strong> It watches BTC, ETH, SOL, HYPE and $KSTR around the clock, draws the structure it sees, explains it in plain words, and only trades inside limits you sign.</p>
       <div class="cta-row hero-fade" style="--d:.7s">
-        <a class="btn btn-flame" href="#launch">Launch app <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+        <a class="btn btn-flame" href="/app">Launch app <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
         <a class="btn btn-ghost" href="#features">See what it does</a>
       </div>
       <ul class="keys hero-fade" style="--d:.85s"><li><i class="sw"></i>Flame marks are the agent</li><li><i class="sw ink"></i>White marks are you</li></ul>
@@ -626,7 +628,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
         <div class="sh-mkt">KSTR-PERP<b>Long 500x</b></div>
         <div class="sh-roe">+166.0%<small>ROE after the 10% profit fee</small></div>
         <dl class="sh-grid"><div><dt>Entry</dt><dd>0.041200</dd></div><div><dt>Exit</dt><dd>0.041352</dd></div><div><dt>Held</dt><dd>14m 32s</dd></div><div><dt>Opened by</dt><dd>Kestrel, approved</dd></div></dl>
-        <div class="sh-foot"><span>Trade with me</span><b>kestrel.app/@demo_trader_a</b></div>
+        <div class="sh-foot"><span>Trade with me</span><b>@demo_trader_a on Kestrel</b></div>
       </div>
       <div data-reveal style="--d:120ms">
         <h3>Every trade leaves a receipt.</h3>
@@ -644,29 +646,28 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
   </div>
 </section>
 
-<section id="kol">
+<section id="public">
   <div class="wrap">
     <div class="head">
-      <p class="eyebrow">KOL tracker</p>
+      <p class="eyebrow">Public history</p>
       <h2 class="split">Follow traders by their trades, <em>not their posts.</em></h2>
-      <p class="sub" data-reveal>Link your X account and your positions become a public track record that comes straight from the ledger. Followers see every open and close, and can let Kestrel mirror a trade inside their own limits.</p>
+      <p class="sub" data-reveal>Position history is public, and every trade in it is rebuilt from the fills themselves. Traders with an X handle carry a KOL badge right there, next to what they actually did.</p>
     </div>
     <div class="kol" style="margin-top:0">
       <div data-reveal>
         <ul class="hist" style="margin-top:0">
-          <li><b>Link X with one sign-in.</b> Read-only access, we never post for you.</li>
-          <li><b>Nothing can be deleted.</b> Every position comes from the ledger, losses included.</li>
-          <li><b>You choose the view:</b> live, delayed by 15 minutes, or closed trades only.</li>
-          <li><b>Follow to get pinged</b> on every open and close, or let the agent mirror at your size.</li>
-          <li><b>Your handle is your referral link:</b> kestrel.app/@you</li>
+          <li><b>KOL is a badge, not a separate board.</b> Filter the same history by KOL, or by the people you follow.</li>
+          <li><b>Nothing can be left out.</b> Trades come from public fills, losses included.</li>
+          <li><b>Closed or open now.</b> See what someone finished, and what they are holding.</li>
+          <li><b>Handles are self-declared today.</b> Linking X with a read-only sign-in comes later.</li>
         </ul>
       </div>
       <div class="board" data-reveal style="--d:120ms">
-        <div class="board-h"><span class="rec"></span>Tracked KOLs · paper season<span>live</span></div>
-        <div class="krow"><div class="kname"><i></i><div><b>Demo trader A<span class="xbadge">X</span></b><small>@demo_trader_a · 1.2k followers</small></div></div><div class="kpos"><b>Long KSTR 500x</b><br>opened 4m ago</div><div class="kroe up">+38.4%</div></div>
-        <div class="krow"><div class="kname"><i></i><div><b>Demo trader B<span class="xbadge">X</span></b><small>@demo_trader_b · 860 followers</small></div></div><div class="kpos"><b>Short ETH 20x</b><br>opened 1h ago</div><div class="kroe up">+12.1%</div></div>
-        <div class="krow"><div class="kname"><i></i><div><b>Demo trader C<span class="xbadge">X</span></b><small>@demo_trader_c · 3.4k followers</small></div></div><div class="kpos"><b>Long BTC 10x</b><br>closed 12m ago</div><div class="kroe">-4.7%</div></div>
-        <div class="krow"><div class="kname"><i></i><div><b>Demo trader D<span class="xbadge">X</span></b><small>@demo_trader_d · 540 followers</small></div></div><div class="kpos"><b>Long HYPE 50x</b><br>opened 31m ago</div><div class="kroe up">+21.9%</div></div>
+        <div class="board-h"><span class="rec"></span>Position history · public<span>sample</span></div>
+        <div class="krow"><div class="kname"><i></i><div><b>Demo trader A<span class="xbadge">KOL</span></b><small>@demo_trader_a</small></div></div><div class="kpos"><b>Long KSTR 500x</b><br>opened 4m ago</div><div class="kroe up">+38.4%</div></div>
+        <div class="krow"><div class="kname"><i></i><div><b>Demo trader B<span class="xbadge">KOL</span></b><small>@demo_trader_b</small></div></div><div class="kpos"><b>Short ETH 20x</b><br>opened 1h ago</div><div class="kroe up">+12.1%</div></div>
+        <div class="krow"><div class="kname"><i></i><div><b>Demo trader C<span class="xbadge">KOL</span></b><small>@demo_trader_c</small></div></div><div class="kpos"><b>Long BTC 10x</b><br>closed 12m ago</div><div class="kroe">-4.7%</div></div>
+        <div class="krow"><div class="kname"><i></i><div><b>Demo trader D</b><small>@demo_trader_d</small></div></div><div class="kpos"><b>Long HYPE 50x</b><br>opened 31m ago</div><div class="kroe up">+21.9%</div></div>
       </div>
     </div>
     <p class="sample">Sample profiles and positions.</p>
@@ -750,9 +751,9 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
   <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="#160904"/><circle cx="16" cy="24" r="3" fill="#160904"/></svg>
   <div class="wrap">
     <h2 class="split">Give your chart a pilot. Keep your hand on <em>the switch.</em></h2>
-    <p data-reveal>The app opens with the paper season. Create your wallet, pick a level of autonomy, and let Kestrel show you how it reads the market before it ever touches a trade.</p>
+    <p data-reveal>The app is open as a preview: live prices, practice money, no sign-up and no deposits. Pick how much Kestrel may do, and watch it read the market before it ever touches a trade.</p>
     <div class="cta-row" data-reveal style="--d:120ms">
-      <a class="btn btn-d" href="#launch">Launch app</a>
+      <a class="btn btn-d" href="/app">Launch app</a>
       <a class="btn btn-o" href="#model">How it thinks</a>
     </div>
   </div>
@@ -763,7 +764,7 @@ footer{padding-block:56px 40px;color:var(--mute);font-size:14px}
   <div class="wrap">
     <div class="foot">
       <a class="brand" href="#hero"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="#e9eef3"/><circle cx="16" cy="24" r="3" fill="#ff6a3d"/></svg>Kestrel</a>
-      <nav aria-label="Footer"><a href="#model">Docs</a><a href="#security">Security</a><a href="#token">Token</a><a href="#launch">GitHub</a><a href="#launch">X</a></nav>
+      <nav aria-label="Footer"><a href="#model">Docs</a><a href="#security">Security</a><a href="#token">Token</a><a href="/app/history">Public history</a></nav>
     </div>
     <p class="fine">Kestrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet and live trading use real funds and can lose money, including with an agent acting inside your limits. The token and season terms on this page are drafts.</p>
   </div>

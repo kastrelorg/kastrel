@@ -1,18 +1,19 @@
 # System design
 
-How the app works end to end: the trading screen, the agent, the paper engine, wallets, the season campaign, referrals, history and sharing, and the KOL tracker. Parts marked **built** exist as tested code; everything else is the design the code will follow. Every balance, fee and payout is in USD.
+How the app works end to end: the trading screen, the agent, the paper engine, wallets, the season campaign, referrals, and position history, yours and public. Parts marked **built** exist as tested code; everything else is the design the code will follow. Every balance, fee and payout is in USD.
 
 | Piece | Where | State |
 |---|---|---|
 | Perps math, virtual order book, bot guards, engine, venue | `packages/paper-engine` | built, 32 tests |
-| Market structure (swings, BOS, CHoCH, levels, RBS/SBR, FVG), indicators, sessions, sweeps, economic calendar, Hyperliquid client, pool math and TWAP | `packages/market` | built, 35 tests |
+| Market structure (swings, BOS, CHoCH, levels, RBS/SBR, FVG), indicators, sessions, sweeps, economic calendar, Hyperliquid client and live feed, pool math and TWAP | `packages/market` | built, 37 tests |
 | Season rules and scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built, 21 tests |
-| Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 31 tests |
+| Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 32 tests |
 | Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, 9 tests, results in [BACKTEST.md](BACKTEST.md) |
 | Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | contracts written with a Foundry suite that has not been run yet; TypeScript side built, 8 tests |
-| Worker: market feed, single writer, KSTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 23 tests |
+| Worker: market feed, single writer, KSTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
-| Web app, claim contract | `apps/web`, `packages/chain` | designed below |
+| Web app | `apps/web` | preview built, 17 tests: chart, notes, practice account, public history. No sign-in, database, worker or Claude behind it yet, see "The preview" |
+| Claim contract | `packages/chain` | designed below |
 
 ## 1. Map
 
@@ -29,6 +30,16 @@ wallet page            ---- POST --->  /api/relay  owner's signature   ---->  re
 ```
 
 Every price a user sees and every fill the engine makes come from the same worker feed, so the chart, the book and the fills never disagree.
+
+### The preview
+
+What `apps/web` runs today, until sign-in, the database and a hosted worker exist:
+
+- **Prices** come from Hyperliquid straight into each browser (`src/lib/live.ts`), one socket per visitor.
+- **The practice account** runs the real venue from `packages/paper-engine` in the browser and is kept in localStorage. One tab holds it at a time. When it opens again, the candles it missed are replayed, so closing the tab never dodges a liquidation. Nothing in it counts for a season.
+- **The agent** is the rule-based read in `src/lib/read-chart.ts`: the same tool calls as the Claude loop, built from `detectStructure`, each one through `validate` and `authorize` and into the journal. Free chat needs `/api/agent`, which needs sign-in and a token budget per user first.
+- **Deposits are closed.** The wallet page shows no address at all.
+- **Routes that exist:** `/app`, `/app/history`, `/app/season`, `/app/wallet`, `GET /api/calendar`, `GET /api/public-history`.
 
 ## 2. The trading screen
 
@@ -49,15 +60,17 @@ Every price a user sees and every fill the engine makes come from the same worke
 
 **Header.** Mark, index and spot side by side, because liquidations use mark and users should see why. Funding shows the current hourly rate and a countdown. Open interest and the long/short ratio are paper figures from our own engine.
 
-**Chart.** TradingView's open-source lightweight-charts (Apache 2.0, keep its attribution link). The agent overlay is a separate layer above it: one cursor sprite plus SVG drawings placed through the chart's time and price to pixel conversion, so drawings stay pinned while the user pans and zooms. Agent drawings use the flame color, the user's own drawings use ink.
+**Chart.** TradingView's open-source lightweight-charts (Apache 2.0, keep its attribution link). Laid out the way traders expect: drawing tools in a rail on the left (trend line, horizontal line, zone, note), intervals and one Indicators menu on top, the OHLC and indicator values in the corner following the crosshair, the candle's countdown on the price axis. Drawings are painted by a series primitive (`src/lib/chart/drawings.ts`) in the chart's own frame, so they cannot lag behind the candles. Support is green, resistance pink, the user's own drawings ink.
 
-**Indicators.** A toggle row above the chart: 50 and 200 EMA, VWAP and Bollinger bands drawn on price; RSI, MACD and ADX in a pane below; killzone bands shaded behind the candles in New York time. Every line comes from `packages/market/src/indicators.ts`, the same code the agent reads through `get_indicators`, so what the user sees and what the agent cites never disagree.
+**Notes.** The agent writes on the chart with `write_note`: at most three per read, each pinned to a candle, each with the structure id it rests on and, where there is one, the close that would prove it wrong. The app watches that line. When a candle closes past it, the agent comments under its own note that the read was wrong, and the pin is struck through. Users reply under any note and pin their own; under its own notes the agent answers with where the note stands against the price now. A new read replaces the agent's old marks on that market and interval, except notes the user replied to.
+
+**Indicators.** One menu above the chart: 50 and 200 EMA, VWAP, Bollinger bands and volume on price; RSI and MACD each in a pane of their own. The two averages and volume are on by default, the rest is opt-in so the chart starts clean. ADX and killzone bands are not drawn yet. Every line comes from `packages/market/src/indicators.ts`, the same code the agent reads through `get_indicators`, so what the user sees and what the agent cites never disagree.
 
 **Economic calendar on the chart.** Small markers along the bottom of the price pane, one per candle that has a release, built by `chartMarkers()` in `packages/market/src/calendar.ts`:
 - Which releases: every US release of high or medium impact, and high-impact releases elsewhere (rate decisions, CPI, GDP of the big economies).
-- The icon is a small circle with the release kind's letter (C for CPI, P for PPI, M for PMI, J for jobs, R for rates, and so on), filled by impact: flame for high, amber for medium. Several releases in one candle share one marker with a count.
+- The icon is a small globe, pink for high impact and amber for medium. Releases in one candle, or too close together to tell apart when zoomed out, share one globe with a count.
 - Past releases sit on their candle. Upcoming releases sit beyond the last candle, at their scheduled time, as an outlined marker, so the user sees what is coming before it lands.
-- Hover or tap opens a card per release: time in New York and local time, country, title, and actual, forecast and previous. The actual is colored against the forecast (above or below) only when both exist. An upcoming release shows forecast and previous and a countdown.
+- A tap opens a card per release: time in UTC, country, title, and actual, forecast and previous. The actual is colored against the forecast (above or below) only when both exist. An upcoming release shows forecast and previous and a countdown.
 - From 30 minutes before a high-impact US release until 15 minutes after, a thin band marks the window on the chart and the order ticket says that agent orders wait for approval.
 - On intervals of 4h and above, markers group by candle as on any other interval; on 1d a week of releases can share a few markers.
 
@@ -68,7 +81,7 @@ Sources and their limits: the weekly feed at `nfs.faireconomy.media` gives time,
 - KSTR-PERP: a virtual book built from the on-chain pool's liquidity (`ammBook` in the engine, levels from 0.1% to 10% away), labeled "Depth from pool". It refreshes on every swap.
 - Cumulative depth bars, spread in price and basis points, mid price. Rows update at most 10 times a second and only through transforms and text, never by rebuilding the list.
 
-**Trades tape.** Big caps from Hyperliquid's trade stream; KSTR from pool swap events. A second feed lists paper liquidations across the platform (account hidden unless it belongs to a public KOL).
+**Trades tape.** Big caps from Hyperliquid's trade stream; KSTR from pool swap events. A second feed lists paper liquidations across the platform (account hidden unless it trades in public).
 
 **Order ticket.**
 - Market, limit and stop tabs. Long and short. Margin as an amount or as 25, 50, 75 or 100 percent of free margin.
@@ -105,7 +118,7 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 |---|---|---|
 | server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_indicators`, `get_calendar`, `get_account`, `get_wallet`, `get_kol_feed`, `set_alert` | 0 |
 | browser | `switch_view`, `point_at` | 0 |
-| browser | `draw_on_chart`, `clear_drawings` | 1 |
+| browser | `draw_on_chart`, `write_note`, `clear_drawings` | 1 |
 | browser | `type_in_field` | 2 |
 | gated | `propose_order` (stop loss required), `close_position`, `set_stop`, `cancel_order`, `wallet_swap` | 2 |
 
@@ -309,15 +322,18 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Share card.** A 1200 × 630 image rendered on the server: market, side, leverage, ROE after fees, entry and exit, hold time, who opened it, the optional X handle, and the user's referral link. Size and balance are hidden unless the user turns them on, and the wallet address never appears. Every share gets a page at `/s/{slug}` with Open Graph tags so the image unfolds in posts. Share buttons: X (`x.com/intent/post`), Telegram (`t.me/share/url`), copy link, download PNG. Losing trades can be shared too.
 
-## 10. KOL position tracker
+## 10. Public position history
 
-**Built** (feed and mirror rules) in `packages/campaign/src/kol.ts`.
+There is no separate KOL page. Public history is one tab of position history, and a trader with an X handle carries a KOL badge in it. Filters: everyone, KOL, following; closed or open now. A name opens that trader's own rows with their net, win rate and open size on top.
+
+**Built, preview.** Until Kestrel has accounts of its own, the rows are real Hyperliquid accounts (`apps/web/src/data/traders.json`, rebuilt by `scripts/traders.mjs`). Each trade is rebuilt from public fills over the last 7 days, fees included, so nobody can leave a loss out, and an account that could not be read is named on the page. The X handle is the one the owner typed into their own account name. It is self-declared and the page says so.
+
+**Next,** once there is sign-in. The feed and mirror rules are built in `packages/campaign/src/kol.ts`.
 
 - **Link X.** OAuth 2.0 with PKCE and read-only scopes (`users.read`, `tweet.read`). We read the profile once (id, handle, name, avatar, follower count) and drop the token. Relinking refreshes it. Kestrel never posts for the user.
-- **Verified by the ledger.** Positions on a KOL page come from our engine, so they cannot be faked like a screenshot.
+- **Verified by the ledger.** Public rows then come from our engine, so they cannot be faked like a screenshot.
 - **Visibility,** chosen by the trader: live, delayed 15 minutes (default), closed trades only, or private. Once a trade is visible it stays visible, losses included.
-- **Board.** Ranked by season score, with 30 day ROE, win rate, average hold and max drawdown. X follower count is shown but never used for ranking.
-- **Profile.** Stats, equity curve, open positions as visibility allows, full history.
+- **Order.** Newest first. Public history can be narrowed to a trader but is not a ranking; ranking belongs to the season. X follower count is never used for either.
 - **Follow.** Alerts when a followed trader opens or closes, in app, by Telegram or by web push.
 - **Mirror.** Off, propose (the agent builds an order sized to the follower's own equity and limits, and the follower approves), or auto (level 3 only, inside the follower's limits). A delayed trader cannot be mirrored in real time; that is what the delay is for.
 
@@ -353,12 +369,12 @@ Routes:
 - Auth: `POST /api/auth/siwe/nonce`, `POST /api/auth/siwe/verify`, passkey register and verify
 - Market: `GET /api/market/:id/candles`, `/book`, `/trades`; `GET /api/stream` (SSE: prices, positions, orders)
 - Trading: `POST /api/orders`, `DELETE /api/orders/:id`, `POST /api/positions/:id/close`, `PATCH /api/positions/:id`
-- History: `GET /api/history`, `GET /api/history.csv`, `POST /api/share`, `GET /s/:slug`, `GET /api/og/:slug`
+- Own history: `GET /api/history`, `GET /api/history.csv`, `POST /api/share`, `GET /s/:slug`, `GET /api/og/:slug`
 - Agent: `POST /api/agent/chat` (SSE), `POST /api/agent/answer`, `PATCH /api/agent/limits`, `POST /api/agent/kill`
 - Wallet: `GET /api/wallet` (address, balances, agent settings), `POST /api/wallet` (deploy), `GET /api/wallet/entries`, `POST /api/relay` (a signed owner action, submitted for the user)
 - Season: `GET /api/season`, `GET /api/season/leaderboard`, `GET /api/season/me`, `GET /api/claim/proof`
 - Referral: `GET /api/referral`, `POST /api/referral/bind`
-- KOL: `GET /api/kol`, `GET /api/kol/:handle`, `POST /api/follow`, `PATCH /api/follow/:id`, `GET /api/auth/x/start`, `GET /api/auth/x/callback`, `DELETE /api/social/x`
+- Public history: `GET /api/public-history`, `POST /api/follow`, `PATCH /api/follow/:id`, `GET /api/auth/x/start`, `GET /api/auth/x/callback`, `DELETE /api/social/x`
 - Admin: `/api/admin/*`, separate auth and an append-only action log
 
 ## 13. What the backtest says
