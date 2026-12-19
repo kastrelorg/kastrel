@@ -14,10 +14,10 @@ export default function Trade() {
     <main className="trade">
       <MarketBar />
       <ChartPane />
-      <BookPanel />
+      <AgentPanel />
       <aside className="side">
         <Ticket />
-        <AgentPanel />
+        <BookPanel />
       </aside>
       <BottomTabs />
       <AgentCursor />

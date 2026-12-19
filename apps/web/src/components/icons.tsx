@@ -19,15 +19,17 @@ export const Icon = {
   globe: svg(<><circle cx="9" cy="9" r="6" /><path d="M3 9h12M9 3c2 1.8 2.6 3.8 2.6 6S11 13.2 9 15c-2-1.8-2.6-3.8-2.6-6S7 4.8 9 3z" /></>),
   check: svg(<path d="M4 9.6l3.2 3.2L14 5.6" />),
   close: svg(<path d="M4.5 4.5l9 9M13.5 4.5l-9 9" />),
+  fold: svg(<path d="M4 6.6l5 5 5-5" />),
   star: svg(<path d="M9 2.6l1.9 4 4.4.6-3.2 3 .8 4.3L9 12.4l-3.9 2.1.8-4.3-3.2-3 4.4-.6z" />),
   send: svg(<path d="M3 9h11M9.6 4.6L14 9l-4.4 4.4" />),
   power: svg(<><path d="M9 2.6v5.8" /><path d="M5.2 4.8a5.6 5.6 0 107.6 0" /></>),
 }
 
 /** The kestrel mark, as on the landing page. */
-export const Logo = ({ size = 22 }: { size?: number }) => (
+export const Logo = ({ size = 26 }: { size?: number }) => (
   <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-    <path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="#e9eef3" />
-    <circle cx="16" cy="24" r="3" fill="#ff6a3d" />
+    <defs><linearGradient id="kestrel-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffdcae" /><stop offset="1" stopColor="#e08a33" /></linearGradient></defs>
+    <path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="url(#kestrel-amber)" />
+    <circle cx="16" cy="24" r="3" fill="var(--accent)" />
   </svg>
 )

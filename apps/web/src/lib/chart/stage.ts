@@ -7,7 +7,7 @@ import { clock, num, when } from '../format.ts'
 import type { Mark } from '../marks.ts'
 import type { Point } from '../read-chart.ts'
 import { Countdown, Drawings, type Project } from './drawings.ts'
-import { alpha, C } from './theme.ts'
+import { alpha, C, FONT } from './theme.ts'
 
 /*
  * The chart itself, outside React: candles, indicators, drawings, and where things sit on screen.
@@ -20,7 +20,7 @@ export const INDICATORS = [
   { id: 'vwap', name: 'VWAP, daily', color: C.vwap, pane: 'main' },
   { id: 'bollinger', name: 'Bollinger 20, 2', color: C.band, pane: 'main' },
   { id: 'volume', name: 'Volume', color: C.mute, pane: 'main' },
-  { id: 'rsi', name: 'RSI 14', color: C.ema200, pane: 'own' },
+  { id: 'rsi', name: 'RSI 14', color: C.ema50, pane: 'own' },
   { id: 'macd', name: 'MACD 12, 26, 9', color: C.ema50, pane: 'own' },
 ] as const
 export type IndicatorId = (typeof INDICATORS)[number]['id']
@@ -64,23 +64,22 @@ export class Stage {
     this.chart = createChart(el, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: C.bg }, textColor: C.mute, fontSize: 11,
-        fontFamily: '"Geist Mono", ui-monospace, monospace',
+        background: { type: ColorType.Solid, color: 'transparent' }, textColor: C.mute, fontSize: 11.5, fontFamily: FONT,
         panes: { separatorColor: C.line, separatorHoverColor: alpha(C.mute, 0.2), enableResize: true },
       },
       localization: { timeFormatter: (t: UTCTimestamp) => (barMs < 86_400_000 ? when(t * 1000) : when(t * 1000).slice(0, 6)) },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: C.faint, width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#2a3845' },
-        horzLine: { color: C.faint, width: 1, style: LineStyle.Dashed, labelBackgroundColor: '#2a3845' },
+        vertLine: { color: C.faint, width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.tag },
+        horzLine: { color: C.faint, width: 1, style: LineStyle.Dashed, labelBackgroundColor: C.tag },
       },
       rightPriceScale: { borderColor: C.line, scaleMargins: { top: 0.12, bottom: 0.2 }, minimumWidth: 68 },
       timeScale: { borderColor: C.line, timeVisible: barMs < 86_400_000, secondsVisible: false, rightOffset: ROOM, minBarSpacing: 1.5 },
     })
     this.candles = this.chart.addSeries(CandlestickSeries, {
       upColor: C.up, downColor: C.down, wickUpColor: C.up, wickDownColor: C.down, borderVisible: false,
-      priceLineColor: C.faint, priceLineStyle: LineStyle.Dotted,
+      priceLineColor: C.last, priceLineStyle: LineStyle.Dotted,
       priceFormat: { type: 'custom', minMove: 10 ** -decimals, formatter: (x: number) => num(x, decimals) },
     })
     this.drawings = new Drawings(() => this.project(), () => this.frame())
@@ -195,7 +194,7 @@ export class Stage {
       }
       case 'rsi': {
         const pane = this.chart.panes().length
-        const series = line(C.ema200, pane)
+        const series = line(C.ema50, pane)
         for (const price of [30, 70]) series.createPriceLine({ price, color: C.line, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '' })
         series.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 15, maxValue: 85 } }), priceFormat: { type: 'price', precision: 1, minMove: 0.1 } })
         lines = [{ series, values: c => nums(rsi(c)) }]
@@ -207,7 +206,7 @@ export class Stage {
         lines = [
           { series: hist, values: c => macd(c).hist.map(value => (Number.isNaN(value) ? null : { value, color: alpha(value >= 0 ? C.up : C.down, 0.5) })) },
           { series: line(C.ema50, pane), values: c => nums(macd(c).macd) },
-          { series: line(C.flame, pane), values: c => nums(macd(c).signal) },
+          { series: line(C.vwap, pane), values: c => nums(macd(c).signal) },
         ]
       }
     }

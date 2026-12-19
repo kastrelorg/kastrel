@@ -8,6 +8,7 @@ import { ctxs, type Coin } from '../lib/live.ts'
 import { useSignal } from '../lib/signal.ts'
 import { view } from '../lib/view.ts'
 import { ClosedTable } from './ClosedTable.tsx'
+import { Logo } from './icons.tsx'
 
 const told = (r: Result) => { if (!r.ok) say(reasonText(r.reason), 'bad') }
 type Tab = 'positions' | 'orders' | 'history' | 'journal'
@@ -26,7 +27,7 @@ export function BottomTabs() {
       </div>
       <div className="scroll" data-agent-target={tab}>
         {tab === 'positions' && (s.positions.length ? (
-          <table className="data"><thead><tr><th>Market</th><th>Size</th><th>Entry</th><th>Mark</th><th>Liquidation</th><th>Target, stop</th><th>PnL</th><th /></tr></thead>
+          <table className="data positions"><thead><tr><th>Market</th><th>Size</th><th>Entry</th><th>Mark</th><th>Liquidation</th><th>Target, stop</th><th>PnL</th><th /></tr></thead>
             <tbody>{s.positions.map(p => <PositionRow key={p.id} p={p} />)}</tbody></table>
         ) : <p className="empty">No open positions.</p>)}
         {tab === 'orders' && (s.orders.length ? (
@@ -63,10 +64,10 @@ const PositionRow = memo(function PositionRow({ p }: { p: Position }) {
   }
   return (
     <tr>
-      <td><button className="go" onClick={() => view.update(v => ({ ...v, coin: coinOf(p.market) as Coin }))}><b className={p.side === 'long' ? 'up' : 'down'}>{p.side === 'long' ? 'Long' : 'Short'}</b> {p.market}</button> <span className="mute">{num(p.leverage, 0)}x{p.openedBy === 'agent' ? ', by Kestrel' : ''}</span></td>
+      <td><button className="go" onClick={() => view.update(v => ({ ...v, coin: coinOf(p.market) as Coin }))}><b className={p.side === 'long' ? 'up' : 'down'}>{p.side === 'long' ? 'Long' : 'Short'}</b> {p.market}</button> <span className="mute">{num(p.leverage, 0)}x</span>{p.openedBy === 'agent' && <span className="by" role="img" aria-label="Opened by Kestrel" title="Opened by Kestrel"><Logo size={13} /></span>}</td>
       <td>{usd(p.qty * p.entry, 0)} <span className="mute">on {usd(margin)}</span></td>
       <td>{px(p.entry)}</td><td>{ctx ? px(ctx.mark) : '...'}</td>
-      <td className="amber">{liq > 0 ? px(liq) : 'None'}{ctx && liq > 0 && <span className="mute"> {pct(Math.abs(ctx.mark - liq) / ctx.mark)}</span>}</td>
+      <td className="caution">{liq > 0 ? px(liq) : 'None'}{ctx && liq > 0 && <span className="mute away"> {pct(Math.abs(ctx.mark - liq) / ctx.mark)}</span>}</td>
       <td>{edit ? (
         <form className="stops" onSubmit={e => { e.preventDefault(); save() }}>
           <input aria-label="Target" placeholder="Target" value={edit.tp} onChange={e => setEdit({ ...edit, tp: e.target.value })} />

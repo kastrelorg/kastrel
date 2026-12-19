@@ -5,7 +5,8 @@ import { books, tapes } from '../lib/live.ts'
 import { useSignal } from '../lib/signal.ts'
 import { marketId, ticket, view } from '../lib/view.ts'
 
-const ROWS = 11
+// more than most windows have room for: each side is cut off where it runs out
+const ROWS = 18
 const clockUtc = (ms: number) => new Date(ms).toISOString().slice(11, 19)
 
 function Side({ rows, market, kind, max }: { rows: { price: number; size: number; sum: number }[]; market: string; kind: 'ask' | 'bid'; max: number }) {
@@ -43,9 +44,9 @@ export function BookPanel() {
         <div className="cols"><span>Price</span><span>Size, $</span><span>Total, $</span></div>
         {book ? (
           <>
-            <div className="asks"><Side rows={[...asks].reverse()} market={market} kind="ask" max={max} /></div>
+            <div className="asks-side"><Side rows={[...asks].reverse()} market={market} kind="ask" max={max} /></div>
             <div className="spread"><span>Spread</span><b>{spread === null ? '...' : price(market, spread)}</b><span>{spread === null ? '' : `${num((spread / asks[0].price) * 1e4, 2)} bps`}</span></div>
-            <div className="bids"><Side rows={bids} market={market} kind="bid" max={max} /></div>
+            <div className="bids-side"><Side rows={bids} market={market} kind="bid" max={max} /></div>
           </>
         ) : <p className="empty">Waiting for the order book.</p>}
       </div>

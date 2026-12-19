@@ -1,19 +1,22 @@
-/** The same values as globals.css, for canvas, which cannot read CSS variables cheaply. */
+/** The same values as base.css, for canvas, which cannot read CSS variables cheaply. */
 export const C = {
-  bg: '#0e151c',
-  grid: '#151e27',
-  line: '#1b2530',
-  ink: '#e9eef3',
-  mute: '#8d99a6',
-  faint: '#566472',
-  flame: '#ff6a3d',
-  up: '#3ecf8e',
-  down: '#ef5b8a',
-  amber: '#e8b04a',
-  ema50: '#6ea8fe',
-  ema200: '#b48cf2',
-  vwap: '#e8b04a',
-  band: '#5b7a94',
+  bg: '#110f0d',
+  grid: '#1a1613',
+  line: '#26201b',
+  ink: '#f4efe9',
+  mute: '#98938e',
+  faint: '#6f6862',
+  tag: '#3a2a1c',
+  last: '#8a6238',
+  accent: '#f0a24c',
+  up: '#5cc8b0',
+  down: '#ee7480',
+  warn: '#f6c29a',
+  ema50: '#c9a2f5',
+  ema200: '#8f74c9',
+  vwap: '#d8bfa4',
+  band: '#8a7768',
 }
 
+export const FONT = '"Google Sans Flex", system-ui, sans-serif'
 export const alpha = (hex: string, a: number) => `${hex}${Math.round(a * 255).toString(16).padStart(2, '0')}`

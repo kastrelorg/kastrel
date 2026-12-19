@@ -5,7 +5,7 @@ export default function NotFound() {
     <main className="lost">
       <h1>Nothing here</h1>
       <p>This address does not lead anywhere.</p>
-      <Link className="btn flame" href="/app">Open the chart</Link>
+      <Link className="btn primary" href="/app">Open the chart</Link>
     </main>
   )
 }

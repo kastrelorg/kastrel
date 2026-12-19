@@ -27,7 +27,7 @@ export function AgentCursor() {
   }, [c])
   return (
     <div ref={ref} className="agent-cursor" aria-hidden="true">
-      <svg viewBox="0 0 18 18" width="20" height="20"><path d="M2.5 2l12.5 6.2-5.2 1.5L7.2 15z" fill="#ff6a3d" stroke="#0a0f14" strokeWidth="1.2" strokeLinejoin="round" /></svg>
+      <svg viewBox="0 0 18 18" width="20" height="20"><path d="M2.5 2l12.5 6.2-5.2 1.5L7.2 15z" strokeWidth="1.2" strokeLinejoin="round" /></svg>
       <span>Kestrel</span>
     </div>
   )

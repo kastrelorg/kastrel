@@ -27,6 +27,10 @@ export function loadView() {
     if (isCoin(s.coin) && INTERVALS.includes(s.interval as never)) view.set({ coin: s.coin, interval: s.interval as Interval })
     if (s.indicators) indicators.set(s.indicators)
     if (s.news !== undefined) showNews.set(s.news)
+    // a link such as /app?coin=ETH wins over the last visit, once: a reload keeps what was picked since
+    const asked = new URLSearchParams(location.search).get('coin')?.toUpperCase()
+    if (isCoin(asked)) view.update(v => ({ ...v, coin: asked }))
+    if (asked) history.replaceState(history.state, '', location.pathname)
   } catch (e) {
     // a broken preference is not worth stopping for: the defaults are fine
     console.warn('view settings ignored', e)

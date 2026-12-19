@@ -3,7 +3,7 @@ import type {
 } from 'lightweight-charts'
 import type { Mark } from '../marks.ts'
 import type { Point } from '../read-chart.ts'
-import { alpha, C } from './theme.ts'
+import { alpha, C, FONT } from './theme.ts'
 
 /*
  * Draws every level, zone, line and structure marker in one canvas pass on the candle pane. The
@@ -21,7 +21,8 @@ const GROW_MS = 420
 const HIT = 6
 const ease = (t: number) => 1 - (1 - t) ** 3
 
-const colorOf = (m: Mark) => (m.by === 'user' ? C.ink : m.tone === 'support' ? C.up : m.tone === 'resistance' ? C.down : C.amber)
+/** Who drew it, as on the landing page: the label already says support or resistance */
+const colorOf = (m: Mark) => (m.by === 'user' ? C.ink : C.accent)
 const isArea = (m: Mark) => m.kind === 'zone' || m.kind === 'fvg'
 /** levels and flips run to the right edge, the way a ray does on a trading chart */
 const isRay = (m: Mark) => m.kind === 'level' || m.kind === 'rbs' || m.kind === 'sbr'
@@ -127,7 +128,7 @@ export class Drawings implements ISeriesPrimitive<Time> {
   }
 
   private lines(c: Ctx2D, width: number) {
-    c.font = '500 10px "Geist Mono", ui-monospace, monospace'
+    c.font = `500 11px ${FONT}`
     c.textBaseline = 'alphabetic'
     const taken: { x: number; y: number; w: number }[] = []
     for (const s of this.shapes) {

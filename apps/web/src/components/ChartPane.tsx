@@ -188,7 +188,7 @@ export function ChartPane() {
       if (p.stopLoss !== undefined) out.push({ id: `${p.id}s`, price: p.stopLoss, color: C.down, title: 'Stop', dashed: true })
       if (p.takeProfit !== undefined) out.push({ id: `${p.id}t`, price: p.takeProfit, color: C.up, title: 'Target', dashed: true })
       const liq = liquidationPrice(p.side, p.entry, p.qty, p.margin, p.leverage)
-      if (liq > 0) out.push({ id: `${p.id}l`, price: +liq.toPrecision(7), color: C.amber, title: 'Liq.', dashed: true })
+      if (liq > 0) out.push({ id: `${p.id}l`, price: +liq.toPrecision(7), color: C.warn, title: 'Liq.', dashed: true })
     }
     for (const o of s.orders.filter(o => o.market === market).slice(-5)) out.push({ id: o.id, price: o.trigger, color: C.mute, title: `${o.kind === 'limit' ? 'Limit' : 'Stop'} ${o.side}`, dashed: true })
     if (plan?.input.market === market) {

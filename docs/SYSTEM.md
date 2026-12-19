@@ -68,7 +68,7 @@ What `apps/web` runs today, until sign-in, the database and a hosted worker exis
 
 **Economic calendar on the chart.** Small markers along the bottom of the price pane, one per candle that has a release, built by `chartMarkers()` in `packages/market/src/calendar.ts`:
 - Which releases: every US release of high or medium impact, and high-impact releases elsewhere (rate decisions, CPI, GDP of the big economies).
-- The icon is a small globe, pink for high impact and amber for medium. Releases in one candle, or too close together to tell apart when zoomed out, share one globe with a count.
+- The icon is a small globe, rose for high impact and peach for medium. Releases in one candle, or too close together to tell apart when zoomed out, share one globe with a count.
 - Past releases sit on their candle. Upcoming releases sit beyond the last candle, at their scheduled time, as an outlined marker, so the user sees what is coming before it lands.
 - A tap opens a card per release: time in UTC, country, title, and actual, forecast and previous. The actual is colored against the forecast (above or below) only when both exist. An upcoming release shows forecast and previous and a countdown.
 - From 30 minutes before a high-impact US release until 15 minutes after, a thin band marks the window on the chart and the order ticket says that agent orders wait for approval.

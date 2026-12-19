@@ -14,7 +14,7 @@ export function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
           <td>{usd(t.qty * t.entry, 0)} <span className="mute">on {usd(t.margin)}</span></td>
           <td>{price(t.market, t.entry)}</td><td>{price(t.market, t.exit)}</td><td>{duration(t.closedAt - t.openedAt)}</td>
           <td>{usd(t.fees)}, {usd(t.funding)}</td>
-          <td className={t.reason === 'liquidation' ? 'amber' : ''}>{HOW[t.reason]}{t.forfeited ? ', too quick to count' : ''}</td>
+          <td className={t.reason === 'liquidation' ? 'caution' : ''}>{HOW[t.reason]}{t.forfeited ? ', too quick to count' : ''}</td>
           <td className={t.net >= 0 ? 'up' : 'down'}><b>{signedUsd(t.net)}</b> {signedPct(t.roe)}</td>
         </tr>
       ))}</tbody>

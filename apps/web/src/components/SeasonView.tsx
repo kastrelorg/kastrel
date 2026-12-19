@@ -37,7 +37,7 @@ export function SeasonView() {
       <header className="page-head"><h1>Season</h1><p>The first season has no date yet. The rules are set, and your practice run already plays by them.</p></header>
       {s.breach && <section className="card out"><h2>This run is over</h2><p>{s.breach === 'daily_loss' ? `The account fell ${pct(risk.maxDailyLoss, 0)} in one day.` : `The account fell ${pct(risk.maxDrawdown, 0)} from its highest point.`} In a season this would be final. In practice you can start again.</p></section>}
       <div className="split">
-        <section className="card">
+        <section className="card lit">
           <h2>Your practice run</h2>
           <p className="mute">{s.startedAt ? `Started ${when(s.startedAt)} UTC. ` : ''}Equity {eq === null ? 'waits for prices' : usd(eq)}. None of this counts for a season.</p>
           <Meter name="Volume that would count" value={volume} of={entry.minVolumeUsd} text={`${usdCompact(volume)} of ${usdCompact(entry.minVolumeUsd)}`} />

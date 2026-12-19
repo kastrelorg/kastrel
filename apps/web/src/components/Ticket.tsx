@@ -86,7 +86,7 @@ export function Ticket() {
 
       <dl className="sum">
         <div><dt>Size</dt><dd className={cap !== undefined && notional > cap ? 'down' : ''}>{usd(notional, 0)}{cap !== undefined && <span className="mute"> of {usd(cap, 0)}</span>}</dd></div>
-        <div><dt>Liquidation</dt><dd className="amber">{liq && liq > 0 ? `${px(liq)}` : 'None'}{liq && liq > 0 && entry ? <span className="mute"> {num((Math.abs(entry - liq) / entry) * 100, 2)}%</span> : ''}</dd></div>
+        <div><dt>Liquidation</dt><dd className="caution">{liq && liq > 0 ? `${px(liq)}` : 'None'}{liq && liq > 0 && entry ? <span className="mute"> {num((Math.abs(entry - liq) / entry) * 100, 2)}%</span> : ''}</dd></div>
         <div><dt>Fee</dt><dd>{degen ? '10% of profit' : usd(fee)}</dd></div>
       </dl>
       {degen && <p className="hint">Above 100x there is no opening fee, but a win closed within a minute does not count.</p>}
