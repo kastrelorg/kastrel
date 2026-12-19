@@ -5,7 +5,8 @@ import { liquidationPrice } from '@kestrel/paper-engine'
 import { access, account } from '../lib/account.ts'
 import { approval, greet, stopRun } from '../lib/agent.ts'
 import type { Project } from '../lib/chart/drawings.ts'
-import { INDICATORS, Stage, type Hover, type IndicatorId, type PriceLine } from '../lib/chart/stage.ts'
+import { GROUPS, INDICATORS, PERCENT, type IndicatorId } from '../lib/chart/indicators.ts'
+import { Stage, type Hover, type PriceLine } from '../lib/chart/stage.ts'
 import { C } from '../lib/chart/theme.ts'
 import { compact, decimalsOf, num, price, signedPct } from '../lib/format.ts'
 import { calendar, INTERVALS, watchCandles, type CandleFeed } from '../lib/live.ts'
@@ -17,12 +18,13 @@ import { Icon } from './icons.tsx'
 import { placeNotes, NoteLayer } from './NoteLayer.tsx'
 import { NewsLayer, placeNews } from './NewsLayer.tsx'
 
-type Tool = 'cursor' | 'trendline' | 'level' | 'zone' | 'note'
+type Tool = 'cursor' | 'trendline' | 'level' | 'zone' | 'fib' | 'note'
 const TOOLS: { id: Tool; name: string; icon: React.ReactNode; hint: string }[] = [
   { id: 'cursor', name: 'Select', icon: Icon.cursor, hint: '' },
   { id: 'trendline', name: 'Trend line', icon: Icon.trend, hint: 'Click where the line starts, then where it ends.' },
   { id: 'level', name: 'Horizontal line', icon: Icon.level, hint: 'Click the price to mark.' },
   { id: 'zone', name: 'Zone', icon: Icon.zone, hint: 'Click one corner of the zone, then the other.' },
+  { id: 'fib', name: 'Fib retracement', icon: Icon.fib, hint: 'Click where the move starts, then where it ends.' },
   { id: 'note', name: 'Note', icon: Icon.note, hint: 'Click the candle your note is about.' },
 ]
 const label = (i: string) => i.replace('d', 'D')
@@ -46,6 +48,7 @@ export function ChartPane() {
   const stage = useRef<Stage | null>(null)
   const legend = useRef<HTMLDivElement>(null)
   const [tool, setTool] = useState<Tool>('cursor')
+  const [fold, setFold] = useState<boolean | null>(null)
   const [composer, setComposer] = useState<Point | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [attempt, setAttempt] = useState(0)
@@ -68,6 +71,10 @@ export function ChartPane() {
     if (p) lastFrame.current = p
     if (!lastFrame.current || !layer.current || !stage.current) return
     const h = stage.current.mainHeight
+    if (legend.current && legend.current.dataset.h !== `${h}`) {
+      legend.current.dataset.h = `${h}`
+      legend.current.style.setProperty('--h', `${h}px`)
+    }
     placeNotes(layer.current, lastFrame.current, h)
     placeNews(layer.current, lastFrame.current, h)
     for (const el of layer.current.parentElement!.querySelectorAll<HTMLElement>('[data-own]')) el.style.transform = `translate3d(0,${stage.current.paneTop(el.dataset.own as IndicatorId)}px,0)`
@@ -76,7 +83,7 @@ export function ChartPane() {
   const drawDraft = useCallback(() => {
     const d = draft.current
     const t = toolRef.current
-    const m: Mark | null = d && (t === 'trendline' || t === 'zone')
+    const m: Mark | null = d && (t === 'trendline' || t === 'zone' || t === 'fib')
       ? { id: 'draft', by: 'user', market: '', interval: '', kind: t, points: [d.from, d.to], label: '', tone: 'neutral', basis: 'manual', createdAt: 0 } : null
     stage.current?.setMarks(marksRef.current, selected.get(), m)
   }, [])
@@ -171,7 +178,10 @@ export function ChartPane() {
     }
   }, [key, attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => stage.current?.setIndicators(on), [on])
+  const overlays = INDICATORS.filter(i => i.pane === 'main' && on.includes(i.id))
+  // a few names help, a dozen would cover the candles: those start folded
+  const slim = overlays.length > 3 && (fold ?? overlays.length > 6)
+  useEffect(() => stage.current?.setIndicators(on), [on, slim])
   useEffect(drawDraft, [marks, sel, drawDraft, key])
   // pins that just appeared need a position before the next frame of the chart
   useLayoutEffect(() => place(), [notes, markers, composer, place, state, on])
@@ -241,11 +251,9 @@ export function ChartPane() {
         <div className="lwc" ref={box} />
         <div className="legend" ref={legend}>
           <div className="lg-main"><b>{v.coin}</b><span className="lg-sub">Perp · {label(v.interval)} · Hyperliquid</span><span className="lg-ohlc num" data-ohlc>{['O', 'H', 'L', 'C'].map(k => <i key={k}>{k}<span /></i>)}<em><span /></em></span></div>
-          {INDICATORS.filter(i => on.includes(i.id)).map(i => (
-            // an indicator with a pane of its own is named there, not over the candles
-            <div key={i.id} className={`lg-row ${i.pane}`} data-own={i.pane === 'own' ? i.id : undefined}><span>{i.name}</span><span className="num" data-ind={i.id} style={{ color: i.color }} />
-              <button aria-label={`Remove ${i.name}`} onClick={() => indicators.set(on.filter(x => x !== i.id))}>{Icon.close}</button></div>
-          ))}
+          {overlays.length > 3 && <button className="lg-fold" aria-expanded={!slim} onClick={() => setFold(!slim)}>{Icon.fold}{overlays.length} indicators</button>}
+          {!slim && <div className="lg-rows">{overlays.map(i => <LegendRow key={i.id} i={i} />)}</div>}
+          {INDICATORS.filter(i => i.pane === 'own' && on.includes(i.id)).map(i => <LegendRow key={i.id} i={i} />)}
         </div>
         <div className="layer" ref={layer}>
           <NewsLayer markers={markers} onPlace={place} />
@@ -257,6 +265,16 @@ export function ChartPane() {
         {state === 'failed' && <div className="cover"><p>The candles did not load from Hyperliquid.</p><button className="btn" onClick={() => setAttempt(a => a + 1)}>Try again</button></div>}
       </div>
     </section>
+  )
+}
+
+/** An indicator with a pane of its own is named there, not over the candles. */
+function LegendRow({ i }: { i: (typeof INDICATORS)[number] }) {
+  return (
+    <div className={`lg-row ${i.pane}`} data-own={i.pane === 'own' ? i.id : undefined}>
+      <span>{i.name}</span><span className="num" data-ind={i.id} style={{ color: i.color }} />
+      <button aria-label={`Remove ${i.name}`} onClick={() => indicators.update(on => on.filter(x => x !== i.id))}>{Icon.close}</button>
+    </div>
   )
 }
 
@@ -274,7 +292,7 @@ function writeLegend(el: HTMLElement | null, market: string, h: Hover) {
   for (const s of el.querySelectorAll<HTMLElement>('[data-ind]')) {
     const id = s.dataset.ind as IndicatorId
     const xs = h.values[id]
-    write(s, !xs ? '' : xs.map(x => (Number.isNaN(x) ? 'n/a' : id === 'volume' ? compact(x) : id === 'rsi' ? num(x, 1) : px(x))).join('  '))
+    write(s, !xs ? '' : xs.map(x => (Number.isNaN(x) ? 'n/a' : id === 'volume' ? compact(x) : id === 'fib' ? `${Math.round(x * 100)}% given back` : PERCENT.includes(id) ? num(x, 1) : px(x))).join('  '))
   }
 }
 
@@ -289,21 +307,33 @@ function IndicatorMenu({ on }: { on: IndicatorId[] }) {
     const away = (e: PointerEvent) => {
       if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false
     }
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && ref.current) ref.current.open = false
+    }
     addEventListener('pointerdown', away)
-    return () => removeEventListener('pointerdown', away)
+    addEventListener('keydown', esc)
+    return () => {
+      removeEventListener('pointerdown', away)
+      removeEventListener('keydown', esc)
+    }
   }, [])
   return (
     <details className="menu" ref={ref}>
       <summary className="bar-btn">{Icon.chart}<span>Indicators</span>{on.length > 0 && <small>{on.length}</small>}</summary>
       <div className="menu-list">
-        {INDICATORS.map(i => {
-          const active = on.includes(i.id)
-          return (
-            <button key={i.id} role="menuitemcheckbox" aria-checked={active} onClick={() => indicators.set(active ? on.filter(x => x !== i.id) : [...on, i.id])}>
-              <i style={{ background: i.color }} /><span>{i.name}</span>{i.pane === 'own' && <small>own pane</small>}<b>{active && Icon.check}</b>
-            </button>
-          )
-        })}
+        {GROUPS.map(g => (
+          <div key={g} role="group" aria-label={g}>
+            <p>{g}</p>
+            {INDICATORS.filter(i => i.group === g).map(i => {
+              const active = on.includes(i.id)
+              return (
+                <button key={i.id} role="menuitemcheckbox" aria-checked={active} onClick={() => indicators.set(active ? on.filter(x => x !== i.id) : [...on, i.id])}>
+                  <i style={{ background: i.color }} /><span>{i.name}<small>{i.hint}</small></span><b>{active && Icon.check}</b>
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
     </details>
   )

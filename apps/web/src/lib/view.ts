@@ -1,6 +1,7 @@
 import type { Candle, Interval } from '@kestrel/market'
 import { BIG_CAPS } from '@kestrel/paper-engine'
-import type { IndicatorId, Stage } from './chart/stage.ts'
+import { isIndicator, type IndicatorId } from './chart/indicators.ts'
+import type { Stage } from './chart/stage.ts'
 import { INTERVALS, isCoin, type Coin } from './live.ts'
 import { signal } from './signal.ts'
 
@@ -23,9 +24,9 @@ const KEY = 'kestrel.view.v1'
 
 export function loadView() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { coin?: string; interval?: string; indicators?: IndicatorId[]; news?: boolean }
+    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { coin?: string; interval?: string; indicators?: string[]; news?: boolean }
     if (isCoin(s.coin) && INTERVALS.includes(s.interval as never)) view.set({ coin: s.coin, interval: s.interval as Interval })
-    if (s.indicators) indicators.set(s.indicators)
+    if (s.indicators) indicators.set(s.indicators.filter(isIndicator))
     if (s.news !== undefined) showNews.set(s.news)
     // a link such as /app?coin=ETH wins over the last visit, once: a reload keeps what was picked since
     const asked = new URLSearchParams(location.search).get('coin')?.toUpperCase()

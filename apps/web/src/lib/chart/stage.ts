@@ -1,29 +1,20 @@
 import {
-  CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle,
+  CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle, LineType,
   type IChartApi, type IPriceLine, type ISeriesApi, type Logical, type MouseEventParams, type SeriesType, type UTCTimestamp,
 } from 'lightweight-charts'
-import { bollinger, ema, macd, rsi, vwap, type Candle } from '@kestrel/market'
+import { adx, atr, bollinger, ema, givenBack, ichimoku, ICHIMOKU_SHIFT, lastLeg, macd, pivots, rsi, stochastic, supertrend, vwap, type Candle } from '@kestrel/market'
 import { clock, num, when } from '../format.ts'
 import type { Mark } from '../marks.ts'
 import type { Point } from '../read-chart.ts'
-import { Countdown, Drawings, type Project } from './drawings.ts'
+import { Cloud } from './cloud.ts'
+import { AUTO, Countdown, Drawings, type Project } from './drawings.ts'
+import { INDICATORS, type IndicatorId } from './indicators.ts'
 import { alpha, C, FONT } from './theme.ts'
 
 /*
  * The chart itself, outside React: candles, indicators, drawings, and where things sit on screen.
  * React draws the toolbars around it and is told only about clicks and frames.
  */
-
-export const INDICATORS = [
-  { id: 'ema50', name: 'EMA 50', color: C.ema50, pane: 'main' },
-  { id: 'ema200', name: 'EMA 200', color: C.ema200, pane: 'main' },
-  { id: 'vwap', name: 'VWAP, daily', color: C.vwap, pane: 'main' },
-  { id: 'bollinger', name: 'Bollinger 20, 2', color: C.band, pane: 'main' },
-  { id: 'volume', name: 'Volume', color: C.mute, pane: 'main' },
-  { id: 'rsi', name: 'RSI 14', color: C.ema50, pane: 'own' },
-  { id: 'macd', name: 'MACD 12, 26, 9', color: C.ema50, pane: 'own' },
-] as const
-export type IndicatorId = (typeof INDICATORS)[number]['id']
 
 export interface Hover { candle: Candle; prev?: Candle; values: Partial<Record<IndicatorId, number[]>> }
 export interface PriceLine { id: string; price: number; color: string; title: string; dashed?: boolean }
@@ -40,7 +31,14 @@ const sec = (ms: number) => Math.floor(ms / 1000) as UTCTimestamp
 const BARS = 130
 const ROOM = 9
 
-type Line = { series: ISeriesApi<SeriesType>; values: (c: Candle[]) => ({ value: number; color?: string } | null)[] }
+interface Plot {
+  series: ISeriesApi<SeriesType>[]
+  /** one list per series, in the same order; extra lists feed the cloud */
+  values: (c: Candle[]) => number[][]
+  color?: (series: number, i: number, v: number[][]) => string | undefined
+  /** how many of the values the legend shows */
+  shown?: number
+}
 
 export class Stage {
   private chart: IChartApi
@@ -48,19 +46,24 @@ export class Stage {
   private on: StageEvents
   private list: Candle[] = []
   private barMs: number
-  private lines = new Map<IndicatorId, Line[]>()
+  private plots = new Map<IndicatorId, Plot>()
   private cache = new Map<IndicatorId, number[][]>()
   private drawings: Drawings
+  private cloud: Cloud
+  private decimals: number
   private countdown: Countdown
   private priceLines = new Map<string, { line: IPriceLine; key: string }>()
   private tick: ReturnType<typeof setInterval>
   private asking = false
+  private lastBar = 0
+  private flipped = false
   private box: HTMLElement
 
   constructor(el: HTMLElement, decimals: number, barMs: number, on: StageEvents) {
     this.on = on
     this.box = el
     this.barMs = barMs
+    this.decimals = decimals
     this.chart = createChart(el, {
       autoSize: true,
       layout: {
@@ -82,8 +85,10 @@ export class Stage {
       priceLineColor: C.last, priceLineStyle: LineStyle.Dotted,
       priceFormat: { type: 'custom', minMove: 10 ** -decimals, formatter: (x: number) => num(x, decimals) },
     })
-    this.drawings = new Drawings(() => this.project(), () => this.frame())
+    this.drawings = new Drawings(() => this.project(), () => this.frame(), x => num(x, decimals))
     this.candles.attachPrimitive(this.drawings)
+    this.cloud = new Cloud(this.chart, p => this.candles.priceToCoordinate(p))
+    this.candles.attachPrimitive(this.cloud)
     this.countdown = new Countdown(p => this.candles.priceToCoordinate(p))
     this.candles.attachPrimitive(this.countdown)
 
@@ -116,28 +121,37 @@ export class Stage {
     this.asking = false
     this.candles.setData(list.map(bar))
     this.cache.clear()
-    for (const id of this.lines.keys()) this.fill(id)
+    for (const id of this.plots.keys()) this.fill(id)
+    this.overlays()
     if (first) this.reset()
     else if (grewBy > 0 && range) this.chart.timeScale().setVisibleLogicalRange({ from: range.from + grewBy, to: range.to + grewBy })
     this.clockTick()
     this.hoverLast()
   }
 
-  /** The newest candle, changed or new. Indicators are brought up to date on it alone. */
+  /** The newest candle, changed or new. Only its own point is sent to the chart. */
   updateLast(list: Candle[]) {
     this.list = list
-    const c = list.at(-1)!
-    this.candles.update(bar(c))
+    const i = list.length - 1
+    const time = sec(list[i].t)
+    const grew = time !== this.lastBar
+    this.lastBar = time
+    this.candles.update(bar(list[i]))
     this.cache.clear()
-    for (const [id, lines] of this.lines) {
-      // the averages need history, but a thousand candles is enough for all of them to agree
-      const part = list.slice(-1000)
-      lines.forEach(l => {
-        const v = l.values(part).at(-1)
-        if (v) l.series.update({ time: sec(c.t), ...v })
+    for (const [id, p] of this.plots) {
+      const v = this.valuesOf(id)
+      // a flip also changes the point before it, which only a full refill can repaint
+      const flipped = id === 'supertrend' && v[1][i] !== v[1][i - 1]
+      if (id === 'supertrend' && (grew || flipped !== this.flipped)) {
+        this.flipped = flipped
+        this.fill(id)
+        continue
+      }
+      p.series.forEach((s, k) => {
+        if (!Number.isNaN(v[k][i])) s.update({ time, value: v[k][i], color: p.color?.(k, i, v) })
       })
-      this.cache.delete(id)
     }
+    this.overlays()
     this.clockTick()
     if (!this.hovering) this.hoverLast()
   }
@@ -157,78 +171,128 @@ export class Stage {
   // ---- indicators
 
   setIndicators(on: IndicatorId[]) {
-    for (const [id, lines] of [...this.lines]) {
+    for (const [id, p] of [...this.plots]) {
       if (on.includes(id)) continue
-      for (const l of lines) this.chart.removeSeries(l.series)
-      this.lines.delete(id)
+      for (const s of p.series) this.chart.removeSeries(s)
+      this.plots.delete(id)
+      this.cache.delete(id)
     }
-    // own panes are rebuilt in one order, so RSI never lands inside the MACD pane
-    for (const { id } of INDICATORS) if (on.includes(id) && !this.lines.has(id)) this.add(id)
+    for (const { id } of INDICATORS) if (on.includes(id) && !this.plots.has(id)) {
+      this.plots.set(id, this.make(id))
+      this.fill(id)
+    }
+    this.overlays()
     const panes = this.chart.panes()
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 5 : 1.2))
+    this.hoverLast()
   }
 
-  private add(id: IndicatorId) {
-    const line = (color: string, pane = 0, width: 1 | 2 = 1) => this.chart.addSeries(LineSeries, {
-      color, lineWidth: width, priceLineVisible: false, lastValueVisible: pane > 0, crosshairMarkerVisible: false,
+  private line(color: string, o: { pane?: number; step?: boolean; dashed?: boolean; quiet?: boolean } = {}) {
+    const { pane = 0 } = o
+    return this.chart.addSeries(LineSeries, {
+      color, lineWidth: 1, priceLineVisible: false, lastValueVisible: pane > 0 && !o.quiet, crosshairMarkerVisible: false,
+      lineType: o.step ? LineType.WithSteps : LineType.Simple, lineStyle: o.dashed ? LineStyle.Dashed : LineStyle.Solid,
       // a far-off average must not squash the candles
-      ...(pane === 0 ? { autoscaleInfoProvider: () => null } : {}),
+      ...(pane === 0 ? { autoscaleInfoProvider: () => null } : { priceFormat: { type: 'price' as const, precision: this.decimals, minMove: 10 ** -this.decimals } }),
     }, pane)
-    const nums = (xs: number[]) => xs.map(value => (Number.isNaN(value) ? null : { value }))
+  }
+
+  /** A 0 to 100 scale with the lines people read it against. */
+  private gauge(s: ISeriesApi<'Line'>, marks: number[], fixed?: [number, number]) {
+    for (const price of marks) s.createPriceLine({ price, color: C.line, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '' })
+    s.applyOptions({ priceFormat: { type: 'price', precision: 1, minMove: 0.1 }, ...(fixed && { autoscaleInfoProvider: () => ({ priceRange: { minValue: fixed[0], maxValue: fixed[1] } }) }) })
+    return s
+  }
+
+  private make(id: IndicatorId): Plot {
     const closes = (c: Candle[]) => c.map(k => k.c)
-    let lines: Line[]
+    const pane = this.chart.panes().length
     switch (id) {
-      case 'ema50': lines = [{ series: line(C.ema50), values: c => nums(ema(closes(c), 50)) }]; break
-      case 'ema200': lines = [{ series: line(C.ema200), values: c => nums(ema(closes(c), 200)) }]; break
-      case 'vwap': lines = [{ series: line(C.vwap), values: c => nums(vwap(c)) }]; break
-      case 'bollinger': lines = [
-        { series: line(alpha(C.band, 0.9)), values: c => nums(bollinger(c).upper) },
-        { series: line(alpha(C.band, 0.5)), values: c => nums(bollinger(c).mid) },
-        { series: line(alpha(C.band, 0.9)), values: c => nums(bollinger(c).lower) },
-      ]; break
-      case 'volume': {
-        const series = this.chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false })
-        series.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } })
-        lines = [{ series, values: c => c.map(k => ({ value: k.v, color: alpha(k.c >= k.o ? C.up : C.down, 0.28) })) }]
-        break
+      case 'ema20': return { series: [this.line(C.ema20)], values: c => [ema(closes(c), 20)] }
+      case 'ema50': return { series: [this.line(C.ema50)], values: c => [ema(closes(c), 50)] }
+      case 'ema200': return { series: [this.line(C.ema200)], values: c => [ema(closes(c), 200)] }
+      case 'vwap': return { series: [this.line(C.vwap)], values: c => [vwap(c)] }
+      case 'bollinger': return {
+        series: [this.line(alpha(C.band, 0.9)), this.line(alpha(C.band, 0.5)), this.line(alpha(C.band, 0.9))],
+        values: c => { const b = bollinger(c); return [b.upper, b.mid, b.lower] },
       }
-      case 'rsi': {
-        const pane = this.chart.panes().length
-        const series = line(C.ema50, pane)
-        for (const price of [30, 70]) series.createPriceLine({ price, color: C.line, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: false, title: '' })
-        series.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 15, maxValue: 85 } }), priceFormat: { type: 'price', precision: 1, minMove: 0.1 } })
-        lines = [{ series, values: c => nums(rsi(c)) }]
-        break
+      case 'supertrend': return {
+        series: [this.line(C.up)], shown: 1,
+        values: c => { const s = supertrend(c); return [s.line, s.dir] },
+        // a point colours the piece that starts at it, and the jump to the other side of price is not part of the line
+        color: (_, i, v) => (i + 1 < v[1].length && v[1][i + 1] !== v[1][i] ? 'transparent' : v[1][i] > 0 ? C.up : C.down),
+      }
+      case 'ichimoku': return {
+        series: [this.line(C.conversion), this.line(C.base)], shown: 2,
+        values: c => { const k = ichimoku(c); return [k.conversion, k.base, k.spanA, k.spanB] },
+      }
+      case 'pivots': return {
+        series: [this.line(C.fib, { step: true }), ...[C.down, C.up, C.down, C.up].map((x, i) => this.line(alpha(x, i < 2 ? 0.7 : 0.4), { step: true }))], shown: 1,
+        values: c => { const p = pivots(c, this.barMs); return [p.p, p.r1, p.s1, p.r2, p.s2] },
+      }
+      case 'prev': return {
+        series: [this.line(C.prev, { step: true, dashed: true }), this.line(C.prev, { step: true, dashed: true })],
+        values: c => { const p = pivots(c, this.barMs); return [p.high, p.low] },
+      }
+      case 'fib': return {
+        // drawn with the other drawings; here it only has a number for the legend
+        series: [], shown: 1,
+        values: c => { const leg = lastLeg(c); return [new Array(c.length).fill(leg ? givenBack(leg, c.at(-1)!.c) : NaN)] },
+      }
+      case 'volume': {
+        const s = this.chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false })
+        s.priceScale().applyOptions({ scaleMargins: { top: 0.86, bottom: 0 } })
+        return { series: [s], values: c => [c.map(k => k.v)], color: (_, i) => alpha(this.list[i].c >= this.list[i].o ? C.up : C.down, 0.28) }
+      }
+      case 'atr': return { series: [this.line(C.base, { pane })], values: c => [atr(c)] }
+      case 'rsi': return { series: [this.gauge(this.line(C.ema50, { pane }), [30, 70], [15, 85])], values: c => [rsi(c)] }
+      case 'stoch': return {
+        series: [this.gauge(this.line(C.ema20, { pane }), [20, 80], [0, 100]), this.gauge(this.line(C.vwap, { pane, quiet: true }), [], [0, 100])],
+        values: c => { const s = stochastic(c); return [s.k, s.d] },
+      }
+      case 'adx': return {
+        series: [this.gauge(this.line(C.ema50, { pane }), [20]), this.gauge(this.line(alpha(C.up, 0.7), { pane, quiet: true }), []), this.gauge(this.line(alpha(C.down, 0.7), { pane, quiet: true }), [])],
+        values: c => { const d = adx(c); return [d.adx, d.plusDi, d.minusDi] },
       }
       case 'macd': {
-        const pane = this.chart.panes().length
-        const hist = this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane)
-        lines = [
-          { series: hist, values: c => macd(c).hist.map(value => (Number.isNaN(value) ? null : { value, color: alpha(value >= 0 ? C.up : C.down, 0.5) })) },
-          { series: line(C.ema50, pane), values: c => nums(macd(c).macd) },
-          { series: line(C.vwap, pane), values: c => nums(macd(c).signal) },
-        ]
+        const hist = this.chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'price', precision: this.decimals, minMove: 10 ** -this.decimals } }, pane)
+        return {
+          series: [hist, this.line(C.ema50, { pane }), this.line(C.vwap, { pane })],
+          values: c => { const m = macd(c); return [m.hist, m.macd, m.signal] },
+          color: (k, i, v) => (k ? undefined : alpha(v[0][i] >= 0 ? C.up : C.down, 0.5)),
+        }
       }
     }
-    this.lines.set(id, lines)
-    this.fill(id)
   }
 
   private fill(id: IndicatorId) {
-    for (const l of this.lines.get(id)!) {
-      const vs = l.values(this.list)
-      l.series.setData(this.list.flatMap((c, i) => (vs[i] ? [{ time: sec(c.t), ...vs[i] }] : [])))
-    }
+    const p = this.plots.get(id)!
+    const v = this.valuesOf(id)
+    p.series.forEach((s, k) => s.setData(this.list.flatMap((c, i) => (Number.isNaN(v[k][i]) ? [] : [{ time: sec(c.t), value: v[k][i], color: p.color?.(k, i, v) }]))))
+  }
+
+  /** What is painted around the candles and not as a series. */
+  private overlays() {
+    const spans = this.plots.has('ichimoku') && this.list.length ? this.valuesOf('ichimoku').slice(2) : []
+    const ahead = (xs: number[] = []) => (xs.length ? [...new Array(ICHIMOKU_SHIFT).fill(NaN), ...xs] : [])
+    this.cloud.set(ahead(spans[0]), ahead(spans[1]))
+    const leg = this.plots.has('fib') ? lastLeg(this.list) : null
+    this.drawings.setAuto(leg && {
+      id: AUTO, by: 'user', market: '', interval: '', kind: 'fib', label: '', tone: 'neutral', basis: 'manual', createdAt: 0,
+      points: [leg.from, leg.to].map(p => ({ time: sec(p.time), price: p.price })),
+    })
   }
 
   /** Computed once per data change, then read for every crosshair move. */
+  private valuesOf(id: IndicatorId): number[][] {
+    let v = this.cache.get(id)
+    if (!v) this.cache.set(id, (v = this.plots.get(id)!.values(this.list)))
+    return v
+  }
+
   private valuesAt(i: number): Hover['values'] {
     const out: Hover['values'] = {}
-    for (const [id, lines] of this.lines) {
-      let all = this.cache.get(id)
-      if (!all) this.cache.set(id, (all = lines.map(l => l.values(this.list).map(v => v?.value ?? NaN))))
-      out[id] = all.map(v => v[i])
-    }
+    for (const [id, p] of this.plots) out[id] = this.valuesOf(id).slice(0, p.shown).map(v => v[i])
     return out
   }
 
@@ -293,7 +357,7 @@ export class Stage {
 
   /** Where the pane of an indicator starts, for the legend in it. */
   paneTop(id: IndicatorId): number {
-    const pane = this.lines.get(id)?.[0].series.getPane().paneIndex() ?? 0
+    const pane = this.plots.get(id)?.series[0].getPane().paneIndex() ?? 0
     // one pixel of separator between panes
     return this.chart.panes().slice(0, pane).reduce((y, p) => y + p.getHeight() + 1, 0)
   }

@@ -66,13 +66,15 @@ export function startLive() {
 }
 
 export const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const satisfies readonly Interval[]
-const PAGE = 1000
+/** one-minute candles need two days, or there is no yesterday for the pivots and no whole day for VWAP */
+const pageOf = (i: Interval) => (i === '1m' ? 3000 : 1000)
 
 export interface CandleFeed { stop(): void; older(): Promise<boolean> }
 
 /** History first, then live updates. A hole after a reconnect is refilled instead of drawn over. */
 export function watchCandles(coin: Coin, interval: Interval, on: { all(c: Candle[]): void; last(c: Candle): void; error(e: unknown): void }): CandleFeed {
   const barMs = INTERVAL_MS[interval]
+  const page = pageOf(interval)
   let list: Candle[] = []
   let stopped = false
   let loading = false
@@ -82,7 +84,7 @@ export function watchCandles(coin: Coin, interval: Interval, on: { all(c: Candle
     if (loading) return
     loading = true
     try {
-      const from = list.length ? list.at(-1)!.t : Date.now() - PAGE * barMs
+      const from = list.length ? list.at(-1)!.t : Date.now() - page * barMs
       const got = await rest.candles(coin, interval, from)
       if (stopped) return
       const seen = new Map(list.map(c => [c.t, c]))
@@ -119,7 +121,7 @@ export function watchCandles(coin: Coin, interval: Interval, on: { all(c: Candle
       loading = true
       try {
         const first = list[0].t
-        const got = (await rest.candles(coin, interval, first - PAGE * barMs, first - 1)).filter(c => c.t < first)
+        const got = (await rest.candles(coin, interval, first - page * barMs, first - 1)).filter(c => c.t < first)
         if (stopped) return false
         if (!got.length) end = true
         else on.all((list = [...got, ...list]))

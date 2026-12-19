@@ -1,4 +1,4 @@
-.chart { grid-area: chart; display: grid; grid-template: 44px 1fr / 44px 1fr; min-width: 0; min-height: 0; overflow: hidden; container: chart / inline-size; }
+.chart { position: relative; grid-area: chart; display: grid; grid-template: 44px 1fr / 44px 1fr; min-width: 0; min-height: 0; overflow: hidden; container: chart / inline-size; }
 .chart:fullscreen { border-radius: 0; }
 .chart-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 2px; padding: 0 9px; border-bottom: 1px solid var(--line); min-width: 0; }
 .ivs { display: flex; gap: 2px; }
@@ -12,19 +12,20 @@
 .chart .grow { flex: 1; }
 .utc { color: var(--mute); font-size: 11.5px; padding: 0 6px; }
 @container chart (max-width: 700px) { .utc { display: none; } }
-@container chart (max-width: 560px) { .bar-btn span { display: none; } .ivs button, .bar-btn { padding: 0 6px; } }
+@container chart (max-width: 560px) { .menu-list { grid-template-columns: 1fr; } .bar-btn span { display: none; } .ivs button, .bar-btn { padding: 0 6px; } }
 
-.menu { position: relative; }
+/* the list is placed in the chart itself, so it can never be taller than it or leave a small screen */
 .menu summary { list-style: none; cursor: pointer; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu[open] summary { background: var(--raise); color: var(--ink); }
-.menu-list { position: absolute; top: 36px; left: 0; z-index: 20; width: 240px; padding: 6px; border: 1px solid var(--line-2); border-radius: 13px; background: #1b1511; box-shadow: var(--float); transform-origin: 20px 0; animation: pop .16s var(--out); }
+.menu-list { position: absolute; top: 44px; left: 52px; z-index: 20; display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; width: min(600px, calc(100% - 60px)); max-height: calc(100% - 54px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; padding: 6px; border: 1px solid var(--line-2); border-radius: 13px; background: #1b1511; box-shadow: var(--float); transform-origin: 20px 0; animation: pop .16s var(--out); }
 @keyframes pop { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
-.menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px; border-radius: 8px; text-align: left; }
+.menu-list p { padding: 9px 9px 4px; color: var(--faint); font-size: 11px; }
+.menu-list button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 6px 9px; border-radius: 8px; text-align: left; }
 .menu-list button:hover { background: rgb(255 236 216 / .06); }
-.menu-list i { width: 10px; height: 3px; border-radius: 2px; }
-.menu-list small { color: var(--faint); font-size: 11px; }
-.menu-list b { margin-left: auto; width: 18px; height: 18px; color: var(--accent); }
+.menu-list i { flex: none; width: 10px; height: 3px; border-radius: 2px; }
+.menu-list small { display: block; color: var(--mute); font-size: 11.5px; line-height: 1.35; }
+.menu-list b { flex: none; margin-left: auto; width: 18px; height: 18px; color: var(--accent); }
 
 .rail { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 0; border-right: 1px solid var(--line); }
 .rail button { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; color: var(--mute); transition: background-color .12s, color .12s; }
@@ -53,6 +54,10 @@
 .lg-row button { opacity: 0; color: var(--mute); transition: opacity .12s; }
 .lg-row button svg { width: 11px; height: 11px; }
 .lg-row:hover button, .lg-row button:focus-visible { opacity: 1; }
+
+.lg-fold { display: flex; align-items: center; gap: 6px; color: var(--faint); font-size: 11px; line-height: 17px; pointer-events: auto; transition: color .12s; } .lg-fold:hover { color: var(--ink); }
+.lg-fold svg { width: 11px; height: 11px; transform: rotate(180deg); } .lg-fold[aria-expanded=false] svg { transform: none; }
+.lg-rows { max-height: calc(var(--h, 400px) - 62px); overflow: hidden; }
 
 /* pins, cards and globes: placed with transforms from the chart's own frame */
 .layer { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
@@ -131,5 +136,6 @@ kbd { padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; font:
   .rail button { width: 30px; height: 30px; }
   .note-card { width: 256px; }
   .pin-chip span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; }
+  .menu-list { left: 8px; width: calc(100% - 16px); }
   .hint-pill { white-space: normal; width: 84%; text-align: center; border-radius: 13px; }
 }

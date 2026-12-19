@@ -15,6 +15,8 @@ import { Icon } from './icons.tsx'
 
 const GAP = 30
 const CHIP_H = 24
+/** Levels write their price at the right edge, so chips stay out of it unless their candle is there. */
+const GUTTER = 88
 const sizes = new WeakMap<Element, { w: number; h: number }>()
 
 /** Text decides the size of a chip or card, and it rarely changes: measured when it does, never per frame. */
@@ -34,7 +36,8 @@ export function placeNotes(layer: HTMLElement, p: Project, height: number) {
     if (gone) continue
     const [dot, stem, chip] = el.children as unknown as HTMLElement[]
     const { w } = sizes.get(chip) ?? { w: 150 }
-    const cx = Math.max(4, Math.min(x - 12, p.width - w - 4))
+    const edge = Math.min(p.width - 4, Math.max(p.width - GUTTER, x + 12))
+    const cx = Math.max(4, Math.min(x - 12, edge - w))
     // notes that break downward hang under their price, the others stand above it
     let dir = el.dataset.below ? 1 : -1
     let cy = dir > 0 ? y + GAP : y - GAP - CHIP_H
