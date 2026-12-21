@@ -9,6 +9,7 @@ import { GROUPS, INDICATORS, PERCENT, type IndicatorId } from '../lib/chart/indi
 import { Stage, type Hover, type PriceLine } from '../lib/chart/stage.ts'
 import { C } from '../lib/chart/theme.ts'
 import { compact, decimalsOf, num, price, signedPct } from '../lib/format.ts'
+import { chartSettled, opened } from '../lib/intro.ts'
 import { calendar, INTERVALS, watchCandles, type CandleFeed } from '../lib/live.ts'
 import { addMark, board, checkNotes, clearAll, openNote, removeItem, selected, visible, type Mark } from '../lib/marks.ts'
 import type { Point } from '../lib/read-chart.ts'
@@ -42,6 +43,7 @@ export function ChartPane() {
   const s = useSignal(account)
   const plan = useSignal(approval)
   const ready = useSignal(access)
+  const inside = useSignal(opened)
 
   const box = useRef<HTMLDivElement>(null)
   const layer = useRef<HTMLDivElement>(null)
@@ -155,6 +157,7 @@ export function ChartPane() {
         lastBar = c.at(-1)?.t ?? 0
         setFirstCandle(c[0]?.t ?? 0)
         setState(c.length ? 'ready' : 'failed')
+        chartSettled.set(true)
         checkNotes(market, v.interval, closedBars(), barMs)
       },
       last() {
@@ -163,7 +166,9 @@ export function ChartPane() {
       },
       error(e) {
         console.error(e)
-        if (!list.length) setState('failed')
+        if (list.length) return
+        setState('failed')
+        chartSettled.set(true)
       },
     })
     return () => {
@@ -187,8 +192,8 @@ export function ChartPane() {
   useLayoutEffect(() => place(), [notes, markers, composer, place, state, on])
 
   useEffect(() => {
-    if (state === 'ready' && ready === 'ready') greet()
-  }, [state, ready])
+    if (inside && state === 'ready' && ready === 'ready') greet()
+  }, [inside, state, ready])
 
   // what is open in this market, drawn on it
   const lines = useMemo(() => {
