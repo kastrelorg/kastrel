@@ -76,7 +76,7 @@ p { text-wrap: pretty; }
 
 @media (max-width: 720px) {
   .topbar { gap: 6px; padding: 0 10px; }
-  .brand span, .link, .equity small { display: none; }
+  .brand span, .link, .equity small, .to-docs { display: none !important; }
   .topbar nav a { padding: 0 7px; font-size: 13.5px; }
   .topbar nav a[aria-current]::after { left: 7px; right: 7px; }
   .equity { padding: 0; background: none; box-shadow: none; } .equity b { font-size: 13px; }

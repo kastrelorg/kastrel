@@ -112,7 +112,7 @@
 .try button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 7px 2px; border-bottom: 1px solid var(--line); text-align: left; transition: color .12s; } .try svg { width: 14px; height: 14px; color: var(--faint); transition: color .12s; } .try button:hover, .try button:hover svg { color: var(--accent); }
 .may-list { display: grid; gap: 2px; margin: 0 -8px; } .may-list button { display: flex; gap: 11px; padding: 8px; border-radius: 10px; text-align: left; font-size: 12.5px; transition: background-color .12s; } .may-list button:hover { background: rgb(255 236 216 / .04); }
 .may-list b { display: block; font-size: 13px; } .may-list i { flex: none; width: 16px; height: 16px; margin-top: 2px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(255 236 216 / .3); } .may-list [aria-checked=true] { background: rgb(240 162 76 / .1); } .may-list [aria-checked=true] i { box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 0 4px #1b1410; background: var(--accent); }
-.help dl { display: grid; gap: 10px; } .help dt { color: var(--ink); font-weight: 500; } .help dd { font-size: 12.5px; } .help .fine { margin-top: 20px; }
+.help dl { display: grid; gap: 10px; } .help dt { color: var(--ink); font-weight: 500; } .help dd { font-size: 12.5px; } .help .fine { margin-top: 14px; } .help .full-docs { width: 100%; margin-top: 22px; }
 
 .bottom { grid-area: bottom; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; container: bottom / inline-size; } .bottom > .scroll { flex: 1; min-height: 0; }
 table.data { width: 100%; border-collapse: collapse; white-space: nowrap; }

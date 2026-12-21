@@ -24,6 +24,7 @@ export function Topbar() {
       <a className="brand" href="/" aria-label="Kestrel home"><Logo /><span>Kestrel</span></a>
       <nav aria-label="Main">
         {PAGES.map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{name}</Link>)}
+        <Link className="to-docs" href="/docs">Docs</Link>
       </nav>
       <div className="top-right">
         <span className={`link ${state}`} title="Prices from Hyperliquid"><i />{LINK[state]}</span>
