@@ -12,7 +12,7 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 | Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | contracts written with a Foundry suite that has not been run yet; TypeScript side built, 8 tests |
 | Worker: market feed, single writer, KSTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
-| Web app | `apps/web` | preview built, 23 tests: chart, notes, practice account, public history. No sign-in, database, worker or Claude behind it yet, see "The preview" |
+| Web app | `apps/web` | preview built, 29 tests: chart, notes, practice account, public history, user docs. No sign-in, database, worker or Claude behind it yet, see "The preview" |
 | Claim contract | `packages/chain` | designed below |
 
 ## 1. Map
@@ -39,7 +39,8 @@ What `apps/web` runs today, until sign-in, the database and a hosted worker exis
 - **The practice account** runs the real venue from `packages/paper-engine` in the browser and is kept in localStorage. One tab holds it at a time. When it opens again, the candles it missed are replayed, so closing the tab never dodges a liquidation. Nothing in it counts for a season.
 - **The agent** is the rule-based read in `src/lib/read-chart.ts`: the same tool calls as the Claude loop, built from `detectStructure`, each one through `validate` and `authorize` and into the journal. Free chat needs `/api/agent`, which needs sign-in and a token budget per user first.
 - **Deposits are closed.** The wallet page shows no address at all.
-- **Routes that exist:** `/app`, `/app/history`, `/app/season`, `/app/wallet`, `GET /api/calendar`, `GET /api/public-history`.
+- **The user docs** at `/docs` are text in `src/docs/*.ts`. Limits, fees, leverage steps, indicator names and backtest results are read from the packages when the site is built, so a page cannot keep an old number. `test/docs.test.ts` checks the links, the figures, and that the chat understands every phrase the docs promise. The search runs in the browser on `/docs/search.json`.
+- **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/wallet`, `GET /api/calendar`, `GET /api/public-history`.
 
 ## 2. The trading screen
 

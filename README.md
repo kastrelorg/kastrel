@@ -7,7 +7,7 @@ An agentic trading chart. A Claude agent watches the big caps and $KSTR, draws s
 ## Layout
 
 ```
-apps/web               Next.js app: landing, dapp, API routes
+apps/web               Next.js app: landing, user docs, dapp, API routes
 apps/worker            market feed, engine writer, KSTR pool watcher, deposit indexer
 packages/agent         Claude tools, policy, prompt, tool loop, server tools
 packages/market        market structure, Hyperliquid client, pool math
@@ -23,6 +23,8 @@ docs                   plan, system design, research
 
 ## Docs
 
+For users: `/docs` on the site, written in `apps/web/src/docs`. For developers:
+
 - [Plan](docs/PLAN.md): architecture, phases, open decisions
 - [System design](docs/SYSTEM.md): trading screen, agent, engine, anti-bot, wallets, campaign, referral, own and public history
 - [Research](docs/RESEARCH.md): data APIs, Elysium, paper perps math, custody
@@ -34,7 +36,7 @@ Node 22.18 or newer runs the TypeScript sources directly.
 
 ```
 pnpm install
-pnpm --filter @kestrel/web dev        # http://localhost:3000, app at /app
+pnpm --filter @kestrel/web dev        # http://localhost:3000, app at /app, docs at /docs
 pnpm test        # every package
 pnpm typecheck
 pnpm backtest    # fetches public Hyperliquid data (cached), rewrites docs/BACKTEST.md

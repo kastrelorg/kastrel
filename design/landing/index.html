@@ -35,6 +35,7 @@ h3{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-.015em}
 .sub{margin-top:22px;max-width:56ch;color:var(--g1);text-wrap:pretty}
 .head{margin-bottom:clamp(40px,5vw,76px)}
 .sample{margin-top:16px;font-size:13px;color:var(--g2)}
+.inl{color:var(--g1);text-decoration:underline;text-decoration-color:var(--hair2);text-underline-offset:3px}.inl:hover{color:#fff}
 
 /* pill, buttons */
 .pill{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 15px 0 11px;border-radius:999px;background:var(--pill);box-shadow:inset 0 0 0 1px var(--hair2);color:#f3d3ad;font-size:14px;font-weight:450}
@@ -54,10 +55,10 @@ h3{font-size:22px;font-weight:500;line-height:1.2;letter-spacing:-.015em}
 .navrow{position:relative;display:flex;align-items:center;height:76px}
 .brand{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:500;letter-spacing:-.03em}
 .brand svg{width:30px;height:30px}
-.links{display:flex;gap:30px;margin-inline:auto;font-size:15px;color:var(--g1)}
+.links{display:flex;gap:clamp(15px,2vw,30px);white-space:nowrap;margin-inline:auto;font-size:15px;color:var(--g1)}
 .links a{transition:color .2s}.links a:hover{color:#fff}
 .nav .btn{min-height:42px;padding:0 19px;border-radius:12px;font-size:15px}
-@media(max-width:960px){.links{display:none}.nav .btn{margin-left:auto}}
+@media(max-width:960px){.links{margin-right:20px}.links a:not([href="/docs"]){display:none}}
 
 /* the slab: a lit, tilted panel. Hero demo and closing editor are the same object */
 .slab{position:relative;border-radius:12px;background:linear-gradient(180deg,#2a1a0c 0,#1a130d 74px,#131110 220px,#100f0e);box-shadow:inset 0 0 0 1px rgba(240,162,76,.2),0 60px 120px -40px #000}
@@ -437,7 +438,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 <header class="nav" id="nav">
   <div class="wrap navrow">
     <a class="brand" href="#hero" aria-label="Kestrel home"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kestrel</a>
-    <nav class="links" aria-label="Sections"><a href="#features">Features</a><a href="#model">How it works</a><a href="#perps">Paper perps</a><a href="#public">Public history</a><a href="#token">Token</a><a href="#security">Security</a></nav>
+    <nav class="links" aria-label="Sections"><a href="#features">Features</a><a href="#model">How it works</a><a href="#perps">Paper perps</a><a href="#public">Public history</a><a href="#token">Token</a><a href="#security">Security</a><a href="/docs">Docs</a></nav>
     <a class="btn glass" href="/app">Launch app</a>
   </div>
 </header>
@@ -713,7 +714,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <li><b>Wash trading and mirrored accounts</b> are filtered out before payout. Rewards vest over the season.</li>
         <li><b>Invite a friend:</b> you earn 10% of their points once they qualify, and they start with a 5% boost.</li>
       </ul>
-      <p class="sample">Draft terms. Final rules are published before the season opens.</p>
+      <p class="sample">Draft terms, <a class="inl" href="/docs/season">explained in the docs</a>. Final rules are published before the season opens.</p>
     </div>
   </div>
 </div></section>
@@ -728,7 +729,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></svg><b>Limits are checked outside the model</b><p>Max leverage, max size, the daily loss stop and the market list are enforced by code.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg><b>One tap stops everything</b><p>The kill switch stops every agent action at once. Open positions stay yours to manage.</p></li>
     </ul>
-    <p class="sample">The wallet contract is written, not deployed or audited yet. Deposits are closed until it is.</p>
+    <p class="sample">The wallet contract is written, not deployed or audited yet. Deposits are closed until it is. <a class="inl" href="/docs/wallet">How it is built</a></p>
   </div>
   <div class="rings" data-reveal>
     <svg class="r-spin" viewBox="0 0 500 500" aria-hidden="true"><circle cx="250" cy="250" r="230" fill="none" stroke="#f0a24c" stroke-width="1.5" stroke-dasharray="2 14"/></svg>
@@ -783,8 +784,8 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         </div>
       </div>
       <nav aria-label="Product"><h3>Product</h3><ul><li><a href="/app">Chart</a></li><li><a href="/app/history">Public history</a></li><li><a href="/app/season">Season</a></li><li><a href="/app/wallet">Wallet</a></li></ul></nav>
-      <nav aria-label="Learn"><h3>Learn</h3><ul><li><a href="#features">Features</a></li><li><a href="#model">How it works</a></li><li><a href="#perps">Paper perps</a></li><li><a href="#security">Security</a></li></ul></nav>
-      <nav aria-label="Token"><h3>Token</h3><ul><li><a href="#token">Elysium</a></li><li><a href="#season">Rewards</a></li><li><a href="#rules">Season rules</a></li></ul></nav>
+      <nav aria-label="Learn"><h3>Learn</h3><ul><li><a href="/docs">Docs</a></li><li><a href="#features">Features</a></li><li><a href="#model">How it works</a></li><li><a href="#perps">Paper perps</a></li><li><a href="#security">Security</a></li></ul></nav>
+      <nav aria-label="Token"><h3>Token</h3><ul><li><a href="#token">Elysium</a></li><li><a href="#season">Rewards</a></li><li><a href="/docs/season">Season rules</a></li></ul></nav>
       <form id="jump" action="/app">
         <h3><label for="coin">Jump straight to a chart</label></h3>
         <div class="jump"><input id="coin" name="coin" placeholder="BTC, ETH, SOL or HYPE" autocomplete="off" spellcheck="false" maxlength="9"><button aria-label="Open this chart"><svg aria-hidden="true"><use href="#arr"/></svg></button></div>
