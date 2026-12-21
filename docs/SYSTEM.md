@@ -311,7 +311,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Built** in `packages/campaign/src/referral.ts`.
 
-- **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `/@handle` on our own domain.
+- **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `kastrel.org/@handle`.
 - **Binding.** First touch, at sign-up and before the first trade, and permanent. No self-referral, no referrer in the same cluster, no cycles.
 - **Qualifying.** The referee must meet the season's entry rules (joined, $100 deposited, $10M volume, 5 eligible trades), stay inside the loss lines, and be active on at least 3 days.
 - **Reward.** The referrer earns 10% of each qualified referee's score, capped at half of the referrer's own score; the referee gets a 5% boost. Someone who only recruits and never trades earns nothing. One level only.

@@ -13,7 +13,7 @@ export function makeCode(randomBytes: (n: number) => Uint8Array, length = 6): st
   return out
 }
 
-/** A linked X handle doubles as a vanity referral code: /@handle on our own domain */
+/** A linked X handle doubles as a vanity referral code: kastrel.org/@handle */
 export function normalizeHandle(raw: string): string | null {
   const h = raw.trim().replace(/^@/, '').toLowerCase()
   return /^[a-z0-9_]{1,15}$/.test(h) ? h : null
