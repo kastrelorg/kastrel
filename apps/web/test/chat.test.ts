@@ -4,15 +4,12 @@ import { BIG_CAPS } from '@kestrel/paper-engine'
 import { INDICATORS } from '../src/lib/chart/indicators.ts'
 import { understand } from '../src/lib/chat.ts'
 import { fibSteps } from '../src/lib/read-chart.ts'
+import { EXAMPLES } from '../src/lib/words.ts'
 
 const kind = (s: string) => understand(s).kind
 
-test('every example in Help is understood', async () => {
-  // EXAMPLES lives beside browser code, so the list is read from the source
-  const { readFileSync } = await import('node:fs')
-  const src = readFileSync(new URL('../src/lib/agent.ts', import.meta.url), 'utf8')
-  const list = JSON.parse(src.match(/EXAMPLES = (\[.*\])/)![1].replaceAll("'", '"')) as string[]
-  assert.deepEqual(list.map(kind), ['wrong', 'news', 'fib', 'indicator', 'account', 'last', 'go'])
+test('every example in Help is understood', () => {
+  assert.deepEqual(EXAMPLES.map(kind), ['wrong', 'news', 'fib', 'indicator', 'account', 'last', 'go'])
 })
 
 test('plain questions in two languages', () => {

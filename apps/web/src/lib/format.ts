@@ -45,7 +45,7 @@ export function clock(ms: number): string {
 const utc = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 export const when = (ms: number) => utc.format(ms).replace(',', '')
 
-const REASONS: Record<string, string> = {
+export const REASONS: Record<string, string> = {
   stale_price: 'The price feed is behind. Try again in a moment.',
   price_divergence: 'Mid and mark are too far apart right now, so trading is paused.',
   rate_limited: 'Six opens a minute is the limit. Wait a little.',

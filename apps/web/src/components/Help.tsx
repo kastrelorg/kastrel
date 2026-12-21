@@ -1,8 +1,8 @@
 'use client'
 import type { Level } from '@kestrel/agent/tools'
-import { ask, EXAMPLES, helpOpen, limits, MAY, setLimits } from '../lib/agent.ts'
+import { ask, helpOpen, limits, setLimits } from '../lib/agent.ts'
 import { useSignal } from '../lib/signal.ts'
-import { WORDS } from '../lib/words.ts'
+import { EXAMPLES, MAY, WORDS } from '../lib/words.ts'
 import { Icon } from './icons.tsx'
 
 /** Everything a newcomer may wonder about, behind one button, so the chat itself stays a chat. */

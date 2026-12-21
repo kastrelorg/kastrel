@@ -23,12 +23,6 @@ import { indicators, keyOf, marketId, now, ticket, view } from './view.ts'
 export interface LogRow { id: number; kind: 'user' | 'say' | 'act' | 'note' | 'stop'; text: string; noteId?: string }
 export interface Approval { input: OrderInput; reason: string; madeAt: number }
 
-/** What the user can allow here. Level 3, orders without a tap, exists in the policy but not in this preview. */
-export const MAY = [
-  { name: 'Only talk', does: 'Answers here and leaves your chart alone.', line: 'Only talks, draws nothing.' },
-  { name: 'Draw', does: 'Also marks levels and pins notes on your chart.', line: 'Draws, but never builds orders.' },
-  { name: 'Suggest orders', does: 'Also fills in an order. You approve every single one.', line: 'Asks you before every order.' },
-]
 const TOP_LEVEL = 2
 const APPROVAL_MS = 120_000
 const LIMITS_KEY = 'kestrel.agent.v1'
@@ -263,8 +257,6 @@ export function replyToNote(n: Note, text: string) {
 }
 
 // ---- the chat: what it can do with a typed line from numbers alone
-
-export const EXAMPLES = ['What would prove you wrong?', 'Which news is coming?', 'Draw a fib', 'Show RSI', 'How is my account?', 'Review my last trade', 'Read ETH on 1h']
 
 export function ask(line: string) {
   const text = line.trim()
