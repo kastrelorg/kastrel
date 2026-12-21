@@ -32,6 +32,7 @@ export function Help() {
       <h3>Words on the chart</h3>
       <dl>{WORDS.map(w => <div key={w.name}><dt>{w.name}</dt><dd>{w.text}</dd></div>)}</dl>
 
+      <a className="btn full-docs" href="/docs" target="_blank" rel="noopener">Read the full docs</a>
       <p className="fine">This preview follows fixed rules, so it only knows what is listed here. Free chat with Claude is not connected yet.</p>
     </div>
   )
