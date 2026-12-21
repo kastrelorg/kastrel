@@ -13,6 +13,8 @@ export const metadata: Metadata = {
   alternates: { canonical: './' }, // each page names its own address, also when opened on the vercel.app one
   title: { default: 'Kastrel', template: '%s | Kastrel' },
   description: 'A trading chart with an agent that reads it with you, leaves its notes on the candles, and says so when it was wrong.',
+  openGraph: { siteName: 'Kastrel', type: 'website', images: [{ url: '/og.jpg', width: 1200, height: 630, alt: 'Kastrel: the chart has a mind of its own' }] },
+  twitter: { card: 'summary_large_image' },
 }
 export const viewport: Viewport = { themeColor: '#0d0d0d', width: 'device-width', initialScale: 1 }
 
