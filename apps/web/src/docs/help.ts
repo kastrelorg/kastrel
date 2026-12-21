@@ -1,0 +1,106 @@
+import { DEFAULT_RULES } from '@kestrel/campaign'
+import { pct } from '../lib/format.ts'
+import { WORDS } from '../lib/words.ts'
+import type { DocPage } from './page.ts'
+
+const { risk } = DEFAULT_RULES
+
+const MORE: [string, string][] = [
+  ['Ask, bid', 'The lowest price somebody sells at, and the highest price somebody buys at. The gap between them is the spread.'],
+  ['Backtest', 'Running a rule over old prices to see what it would have done.'],
+  ['Basis point, bps', 'A hundredth of a percent. 5 bps is 0.05%.'],
+  ['Candle', 'One slice of time on the chart: where price opened, how high and low it went, and where it closed.'],
+  ['Drawdown', 'How far an account has fallen from its highest point.'],
+  ['Equity', 'Your free balance plus what your open positions are worth right now.'],
+  ['KOL', 'Key opinion leader. Here: a public account whose owner put an X handle in its name.'],
+  ['Long, short', 'Long earns when price rises. Short earns when price falls.'],
+  ['Margin', 'The money you put into one trade.'],
+  ['Mark price', 'The fair price the exchange works out. Stops, targets and liquidations follow it, so one odd trade cannot trigger them.'],
+  ['Open interest', 'The size of all positions open in a market.'],
+  ['Order book', 'All the buy and sell orders waiting at each price.'],
+  ['Perp', 'A perpetual future. It follows the price of a coin, never expires, and you do not own the coin.'],
+  ['R', 'What one trade risks, from the entry to the stop. Winning 2R means winning twice that.'],
+  ['Slippage', 'The difference between the price you saw and the price you got.'],
+  ['Swing', 'A peak or a dip that stands out from the candles on both sides.'],
+  ['Wick', 'The thin line of a candle: prices that were reached but not held.'],
+]
+
+const glossary = [...WORDS.map(w => [w.name, w.text] as const), ...MORE].sort((a, b) => a[0].localeCompare(b[0], 'en'))
+
+export const helpPages: DocPage[] = [
+  {
+    slug: 'faq',
+    title: 'Questions and problems',
+    lead: 'Short answers to what people ask first, and what to do when something does not work.',
+    body: `
+## Is this real money?
+
+No. Prices are real, the money is not. You cannot deposit, withdraw or lose anything today.
+
+## Do I need a wallet or an account?
+
+No. Open [the chart](/app) and start. Sign-in comes later.
+
+## Is Kestrel an AI?
+
+Not yet in the sense you probably mean. Today it follows fixed rules to read a chart. The plan is for Claude to do the reasoning once there is sign-in. [How it reads a chart](/docs/agent)
+
+## Will it make me money?
+
+Do not count on it. [Our own test](/docs/backtest) found no setup that beats a coin flip after fees.
+
+## Can it trade by itself?
+
+No. It can suggest an order, and you approve every single one.
+
+## When does $KSTR launch?
+
+There is no date. There is no token today either, so be careful with anyone who sells one.
+
+## My account is gone
+
+It lives in the browser you used. Look there, on the same device, outside a private window. If the site data was cleared, it cannot be restored.
+
+## It says trading is open in another tab
+
+The practice account runs in one tab at a time. Close the other tab and this one takes over.
+
+## It says it is still catching up
+
+It is replaying the candles you missed while you were away. That market trades again once they are loaded.
+
+## A position closed while I was away
+
+A stop, a target or the liquidation price was reached. It is under History with the time and the price.
+
+## Kestrel does not suggest an order
+
+That is normal. It only does while a setup is fresh, and only on 15m, 1h and 4h. Also check that it is on "Suggest orders" under Help, and that it is not stopped.
+
+## My order is refused
+
+The ticket says why. [All the reasons](/docs/fair-play#if-an-order-is-refused)
+
+## My run is over
+
+You crossed a loss line: ${pct(risk.maxDailyLoss, 0)} in one day, or ${pct(risk.maxDrawdown, 0)} from the top. Press **Start over** on the [Season page](/app/season) for a new run. It erases the old one, so download the history first if you want to keep it.
+
+## The candles or prices do not load
+
+They come straight from Hyperliquid. Press **Try again**. If it stays empty, a firewall, a VPN or a blocker may stop the connection to hyperliquid.xyz.
+
+## The chart is full of lines
+
+Untick a few indicators, or press the eye on the left to hide all drawings. "clear", typed to Kestrel, removes its own marks.
+`,
+  },
+  {
+    slug: 'glossary',
+    title: 'Glossary',
+    lead: 'Trading words in one or two plain sentences. You can also ask Kestrel "what is a CHoCH?".',
+    body: `
+| Word | What it means |
+${glossary.map(([a, b]) => `| **${a}** | ${b} |`).join('\n')}
+`,
+  },
+]
