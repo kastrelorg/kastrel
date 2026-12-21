@@ -1,4 +1,4 @@
-import type { Candle } from '@kestrel/market'
+import type { Candle } from '@kastrel/market'
 
 /**
  * Price path inside one candle. An up candle is assumed to dip before it rallies and a down candle

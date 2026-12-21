@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { DEFAULT_RULES } from '@kestrel/campaign'
+import { DEFAULT_RULES } from '@kastrel/campaign'
 import { access, account, say, startOver } from '../lib/account.ts'
 import { pct, reasonText, usd, usdCompact, when } from '../lib/format.ts'
 import { eligibleVolume } from '../lib/ledger.ts'

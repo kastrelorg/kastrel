@@ -15,7 +15,7 @@ export default function DocsLayout({ children }: { children: ReactNode }) {
       <header className="docs-top">
         {/* the landing page is a static file outside the app router */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="brand" href="/" aria-label="Kestrel home"><Logo /><span>Kestrel</span></a>
+        <a className="brand" href="/" aria-label="Kastrel home"><Logo /><span>Kastrel</span></a>
         <Link className="docs-tag" href="/docs">Docs</Link>
         <DocsSearch />
         <Link className="btn primary launch" href="/app">Launch app</Link>

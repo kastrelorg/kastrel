@@ -5,7 +5,7 @@ import type { NextConfig } from 'next'
 const repo = join(import.meta.dirname, '..', '..')
 
 const config: NextConfig = {
-  transpilePackages: ['@kestrel/agent', '@kestrel/campaign', '@kestrel/market', '@kestrel/paper-engine'],
+  transpilePackages: ['@kastrel/agent', '@kastrel/campaign', '@kastrel/market', '@kastrel/paper-engine'],
   turbopack: { root: repo },
   outputFileTracingRoot: repo,
   poweredByHeader: false,

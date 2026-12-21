@@ -1,4 +1,4 @@
-import { parseFeed, seriesFor, type EconEvent, type Get, type Skipped, type Value } from '@kestrel/market'
+import { parseFeed, seriesFor, type EconEvent, type Get, type Skipped, type Value } from '@kastrel/market'
 
 /*
  * Keeps the economic calendar: the weekly feed every 30 minutes (it covers the current week only,

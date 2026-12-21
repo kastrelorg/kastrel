@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { memo, useState } from 'react'
-import { equity as equityOf, liquidationPrice, type Position } from '@kestrel/paper-engine'
+import { equity as equityOf, liquidationPrice, type Position } from '@kastrel/paper-engine'
 import { account, cancelOrder, closePosition, say, setStops, type Result } from '../lib/account.ts'
 import { coinOf, num, pct, price, reasonText, signedPct, signedUsd, usd, when } from '../lib/format.ts'
 import { ctxs, type Coin } from '../lib/live.ts'
@@ -40,7 +40,7 @@ export function BottomTabs() {
         {tab === 'journal' && (s.journal.length ? (
           <table className="data"><thead><tr><th>Time, UTC</th><th>Tool</th><th>Decision</th><th>Why</th><th>Input</th></tr></thead>
             <tbody>{s.journal.map((j, i) => <tr key={`${j.at}-${i}`}><td>{when(j.at)}</td><td>{j.tool}</td><td className={j.decision === 'denied' || j.decision === 'declined' ? 'down' : ''}>{j.decision}</td><td>{j.why.replaceAll('_', ' ')}</td><td className="clip" title={j.input}>{j.input}</td></tr>)}</tbody></table>
-        ) : <p className="empty">Every tool Kestrel calls is written down here, with the decision and the reason.</p>)}
+        ) : <p className="empty">Every tool Kastrel calls is written down here, with the decision and the reason.</p>)}
       </div>
     </section>
   )
@@ -64,7 +64,7 @@ const PositionRow = memo(function PositionRow({ p }: { p: Position }) {
   }
   return (
     <tr>
-      <td><button className="go" onClick={() => view.update(v => ({ ...v, coin: coinOf(p.market) as Coin }))}><b className={p.side === 'long' ? 'up' : 'down'}>{p.side === 'long' ? 'Long' : 'Short'}</b> {p.market}</button> <span className="mute">{num(p.leverage, 0)}x</span>{p.openedBy === 'agent' && <span className="by" role="img" aria-label="Opened by Kestrel" title="Opened by Kestrel"><Logo size={13} /></span>}</td>
+      <td><button className="go" onClick={() => view.update(v => ({ ...v, coin: coinOf(p.market) as Coin }))}><b className={p.side === 'long' ? 'up' : 'down'}>{p.side === 'long' ? 'Long' : 'Short'}</b> {p.market}</button> <span className="mute">{num(p.leverage, 0)}x</span>{p.openedBy === 'agent' && <span className="by" role="img" aria-label="Opened by Kastrel" title="Opened by Kastrel"><Logo size={13} /></span>}</td>
       <td>{usd(p.qty * p.entry, 0)} <span className="mute">on {usd(margin)}</span></td>
       <td>{px(p.entry)}</td><td>{ctx ? px(ctx.mark) : '...'}</td>
       <td className="caution">{liq > 0 ? px(liq) : 'None'}{ctx && liq > 0 && <span className="mute away"> {pct(Math.abs(ctx.mark - liq) / ctx.mark)}</span>}</td>

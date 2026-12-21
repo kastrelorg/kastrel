@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { BIG_CAPS, liquidationPrice, tierFor, worstOf } from '@kestrel/paper-engine'
+import { BIG_CAPS, liquidationPrice, tierFor, worstOf } from '@kastrel/paper-engine'
 import { access, account, openPosition, placeOrder, say } from '../lib/account.ts'
 import { placedByHand } from '../lib/agent.ts'
 import { num, price, reasonText, usd } from '../lib/format.ts'

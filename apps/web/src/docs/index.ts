@@ -11,7 +11,7 @@ import { tradingPages } from './trading.ts'
 export const GROUPS: { name: string; pages: DocPage[] }[] = [
   { name: 'Start', pages: startPages },
   { name: 'The chart', pages: chartPages },
-  { name: 'Kestrel, the agent', pages: agentPages },
+  { name: 'Kastrel, the agent', pages: agentPages },
   { name: 'Trading', pages: tradingPages },
   { name: 'Season and token', pages: seasonPages },
   { name: 'Safety', pages: safetyPages },

@@ -1,7 +1,7 @@
 import {
   bollinger, computeSeries, detectStructure, FIB, fibPrice, FILTERS, givenBack, highImpactNear, ichimoku, ICHIMOKU_SHIFT, INTERVAL_MS,
   killzone, lastLeg, newYorkClock, pivots, rangePosition, relevant, stochastic, supertrend, surprise, type Candle, type EconEvent, type Interval, type Structure,
-} from '@kestrel/market'
+} from '@kastrel/market'
 
 /*
  * Server-side tool implementations. Data comes in through `Sources` so the same code runs against

@@ -1,4 +1,4 @@
--- Kestrel schema, Postgres 16.
+-- Kastrel schema, Postgres 16.
 -- Money is numeric, never float. On-chain amounts are base units in numeric(78,0).
 -- Ledger and journal tables are append-only: a correction is a new row.
 
@@ -32,7 +32,7 @@ create table passkeys (
 
 -- ───────────────────────── custody ─────────────────────────
 
--- One KestrelWallet contract per account (packages/chain). The user's own key owns it; the agent's
+-- One KastrelWallet contract per account (packages/chain). The user's own key owns it; the agent's
 -- signer may be its operator, swap-only inside caps the owner sets. We hold no key that can move
 -- funds out of it.
 create table wallets (
@@ -53,7 +53,7 @@ create table chain_entries (
   kind          text not null check (kind in ('deposit', 'withdrawal', 'swap')),
   token         text not null,
   amount        numeric(78, 0) not null check (amount <> 0),  -- signed base units, positive into the wallet
-  usd_value     numeric(38, 8) not null,          -- signed, at the price when read (TWAP for KSTR)
+  usd_value     numeric(38, 8) not null,          -- signed, at the price when read (TWAP for KASTR)
   counterparty  text not null,                    -- sender of a deposit, recipient of a withdrawal, caller of a swap
   block_number  bigint not null,
   block_hash    text not null,
@@ -69,7 +69,7 @@ create view held_deposits as
   from chain_entries where status = 'posted' and kind in ('deposit', 'withdrawal')
   group by account_id;
 
--- Owner actions the platform submits for the user (KestrelWallet.relay), so a user with no HYPE for
+-- Owner actions the platform submits for the user (KastrelWallet.relay), so a user with no HYPE for
 -- gas can still withdraw or change settings. The owner's signature is the authority: we can delay
 -- one, never alter it, and the owner can always send the same call directly.
 create table relays (
@@ -91,7 +91,7 @@ create table relays (
 create table ledger_entries (
   id          bigint generated always as identity primary key,
   account_id  uuid not null references accounts,
-  asset       text not null,                      -- KSTR, HYPE, USDC on chain; USD is the paper trading balance
+  asset       text not null,                      -- KASTR, HYPE, USDC on chain; USD is the paper trading balance
   amount      numeric(38, 18) not null,           -- signed
   kind        text not null check (kind in (
                 'deposit', 'withdrawal', 'swap', 'season_grant',
@@ -109,7 +109,7 @@ create view balances as
 -- ───────────────────────── paper trading ─────────────────────────
 
 create table markets (
-  id                text primary key,             -- BTC-PERP, KSTR-PERP
+  id                text primary key,             -- BTC-PERP, KASTR-PERP
   base              text not null,
   price_source      text not null check (price_source in ('hyperliquid', 'pool')),
   max_leverage      int not null,
@@ -144,9 +144,9 @@ create table seasons (
   min_eligible_trades int not null default 5,
   max_drawdown      numeric not null default 0.3 check (max_drawdown > 0 and max_drawdown < 1),
   max_daily_loss    numeric not null default 0.1 check (max_daily_loss > 0 and max_daily_loss < 1),
-  -- share of total KSTR supply in basis points; all seasons together stay within 200 (checked in code)
+  -- share of total KASTR supply in basis points; all seasons together stay within 200 (checked in code)
   pool_supply_bps   int not null check (pool_supply_bps > 0 and pool_supply_bps <= 200),
-  pool_amount       numeric(78, 0),               -- KSTR base units, fixed from supply when scoring starts
+  pool_amount       numeric(78, 0),               -- KASTR base units, fixed from supply when scoring starts
   weights           jsonb not null,
   status            text not null default 'upcoming'
                     check (status in ('upcoming', 'live', 'scoring', 'published', 'claimable', 'closed')),

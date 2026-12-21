@@ -1,10 +1,10 @@
 # chain
 
-Elysium (chain 99901, gas HYPE) and the contracts that hold users' real funds. Later also the KSTR token and the season claim.
+Elysium (chain 99901, gas HYPE) and the contracts that hold users' real funds. Later also the KASTR token and the season claim.
 
 ## The wallet
 
-Each account gets one `KestrelWallet`, deployed by `KestrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). The user deposits to it, and only the user can take anything out.
+Each account gets one `KastrelWallet`, deployed by `KastrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). The user deposits to it, and only the user can take anything out.
 
 | Role | Who | Can |
 |---|---|---|
@@ -25,8 +25,8 @@ What it guards against:
 
 | Path | Holds |
 |---|---|
-| `contracts/KestrelWallet.sol` | the wallet |
-| `contracts/KestrelWalletFactory.sol` | CREATE2 deployment, `predict`, the guardian pause |
+| `contracts/KastrelWallet.sol` | the wallet |
+| `contracts/KastrelWalletFactory.sol` | CREATE2 deployment, `predict`, the guardian pause |
 | `contracts/IPoolManager.sol` | the slice of Uniswap v4 the wallet calls |
 | `contracts/test/` | Foundry tests against a mock pool manager that keeps v4's delta accounting |
 | `src/abi.ts` | the ABIs, checked by a test against the functions, events and errors the Solidity declares |

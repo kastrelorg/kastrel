@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/chain",
+  "name": "@kastrel/chain",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",

@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/agent",
+  "name": "@kastrel/agent",
   "private": true,
   "type": "module",
   "exports": {
@@ -13,6 +13,6 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
-    "@kestrel/market": "workspace:*"
+    "@kastrel/market": "workspace:*"
   }
 }

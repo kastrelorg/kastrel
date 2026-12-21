@@ -2,7 +2,7 @@
 
 Snapshot taken 2026-12-18. Items marked **verify** come from secondary sources and must be checked against the primary docs before we build on them.
 
-## 1. Elysium (where $KSTR launches)
+## 1. Elysium (where $KASTR launches)
 
 | | |
 |---|---|
@@ -33,7 +33,7 @@ Uniswap v4 on Elysium, found from swap logs on 2026-12-19 (head block 27,288,007
 |---|---|
 | PoolManager candidates | `0x5c54a7293d96b11a29a0256ee8dfdbc3059637da`, about 26,000 swaps in the last 30,000 blocks; `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`, about 6,500. Both carry 24,009 bytes of code and answer v4's `unlock`, `swap`, `sync`, `settle`, `take`, `extsload`, `initialize` and `protocolFeeController`; `owner()` returns zero on both |
 | Recent pools | native HYPE (currency0 = zero address) against new tokens, fee 0, tick spacing 200, hooks `0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC`, most likely a launchpad's |
-| For us | The wallet contract takes its PoolManager at deployment (`POOL_MANAGER`), so the choice is made once per factory. **Verify** which one KSTR's pool lives on, and fork-test a swap through it, before deploying |
+| For us | The wallet contract takes its PoolManager at deployment (`POOL_MANAGER`), so the choice is made once per factory. **Verify** which one KASTR's pool lives on, and fork-test a swap through it, before deploying |
 
 Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782), and viem's `elysiumTestnet` export points at the unrelated one, so define the chain by hand. Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
 
@@ -45,10 +45,10 @@ Why it fits us: the users we want already live in the Hyperliquid ecosystem, and
 |---|---|---|---|
 | **Hyperliquid `/info` + WS** | Primary feed for BTC, ETH, SOL, HYPE and other big caps. `candleSnapshot` for history (last 5000 candles), `candle` and `allMids` subscriptions for live | none | REST: 1200 weight/min per IP. WS: about 100 connections, 1000 subscriptions per IP (**verify**) |
 | **Binance spot public** | Backup feed, deeper history via `data.binance.vision` | none | IP-weighted; a single WS connection lives 24h; 429 then 418 ban if you ignore backoff |
-| **GeckoTerminal** | $KSTR pool candles once indexed | none | 30 calls/min, beta, "not for production polling". Elysium support **not confirmed** |
-| **Elysium RPC directly** | $KSTR price of record: read pool state and swap logs, compute our own TWAP | none | Public RPC for dev, paid RPC in prod |
+| **GeckoTerminal** | $KASTR pool candles once indexed | none | 30 calls/min, beta, "not for production polling". Elysium support **not confirmed** |
+| **Elysium RPC directly** | $KASTR price of record: read pool state and swap logs, compute our own TWAP | none | Public RPC for dev, paid RPC in prod |
 
-Decision: big caps come from Hyperliquid over one server-side WebSocket that fans out to clients (never one socket per browser). $KSTR mark price is computed by us from on-chain pool data, because it is the input to paper liquidations and must not depend on a third-party indexer.
+Decision: big caps come from Hyperliquid over one server-side WebSocket that fans out to clients (never one socket per browser). $KASTR mark price is computed by us from on-chain pool data, because it is the input to paper liquidations and must not depend on a third-party indexer.
 
 ## 3. Claude API (the agent)
 
@@ -70,14 +70,14 @@ Tool surface (implemented in `packages/agent/src/tools.ts`, design in [SYSTEM.md
 
 There is no withdraw, transfer or key tool. Approvals are not a tool either: the loop saves the turn and resumes when the user taps.
 
-## 4. Paper perps on $KSTR
+## 4. Paper perps on $KASTR
 
 There is no canonical formula. Every venue documents its own, so we pick one and publish it.
 
 - **Margin mode**: isolated only (simplest to explain, no cross-position contagion).
 - **Leverage**: up to 2000x, with notional caps that shrink as leverage grows (see [SYSTEM.md](SYSTEM.md#4-paper-engine)).
 - **Liquidation**: maintenance rate `m = min(0.5%, 0.5 / L)`, so it never eats more than half the initial margin even at 2000x. Long `entry × (1 − 1/L) ÷ (1 − m)`, short `entry × (1 + 1/L) ÷ (1 + m)`, checked against the **mark price**, never the last trade. Implemented and tested in `packages/paper-engine/src/math.ts`.
-- **Mark price**: 5 minute TWAP of the $KSTR pool, plus a circuit breaker that freezes liquidations when the spot price jumps more than a set percent inside one block window. A thin, newly launched pool is easy to push around, and paper rewards make that worth doing.
+- **Mark price**: 5 minute TWAP of the $KASTR pool, plus a circuit breaker that freezes liquidations when the spot price jumps more than a set percent inside one block window. A thin, newly launched pool is easy to push around, and paper rewards make that worth doing.
 - **Funding**: hourly, from the paper open-interest skew (crowded side pays). Funding moves margin, so it also moves the liquidation price.
 - **Fees**: simulated taker fee so the scoreboard is not won by churn.
 - **Ledger**: Postgres. Every fill, funding payment and liquidation is an append-only row, so season scores can be recomputed from scratch.

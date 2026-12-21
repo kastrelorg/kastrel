@@ -1,10 +1,10 @@
-import { fred, hyperliquidFeed, type EconEvent, type Get } from '@kestrel/market'
-import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kestrel/paper-engine'
+import { fred, hyperliquidFeed, type EconEvent, type Get } from '@kastrel/market'
+import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kastrel/paper-engine'
 import type { Hex } from 'viem'
 import { createBus } from './bus.ts'
 import { fillActuals, memoryCalendar, refreshCalendar } from './calendar.ts'
 import { recheck, scanOnce, type Token } from './indexer.ts'
-import { kstrWatcher } from './kstr.ts'
+import { kastrWatcher } from './kastr.ts'
 import { jsonRpc } from './rpc.ts'
 import { every, settleFunding } from './scheduler.ts'
 import { memoryStore, type WriterEvent } from './store.ts'
@@ -80,7 +80,7 @@ function poll(ms: number, fn: () => Promise<unknown>, label: string) {
 
 const calendar = memoryCalendar()
 const DAY = 86_400_000
-const get: Get = url => fetch(url, { headers: { 'user-agent': 'kestrel-worker' } })
+const get: Get = url => fetch(url, { headers: { 'user-agent': 'kastrel-worker' } })
 const publishCalendar = async () => bus.emit('calendar', await calendar.between(Date.now() - 7 * DAY, Date.now() + 14 * DAY))
 const refreshCal = async () => {
   const r = await refreshCalendar(get, calendar)
@@ -100,30 +100,30 @@ if (env.FRED_API_KEY) {
 if (env.ELYSIUM_RPC_URL) {
   if (!env.ELYSIUM_CHAIN_ID) throw new Error('ELYSIUM_CHAIN_ID is required with ELYSIUM_RPC_URL')
   const rpc = jsonRpc(env.ELYSIUM_RPC_URL)
-  let kstrMark: number | undefined
+  let kastrMark: number | undefined
 
-  if (env.KSTR_STATE_VIEW && env.KSTR_POOL_ID) {
-    const paired = env.KSTR_PAIRED_WITH ?? 'HYPE'
-    const read = kstrWatcher(rpc, {
-      stateView: env.KSTR_STATE_VIEW as Hex,
-      poolId: env.KSTR_POOL_ID as Hex,
-      decimals0: Number(env.KSTR_POOL_DECIMALS0 ?? 18),
-      decimals1: Number(env.KSTR_POOL_DECIMALS1 ?? 18),
-      invert: env.KSTR_POOL_INVERT === 'true',
+  if (env.KASTR_STATE_VIEW && env.KASTR_POOL_ID) {
+    const paired = env.KASTR_PAIRED_WITH ?? 'HYPE'
+    const read = kastrWatcher(rpc, {
+      stateView: env.KASTR_STATE_VIEW as Hex,
+      poolId: env.KASTR_POOL_ID as Hex,
+      decimals0: Number(env.KASTR_POOL_DECIMALS0 ?? 18),
+      decimals1: Number(env.KASTR_POOL_DECIMALS1 ?? 18),
+      invert: env.KASTR_POOL_INVERT === 'true',
       twapMs: 300_000,
       maxDeviation: 0.05,
     }, () => (paired === 'USDC' ? 1 : mids.get('HYPE')))
     poll(1000, async () => {
       const quote = await read()
       if (!quote) return
-      kstrMark = quote.mark
-      bus.emit('quote', { market: 'KSTR-PERP', quote })
-      await writer.quote('KSTR-PERP', quote)
-    }, 'kstr pool read')
+      kastrMark = quote.mark
+      bus.emit('quote', { market: 'KASTR-PERP', quote })
+      await writer.quote('KASTR-PERP', quote)
+    }, 'kastr pool read')
   }
 
   const tokens: Token[] = []
-  if (env.KSTR_TOKEN_ADDRESS) tokens.push({ address: env.KSTR_TOKEN_ADDRESS, symbol: 'KSTR', decimals: 18 })
+  if (env.KASTR_TOKEN_ADDRESS) tokens.push({ address: env.KASTR_TOKEN_ADDRESS, symbol: 'KASTR', decimals: 18 })
   if (env.USDC_TOKEN_ADDRESS) tokens.push({ address: env.USDC_TOKEN_ADDRESS, symbol: 'USDC', decimals: 6 })
   const deps = {
     rpc, store,
@@ -135,8 +135,8 @@ if (env.ELYSIUM_RPC_URL) {
         return hype
       }
       // valued at the TWAP mark, so a deposit cannot be inflated by pumping the pool for one block
-      if (kstrMark === undefined) throw new Error('no KSTR mark yet; the deposit waits for one')
-      return kstrMark
+      if (kastrMark === undefined) throw new Error('no KASTR mark yet; the deposit waits for one')
+      return kastrMark
     },
   }
   // ~7 blocks a second: 2000 blocks is under 5 minutes, and the safe line moves in batch-sized jumps

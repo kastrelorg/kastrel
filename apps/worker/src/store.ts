@@ -1,4 +1,4 @@
-import type { EngineEvent, Order, Position } from '@kestrel/paper-engine'
+import type { EngineEvent, Order, Position } from '@kastrel/paper-engine'
 
 export type WriterEvent =
   | EngineEvent
@@ -15,7 +15,7 @@ export interface ChainRow {
   token: string
   /** signed base units: positive into the wallet */
   amount: bigint
-  /** signed USD at the price when posted (the TWAP mark for KSTR) */
+  /** signed USD at the price when posted (the TWAP mark for KASTR) */
   usd: number
   /** sender of a deposit, recipient of a withdrawal, the caller of a swap */
   counterparty: string

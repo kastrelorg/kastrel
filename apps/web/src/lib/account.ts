@@ -1,12 +1,13 @@
-import { INTERVAL_MS, type Interval } from '@kestrel/market'
-import { DEFAULT_RULES, watchRisk } from '@kestrel/campaign'
+import { INTERVAL_MS, type Interval } from '@kastrel/market'
+import { DEFAULT_RULES, watchRisk } from '@kastrel/campaign'
 import {
   applyFunding, BIG_CAPS, liquidationPrice, onQuote, submitCancel, submitClose, submitOpen, submitPlace,
   type Ctx, type EngineEvent, type Order, type Side, type Venue,
-} from '@kestrel/paper-engine'
+} from '@kastrel/paper-engine'
 import { accountEquity, closedTrade, freshSnapshot, ME, replay, venueFrom, type JournalRow, type Snapshot } from './ledger.ts'
 import { coinOf } from './format.ts'
 import { COINS, ctxs, onMark, quoteOf, rest, type Coin } from './live.ts'
+import { saved } from './saved.ts'
 import { signal } from './signal.ts'
 
 /*
@@ -14,7 +15,7 @@ import { signal } from './signal.ts'
  * localStorage: there is no sign-in yet, so nothing here leaves the device or counts for a season.
  */
 
-const KEY = 'kestrel.account.v1'
+const KEY = 'kastrel.account.v1'
 const HOUR = 3_600_000
 
 export const account = signal<Snapshot>(freshSnapshot(DEFAULT_RULES.startBalanceUsd, 0))
@@ -39,7 +40,7 @@ function ctxFor(coin: Coin): Ctx | null {
 }
 
 function read(): Snapshot {
-  const raw = localStorage.getItem(KEY)
+  const raw = saved(KEY)
   if (!raw) return freshSnapshot(DEFAULT_RULES.startBalanceUsd, Date.now())
   const s = JSON.parse(raw) as Snapshot
   if (s.v !== 1) throw new Error(`unknown account version ${s.v}`)
@@ -64,7 +65,7 @@ function publish(change: Partial<Snapshot> = {}, save = true) {
   }
 }
 
-const CLOSED: Record<string, string> = { take_profit: 'Target hit', stop_loss: 'Stop hit', liquidation: 'Liquidated', user: 'Closed', agent: 'Closed by Kestrel' }
+const CLOSED: Record<string, string> = { take_profit: 'Target hit', stop_loss: 'Stop hit', liquidation: 'Liquidated', user: 'Closed', agent: 'Closed by Kastrel' }
 
 /** Books what the engine did. Returns true when anything changed. */
 function book(events: EngineEvent[], quiet = false): boolean {
@@ -173,7 +174,7 @@ export function startAccount() {
     try { account.set(read()) } catch (e) { broken(e) }
   }, 400)
   let holding = false
-  void navigator.locks.request('kestrel-account', async () => {
+  void navigator.locks.request('kastrel-account', async () => {
     holding = true
     clearTimeout(waiting)
     await run().catch(broken)

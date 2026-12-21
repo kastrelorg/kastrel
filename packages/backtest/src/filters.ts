@@ -1,4 +1,4 @@
-import { FILTERS } from '@kestrel/market'
+import { FILTERS } from '@kastrel/market'
 import { wilson } from './metrics.ts'
 
 /*

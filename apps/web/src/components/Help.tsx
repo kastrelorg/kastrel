@@ -1,5 +1,5 @@
 'use client'
-import type { Level } from '@kestrel/agent/tools'
+import type { Level } from '@kastrel/agent/tools'
 import { ask, helpOpen, limits, setLimits } from '../lib/agent.ts'
 import { useSignal } from '../lib/signal.ts'
 import { EXAMPLES, MAY, WORDS } from '../lib/words.ts'
@@ -9,12 +9,12 @@ import { Icon } from './icons.tsx'
 export function Help() {
   const l = useSignal(limits)
   return (
-    <div className="help scroll" id="kestrel-help">
+    <div className="help scroll" id="kastrel-help">
       <button className="back" onClick={() => helpOpen.set(false)}>{Icon.fold}Back to chat</button>
 
       <h3>How it works</h3>
       <ol>
-        <li>Tap <b>Read this chart</b>. Kestrel marks the levels it sees and pins a few notes.</li>
+        <li>Tap <b>Read this chart</b>. Kastrel marks the levels it sees and pins a few notes.</li>
         <li>Tap a note to see what would prove it wrong.</li>
         <li>If it finds a setup, it fills in an order for you. Nothing is placed until you approve.</li>
       </ol>
@@ -22,8 +22,8 @@ export function Help() {
       <h3>Try asking</h3>
       <ul className="try">{EXAMPLES.map(x => <li key={x}><button onClick={() => ask(x)}>{x}{Icon.send}</button></li>)}</ul>
 
-      <h3>What Kestrel may do</h3>
-      <div className="may-list" role="radiogroup" aria-label="What Kestrel may do">
+      <h3>What Kastrel may do</h3>
+      <div className="may-list" role="radiogroup" aria-label="What Kastrel may do">
         {MAY.map((x, i) => (
           <button key={x.name} role="radio" aria-checked={l.level === i} onClick={() => setLimits({ level: i as Level })}><i /><span><b>{x.name}</b>{x.does}</span></button>
         ))}

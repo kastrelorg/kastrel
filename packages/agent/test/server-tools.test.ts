@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseFeed, parseValue, type Candle } from '@kestrel/market'
+import { parseFeed, parseValue, type Candle } from '@kastrel/market'
 import { makeServerTools, type Sources } from '../src/server-tools.ts'
 
 // releases around the fake clock (79 * H + 1000): CPI 20 minutes ahead, PPI an hour back with its actual

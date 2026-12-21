@@ -1,12 +1,12 @@
 import {
   allocate, applyReferrals, breaches, clusters, DEFAULT_RULES, mirroredPairs, missing, qualifies, scoreSeason, worstDailyLoss,
   type Breach, type Missing, type OpenRecord, type SeasonRules, type SeasonStats,
-} from '@kestrel/campaign'
-import { INTERVAL_MS, type Candle, type Structure } from '@kestrel/market'
+} from '@kastrel/campaign'
+import { INTERVAL_MS, type Candle, type Structure } from '@kastrel/market'
 import {
   DEFAULT_GUARDS, liquidationPrice, newVenue, onQuote, scoringEligible, submitClose, submitOpen, tierFor,
   type Ctx, type EngineEvent, type Market, type Side,
-} from '@kestrel/paper-engine'
+} from '@kastrel/paper-engine'
 import { maxDrawdown } from './metrics.ts'
 import { barPath, withTriggers } from './path.ts'
 import { rng, SETUPS, type Strategy } from './strategies.ts'

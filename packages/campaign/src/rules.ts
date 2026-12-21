@@ -145,7 +145,7 @@ export function watchRisk(w: RiskWatch | undefined, equity: number, now: number,
 
 export interface SeasonPool {
   season: number
-  /** share of total KSTR supply, in basis points (100 = 1%) */
+  /** share of total KASTR supply, in basis points (100 = 1%) */
   supplyBps: number
 }
 

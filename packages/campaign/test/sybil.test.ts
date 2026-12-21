@@ -12,7 +12,7 @@ test('shared signals join accounts transitively', () => {
 test('linked accounts taking both sides are flagged', () => {
   const c = clusters(['a', 'b', 'x'], [['a', 'b']])
   const o = (account: string, side: 'long' | 'short', notional: number, openedAt: number): OpenRecord =>
-    ({ account, market: 'KSTR-PERP', side, notional, openedAt })
+    ({ account, market: 'KASTR-PERP', side, notional, openedAt })
   const pairs = mirroredPairs([
     o('a', 'long', 1000, 0),
     o('b', 'short', 960, 4000),

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { checkCooldown, checkNonce, checkQuote, checkRate, churnRatio, forfeits } from '../src/guards.ts'
-import { KSTR_PERP } from '../src/markets.ts'
+import { KASTR_PERP } from '../src/markets.ts'
 import type { Position } from '../src/types.ts'
 
 test('the seventh open inside a minute is refused, then allowed again', () => {
@@ -33,9 +33,9 @@ test('a signed request cannot be replayed or reused late', () => {
 
 test('degen profit inside the hold is forfeited, losses are not', () => {
   const p = { degen: true, openedAt: 0 } as Position
-  assert.equal(forfeits(p, KSTR_PERP, 30_000, 5), true)
-  assert.equal(forfeits(p, KSTR_PERP, 30_000, -5), false)
-  assert.equal(forfeits(p, KSTR_PERP, 61_000, 5), false)
+  assert.equal(forfeits(p, KASTR_PERP, 30_000, 5), true)
+  assert.equal(forfeits(p, KASTR_PERP, 30_000, -5), false)
+  assert.equal(forfeits(p, KASTR_PERP, 61_000, 5), false)
 })
 
 test('churn ratio flags flip trading', () => {

@@ -1,8 +1,9 @@
-import type { Candle, Interval } from '@kestrel/market'
-import { BIG_CAPS } from '@kestrel/paper-engine'
+import type { Candle, Interval } from '@kastrel/market'
+import { BIG_CAPS } from '@kastrel/paper-engine'
 import { isIndicator, type IndicatorId } from './chart/indicators.ts'
 import type { Stage } from './chart/stage.ts'
 import { INTERVALS, isCoin, type Coin } from './live.ts'
+import { saved } from './saved.ts'
 import { signal } from './signal.ts'
 
 /** What the user is looking at. The agent reads the same view, so it never talks about another chart. */
@@ -20,11 +21,11 @@ export const marketId = (coin: Coin) => BIG_CAPS[coin].id
 export interface TicketForm { side: 'long' | 'short'; type: 'market' | 'limit' | 'stop'; margin: string; leverage: string; price: string; tp: string; sl: string }
 export const ticket = signal<TicketForm>({ side: 'long', type: 'market', margin: '500', leverage: '10', price: '', tp: '', sl: '' })
 
-const KEY = 'kestrel.view.v1'
+const KEY = 'kastrel.view.v1'
 
 export function loadView() {
   try {
-    const s = JSON.parse(localStorage.getItem(KEY) ?? '{}') as { coin?: string; interval?: string; indicators?: string[]; news?: boolean }
+    const s = JSON.parse(saved(KEY) ?? '{}') as { coin?: string; interval?: string; indicators?: string[]; news?: boolean }
     if (isCoin(s.coin) && INTERVALS.includes(s.interval as never)) view.set({ coin: s.coin, interval: s.interval as Interval })
     if (s.indicators) indicators.set(s.indicators.filter(isIndicator))
     if (s.news !== undefined) showNews.set(s.news)

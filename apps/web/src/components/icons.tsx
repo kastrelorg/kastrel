@@ -27,11 +27,11 @@ export const Icon = {
   power: svg(<><path d="M9 2.6v5.8" /><path d="M5.2 4.8a5.6 5.6 0 107.6 0" /></>),
 }
 
-/** The kestrel mark, as on the landing page. */
+/** The kastrel mark, as on the landing page. */
 export const Logo = ({ size = 26 }: { size?: number }) => (
   <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
-    <defs><linearGradient id="kestrel-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffdcae" /><stop offset="1" stopColor="#e08a33" /></linearGradient></defs>
-    <path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="url(#kestrel-amber)" />
+    <defs><linearGradient id="kastrel-amber" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#ffdcae" /><stop offset="1" stopColor="#e08a33" /></linearGradient></defs>
+    <path d="M3 20 13.5 9.5a3.5 3.5 0 0 1 5 0L29 20l-4.2 1.6L16 13l-8.8 8.6Z" fill="url(#kastrel-amber)" />
     <circle cx="16" cy="24" r="3" fill="var(--accent)" />
   </svg>
 )

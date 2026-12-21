@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: 'Wallet' }
 export default function Wallet() {
   return (
     <main className="page narrow">
-      <header className="page-head"><h1>Wallet</h1><p>Deposits are not open yet. Do not send anything to an address that claims to be Kestrel.</p></header>
+      <header className="page-head"><h1>Wallet</h1><p>Deposits are not open yet. Do not send anything to an address that claims to be Kastrel.</p></header>
       <section className="card lit">
         <h2>What has to happen first</h2>
         <ol className="steps">
@@ -19,14 +19,14 @@ export default function Wallet() {
       <section className="card">
         <h2>How it is built to work</h2>
         <table className="data rights">
-          <thead><tr><th>Action</th><th>You</th><th>Kestrel</th><th>The platform</th></tr></thead>
+          <thead><tr><th>Action</th><th>You</th><th>Kastrel</th><th>The platform</th></tr></thead>
           <tbody>
             <tr><td>Withdraw</td><td className="up">Always</td><td className="down">Never</td><td className="down">Never</td></tr>
             <tr><td>Swap between tokens</td><td className="up">Yes</td><td className="caution">In pools you approve, up to a daily cap you set</td><td className="down">Never</td></tr>
-            <tr><td>Stop Kestrel</td><td className="up">Any time</td><td className="down">No</td><td className="caution">Can pause every agent, cannot move funds</td></tr>
+            <tr><td>Stop Kastrel</td><td className="up">Any time</td><td className="down">No</td><td className="caution">Can pause every agent, cannot move funds</td></tr>
           </tbody>
         </table>
-        <p className="mute">What Kestrel buys stays in the same wallet. There is no function in the contract that lets it send money out.</p>
+        <p className="mute">What Kastrel buys stays in the same wallet. There is no function in the contract that lets it send money out.</p>
       </section>
     </main>
   )

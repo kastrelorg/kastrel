@@ -1,13 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { KSTR_PERP, MARKETS } from '../src/markets.ts'
+import { KASTR_PERP, MARKETS } from '../src/markets.ts'
 import { newVenue, onQuote, submitClose, submitOpen, submitPlace } from '../src/venue.ts'
 import type { Ctx, EngineEvent, OpenRequest } from '../src/types.ts'
 
 let n = 0
 const ctx = (now: number, price = 1, over: Partial<Ctx['quote']> = {}): Ctx =>
-  ({ market: KSTR_PERP, quote: { spot: price, mark: price, ts: now, ...over }, now, id: () => `p${++n}` })
-const req: OpenRequest = { account: 'a', market: 'KSTR-PERP', side: 'long', margin: 10, leverage: 10, by: 'user' }
+  ({ market: KASTR_PERP, quote: { spot: price, mark: price, ts: now, ...over }, now, id: () => `p${++n}` })
+const req: OpenRequest = { account: 'a', market: 'KASTR-PERP', side: 'long', margin: 10, leverage: 10, by: 'user' }
 
 function funded() {
   const v = newVenue()
@@ -21,7 +21,7 @@ const opened = (e: EngineEvent) => {
 
 test('the seventh open inside a minute is refused', () => {
   const v = funded()
-  for (let i = 0; i < 6; i++) opened(submitOpen(v, { ...req, market: 'KSTR-PERP' }, ctx(1000 + i)))
+  for (let i = 0; i < 6; i++) opened(submitOpen(v, { ...req, market: 'KASTR-PERP' }, ctx(1000 + i)))
   assert.deepEqual(submitOpen(v, req, ctx(2000)), { type: 'rejected', at: 2000, reason: 'rate_limited' })
   opened(submitOpen(v, req, ctx(61_001)))
 })
@@ -57,7 +57,7 @@ test('an account out of the season can close but not open or place', () => {
   const id = opened(submitOpen(v, req, ctx(0))).id
   v.out.add('a')
   assert.equal((submitOpen(v, req, ctx(1000)) as { reason: string }).reason, 'season_out')
-  const placed = submitPlace(v, { account: 'a', market: 'KSTR-PERP', side: 'long', kind: 'limit', trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' }, ctx(1000))
+  const placed = submitPlace(v, { account: 'a', market: 'KASTR-PERP', side: 'long', kind: 'limit', trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' }, ctx(1000))
   assert.equal((placed as { reason: string }).reason, 'season_out')
   assert.equal(submitClose(v, 'a', id, 'user', ctx(2000)).type, 'closed')
 })
@@ -78,12 +78,12 @@ test('a halted market freezes stops and liquidations', () => {
 
 test('resting orders count toward the daily action cap', () => {
   const v = newVenue({ ...newVenue().guards, maxActionsPerDay: 1 })
-  const o = { account: 'a', market: 'KSTR-PERP', side: 'long' as const, kind: 'limit' as const, trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' as const }
+  const o = { account: 'a', market: 'KASTR-PERP', side: 'long' as const, kind: 'limit' as const, trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' as const }
   assert.ok('id' in submitPlace(v, o, ctx(0)))
   assert.equal((submitPlace(v, o, ctx(1)) as { reason: string }).reason, 'daily_action_cap')
 })
 
 test('every market shares the 2000x rule set', () => {
-  assert.deepEqual([...MARKETS.keys()], ['KSTR-PERP', 'BTC-PERP', 'ETH-PERP', 'SOL-PERP', 'HYPE-PERP'])
+  assert.deepEqual([...MARKETS.keys()], ['KASTR-PERP', 'BTC-PERP', 'ETH-PERP', 'SOL-PERP', 'HYPE-PERP'])
   for (const m of MARKETS.values()) assert.equal(m.maxLeverage, 2000)
 })

@@ -1,4 +1,4 @@
-/* Kestrel on the left, the chart in the middle, what you do with it on the right */
+/* Kastrel on the left, the chart in the middle, what you do with it on the right */
 .trade { flex: none; display: grid; gap: 8px; padding: 0 8px 8px; min-height: 0; height: calc(100dvh - var(--top)); grid-template: 'market market market' 48px 'agent chart side' minmax(0, 1fr) 'agent bottom side' 206px / 322px minmax(0, 1fr) 284px; }
 .panel { background: linear-gradient(180deg, #16120f, var(--panel) 120px); border: 1px solid var(--line); border-radius: 14px; }
 .scroll { overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }

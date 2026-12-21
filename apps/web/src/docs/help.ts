@@ -1,4 +1,4 @@
-import { DEFAULT_RULES } from '@kestrel/campaign'
+import { DEFAULT_RULES } from '@kastrel/campaign'
 import { pct } from '../lib/format.ts'
 import { WORDS } from '../lib/words.ts'
 import type { DocPage } from './page.ts'
@@ -41,7 +41,7 @@ No. Prices are real, the money is not. You cannot deposit, withdraw or lose anyt
 
 No. Open [the chart](/app) and start. Sign-in comes later.
 
-## Is Kestrel an AI?
+## Is Kastrel an AI?
 
 Not yet in the sense you probably mean. Today it follows fixed rules to read a chart. The plan is for Claude to do the reasoning once there is sign-in. [How it reads a chart](/docs/agent)
 
@@ -53,7 +53,7 @@ Do not count on it. [Our own test](/docs/backtest) found no setup that beats a c
 
 No. It can suggest an order, and you approve every single one.
 
-## When does $KSTR launch?
+## When does $KASTR launch?
 
 There is no date. There is no token today either, so be careful with anyone who sells one.
 
@@ -73,7 +73,7 @@ It is replaying the candles you missed while you were away. That market trades a
 
 A stop, a target or the liquidation price was reached. It is under History with the time and the price.
 
-## Kestrel does not suggest an order
+## Kastrel does not suggest an order
 
 That is normal. It only does while a setup is fresh, and only on 15m, 1h and 4h. Also check that it is on "Suggest orders" under Help, and that it is not stopped.
 
@@ -91,13 +91,13 @@ They come straight from Hyperliquid. Press **Try again**. If it stays empty, a f
 
 ## The chart is full of lines
 
-Untick a few indicators, or press the eye on the left to hide all drawings. "clear", typed to Kestrel, removes its own marks.
+Untick a few indicators, or press the eye on the left to hide all drawings. "clear", typed to Kastrel, removes its own marks.
 `,
   },
   {
     slug: 'glossary',
     title: 'Glossary',
-    lead: 'Trading words in one or two plain sentences. You can also ask Kestrel "what is a CHoCH?".',
+    lead: 'Trading words in one or two plain sentences. You can also ask Kastrel "what is a CHoCH?".',
     body: `
 | Word | What it means |
 ${glossary.map(([a, b]) => `| **${a}** | ${b} |`).join('\n')}

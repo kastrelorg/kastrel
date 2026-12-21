@@ -21,7 +21,7 @@ export function Topbar() {
     <header className="topbar">
       {/* the landing page is a static file outside the app router */}
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-      <a className="brand" href="/" aria-label="Kestrel home"><Logo /><span>Kestrel</span></a>
+      <a className="brand" href="/" aria-label="Kastrel home"><Logo /><span>Kastrel</span></a>
       <nav aria-label="Main">
         {PAGES.map(([href, name]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{name}</Link>)}
         <Link className="to-docs" href="/docs">Docs</Link>

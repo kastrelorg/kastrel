@@ -1,5 +1,5 @@
-import { DAILY_TRADE_CAP, DEFAULT_REFERRAL, DEFAULT_RULES, DEFAULT_WEIGHTS, REWARD_SUPPLY_BPS } from '@kestrel/campaign'
-import { BIG_CAPS } from '@kestrel/paper-engine'
+import { DAILY_TRADE_CAP, DEFAULT_REFERRAL, DEFAULT_RULES, DEFAULT_WEIGHTS, REWARD_SUPPLY_BPS } from '@kastrel/campaign'
+import { BIG_CAPS } from '@kastrel/paper-engine'
 import { pct, usd } from '../lib/format.ts'
 import type { DocPage } from './page.ts'
 
@@ -13,7 +13,7 @@ export const seasonPages: DocPage[] = [
   {
     slug: 'season',
     title: 'Season rules',
-    lead: 'A season is a contest on practice money, with rewards in $KSTR for steady trading. These are the draft rules. No season is running yet.',
+    lead: 'A season is a contest on practice money, with rewards in $KASTR for steady trading. These are the draft rules. No season is running yet.',
     body: `
 ! These rules can still change. The final version will be published before a season opens.
 
@@ -57,7 +57,7 @@ It also means that you can be ranked in a season you lost money in, as long as y
 
 ## Rewards
 
-${pool} of the $KSTR supply is set aside for all seasons together. How it is split, how many seasons there are, and how rewards unlock over time is not decided.
+${pool} of the $KASTR supply is set aside for all seasons together. How it is split, how many seasons there are, and how rewards unlock over time is not decided.
 
 ## Try it now
 
@@ -91,10 +91,10 @@ They have to meet the [season rules](/docs/season) themselves, stay inside the l
   },
   {
     slug: 'token',
-    title: '$KSTR and Elysium',
+    title: '$KASTR and Elysium',
     lead: 'What is planned for the token, and what is not decided. Nothing has launched.',
     body: `
-! $KSTR does not exist yet. There is no contract address, no presale and no airdrop. If you see one, it is not ours.
+! $KASTR does not exist yet. There is no contract address, no presale and no airdrop. If you see one, it is not ours.
 
 ## What is planned
 
@@ -104,15 +104,15 @@ They have to meet the [season rules](/docs/season) themselves, stay inside the l
 | Gas token | HYPE |
 | Settles to | HyperEVM |
 | Season rewards | ${pool} of supply |
-| KSTR market in the app | Opens when a pool exists. Until then the KSTR tab says "No pool yet". |
+| KASTR market in the app | Opens when a pool exists. Until then the KASTR tab says "No pool yet". |
 
 ## What is not decided
 
 The final name and ticker, the total supply, how it launches, the date, and how rewards unlock. They will be listed here when they are, and not before.
 
-## Trading KSTR on paper
+## Trading KASTR on paper
 
-Once there is a pool, KSTR gets a practice market like the others, with a few differences, because a new pool is easy to push around:
+Once there is a pool, KASTR gets a practice market like the others, with a few differences, because a new pool is easy to push around:
 
 - The mark price is an average over 5 minutes, so one big swap cannot liquidate everybody.
 - If the pool price jumps too far from that average, the market pauses until it settles.

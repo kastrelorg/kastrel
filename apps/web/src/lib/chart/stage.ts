@@ -2,7 +2,7 @@ import {
   CandlestickSeries, ColorType, createChart, CrosshairMode, HistogramSeries, LineSeries, LineStyle, LineType,
   type IChartApi, type IPriceLine, type ISeriesApi, type Logical, type MouseEventParams, type SeriesType, type UTCTimestamp,
 } from 'lightweight-charts'
-import { adx, atr, bollinger, ema, givenBack, ichimoku, ICHIMOKU_SHIFT, lastLeg, macd, pivots, rsi, stochastic, supertrend, vwap, type Candle } from '@kestrel/market'
+import { adx, atr, bollinger, ema, givenBack, ichimoku, ICHIMOKU_SHIFT, lastLeg, macd, pivots, rsi, stochastic, supertrend, vwap, type Candle } from '@kastrel/market'
 import { clock, num, when } from '../format.ts'
 import type { Mark } from '../marks.ts'
 import type { Point } from '../read-chart.ts'

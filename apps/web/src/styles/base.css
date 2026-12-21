@@ -1,4 +1,4 @@
-/* One colour, one meaning: amber is Kestrel and whatever is selected, white is you, teal and rose are money, peach is a warning. */
+/* One colour, one meaning: amber is Kastrel and whatever is selected, white is you, teal and rose are money, peach is a warning. */
 :root {
   --bg: #0d0d0d; --panel: #110f0d; --panel-2: #17130f; --raise: #231b15; --well: rgb(0 0 0 / .36);
   --line: rgb(255 236 216 / .085); --line-2: rgb(240 162 76 / .24);

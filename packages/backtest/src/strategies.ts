@@ -1,4 +1,4 @@
-import type { Candle, Structure } from '@kestrel/market'
+import type { Candle, Structure } from '@kastrel/market'
 
 /*
  * The setups the agent is allowed to call, written as plain rules so they can be measured. Each

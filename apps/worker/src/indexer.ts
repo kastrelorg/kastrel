@@ -1,9 +1,9 @@
-import { decodeWalletLog, NATIVE, WALLET_TOPICS } from '@kestrel/chain'
+import { decodeWalletLog, NATIVE, WALLET_TOPICS } from '@kastrel/chain'
 import { hex, type Rpc } from './rpc.ts'
 import type { ChainRow, Store } from './store.ts'
 
 /*
- * Reads what happens in users' Kestrel wallets on Elysium and posts it to the ledger as on-chain
+ * Reads what happens in users' Kastrel wallets on Elysium and posts it to the ledger as on-chain
  * assets: deposits in, the owner's withdrawals out, swaps inside the wallet. None of it touches the
  * paper balance, which is the season's equal start.
  *

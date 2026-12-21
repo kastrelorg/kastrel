@@ -124,7 +124,7 @@ function Card({ n, onPlace }: { n: Note; onPlace(): void }) {
   return (
     <article ref={ref} className={`note-card ${n.by}`} data-time={n.at.time} data-price={n.at.price} aria-label={`Note: ${n.title}`}>
       <header>
-        <b>{n.by === 'agent' ? 'Kestrel' : 'You'}</b><span>{n.interval} · {when(n.createdAt)} UTC</span>
+        <b>{n.by === 'agent' ? 'Kastrel' : 'You'}</b><span>{n.interval} · {when(n.createdAt)} UTC</span>
         <button aria-label="Delete note" title="Delete note" onClick={() => removeItem(n.id)}>{Icon.trash}</button>
         <button aria-label="Close note" title="Close" onClick={() => openNote.set(null)}>{Icon.close}</button>
       </header>
@@ -137,7 +137,7 @@ function Card({ n, onPlace }: { n: Note; onPlace(): void }) {
       )}
       {n.comments.length > 0 && (
         <ol ref={thread} className="thread">
-          {n.comments.map(c => <li key={c.id} className={c.by}><b>{c.by === 'agent' ? 'Kestrel' : 'You'}</b><time>{when(c.at)}</time><p>{c.text}</p></li>)}
+          {n.comments.map(c => <li key={c.id} className={c.by}><b>{c.by === 'agent' ? 'Kastrel' : 'You'}</b><time>{when(c.at)}</time><p>{c.text}</p></li>)}
         </ol>
       )}
       <form onSubmit={e => { e.preventDefault(); replyToNote(n, reply); setReply('') }}>

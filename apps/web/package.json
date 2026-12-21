@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/web",
+  "name": "@kastrel/web",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,10 +10,10 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@kestrel/agent": "workspace:*",
-    "@kestrel/campaign": "workspace:*",
-    "@kestrel/market": "workspace:*",
-    "@kestrel/paper-engine": "workspace:*",
+    "@kastrel/agent": "workspace:*",
+    "@kastrel/campaign": "workspace:*",
+    "@kastrel/market": "workspace:*",
+    "@kastrel/paper-engine": "workspace:*",
     "lightweight-charts": "^5.4.0",
     "next": "^16.5.3",
     "react": "^19.3.1",

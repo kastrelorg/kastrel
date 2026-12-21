@@ -14,11 +14,11 @@ export function AgentPanel() {
   const working = useSignal(busy)
   const help = useSignal(helpOpen)
   return (
-    <section className={`panel lit agent-panel ${l.killSwitch ? 'stopped' : ''}`} aria-label="Kestrel, the agent">
+    <section className={`panel lit agent-panel ${l.killSwitch ? 'stopped' : ''}`} aria-label="Kastrel, the agent">
       <header>
-        <Logo size={22} /><h2>Kestrel</h2><i className={`pulse ${working ? 'on' : ''}`} />
-        <button className="kill" aria-pressed={l.killSwitch} title={l.killSwitch ? 'Turn Kestrel back on' : 'Stop Kestrel at once'} onClick={() => setLimits({ killSwitch: !l.killSwitch })}>{Icon.power}<span>{l.killSwitch ? 'Turn on' : 'Stop'}</span></button>
-        <button className="ask-help" aria-expanded={help} aria-controls="kestrel-help" title="How this works" onClick={() => helpOpen.set(!help)}>{Icon.help}<span>Help</span></button>
+        <Logo size={22} /><h2>Kastrel</h2><i className={`pulse ${working ? 'on' : ''}`} />
+        <button className="kill" aria-pressed={l.killSwitch} title={l.killSwitch ? 'Turn Kastrel back on' : 'Stop Kastrel at once'} onClick={() => setLimits({ killSwitch: !l.killSwitch })}>{Icon.power}<span>{l.killSwitch ? 'Turn on' : 'Stop'}</span></button>
+        <button className="ask-help" aria-expanded={help} aria-controls="kastrel-help" title="How this works" onClick={() => helpOpen.set(!help)}>{Icon.help}<span>Help</span></button>
       </header>
       {help ? <Help /> : <><ChartTree /><Log /></>}
       <div className="asks">
@@ -36,7 +36,7 @@ function Ask() {
   const [text, setText] = useState('')
   return (
     <form className="chatbox" onSubmit={e => { e.preventDefault(); ask(text); setText('') }}>
-      <input data-agent-target="chat.input" value={text} maxLength={200} placeholder="Ask about this chart" aria-label="Ask Kestrel" autoComplete="off" enterKeyHint="send" onChange={e => setText(e.target.value)} />
+      <input data-agent-target="chat.input" value={text} maxLength={200} placeholder="Ask about this chart" aria-label="Ask Kastrel" autoComplete="off" enterKeyHint="send" onChange={e => setText(e.target.value)} />
       <button aria-label="Send" disabled={!text.trim()}>{Icon.send}</button>
     </form>
   )

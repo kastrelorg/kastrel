@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { FILTERS } from '@kestrel/market'
+import { FILTERS } from '@kastrel/market'
 import { conditionalRates, studyFilters, welch, zFor, type TaggedTrade } from '../src/filters.ts'
 import { rng } from '../src/strategies.ts'
 

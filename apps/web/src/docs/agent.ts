@@ -1,5 +1,5 @@
-import { DEFAULT_LIMITS } from '@kestrel/agent/policy'
-import { DEFAULT_STRUCTURE } from '@kestrel/market'
+import { DEFAULT_LIMITS } from '@kastrel/agent/policy'
+import { DEFAULT_STRUCTURE } from '@kastrel/market'
 import rates from '../../../../docs/backtest/base-rates.json' with { type: 'json' }
 import { num, pct, usd } from '../lib/format.ts'
 import { EXAMPLES, MAY } from '../lib/words.ts'
@@ -13,7 +13,7 @@ const hits = rates.map(r => r.winRate)
 export const agentPages: DocPage[] = [
   {
     slug: 'agent',
-    title: 'How Kestrel reads a chart',
+    title: 'How Kastrel reads a chart',
     lead: 'What happens after you press Read this chart, what the amber marks mean, and when it suggests an order.',
     body: `
 ## One read, step by step
@@ -31,7 +31,7 @@ A new read replaces its old marks on that chart. Notes you replied to stay.
 
 ## What the marks mean
 
-@structure Sample candles. Amber is what Kestrel would draw.
+@structure Sample candles. Amber is what Kastrel would draw.
 
 | Mark | Meaning | The exact rule |
 | **BOS** | Break of structure. The trend goes on. | A candle closes past the last swing, with the trend. |
@@ -44,9 +44,9 @@ A swing is a candle that is higher, or lower, than the ${DEFAULT_STRUCTURE.pivot
 
 ## Notes that can be wrong
 
-@note A note says what Kestrel sees, and the close that would prove it wrong.
+@note A note says what Kastrel sees, and the close that would prove it wrong.
 
-Every note has a **Wrong if** line. When a candle closes past that price, Kestrel strikes the note through and writes under it that the read was wrong. It does this even if you never look.
+Every note has a **Wrong if** line. When a candle closes past that price, Kastrel strikes the note through and writes under it that the read was wrong. It does this even if you never look.
 
 Reply under a note and it answers with where the note stands now: how far price is from the line that would end it.
 
@@ -104,7 +104,7 @@ It also understands the most likely Indonesian words, such as "baca ETH 1h", "ap
   },
   {
     slug: 'limits',
-    title: 'What Kestrel may do',
+    title: 'What Kastrel may do',
     lead: 'Three choices, a few hard limits, and one button that stops everything.',
     body: `
 ## Three choices
@@ -125,17 +125,17 @@ These are checked by code for every order it builds, and again at the moment you
 | Margin for one trade | ${usd(l.maxMarginPerTrade, 0)} at most |
 | Open positions | no new order while ${l.maxOpenPositions} are open |
 | Bad day | no new order after ${usd(l.dailyLossStop, 0)} of closed losses in one UTC day |
-| Big US news | every order waits for you, [news guard](/docs/news#what-kestrel-does-around-news) |
+| Big US news | every order waits for you, [news guard](/docs/news#what-kastrel-does-around-news) |
 
-They apply to Kestrel only. Your own orders follow [the limits for everyone](/docs/fair-play). They cannot be changed in the app yet.
+They apply to Kastrel only. Your own orders follow [the limits for everyone](/docs/fair-play). They cannot be changed in the app yet.
 
 ## The Stop button
 
-**Stop**, at the top of the panel, ends whatever Kestrel is doing and drops any plan that is waiting. It stays stopped after a reload, until you press **Turn on**. Your open positions are not touched: they are yours to manage, and their stops and targets keep working.
+**Stop**, at the top of the panel, ends whatever Kastrel is doing and drops any plan that is waiting. It stays stopped after a reload, until you press **Turn on**. Your open positions are not touched: they are yours to manage, and their stops and targets keep working.
 
 ## The journal
 
-Everything Kestrel tries to do is written to **Agent journal**, under the chart: the time, the tool, what it wanted to do, whether it was allowed, asked or denied, and why. Your answer to each plan is in there too. If you send an order yourself while a plan for that market is waiting, the plan is dropped, so the same trade cannot open twice.
+Everything Kastrel tries to do is written to **Agent journal**, under the chart: the time, the tool, what it wanted to do, whether it was allowed, asked or denied, and why. Your answer to each plan is in there too. If you send an order yourself while a plan for that market is waiting, the plan is dropped, so the same trade cannot open twice.
 
 ## What it can never do
 
@@ -147,13 +147,13 @@ Everything Kestrel tries to do is written to **Agent journal**, under the chart:
   {
     slug: 'backtest',
     title: 'Does it work? The backtest',
-    lead: 'We ran the setups Kestrel looks for over real Hyperliquid prices. None of them beat a coin flip after fees.',
+    lead: 'We ran the setups Kastrel looks for over real Hyperliquid prices. None of them beat a coin flip after fees.',
     body: `
 ## The short answer
 
 Three setups, four coins, three time frames, thousands of trades. Each trade aimed for twice what it risked. Counting fees, that has to work a bit more than one time in three to break even, and the setups reached between ${pct(Math.min(...hits), 0)} and ${pct(Math.max(...hits), 0)}. Random entries with the same stop and target did about as well.
 
-! Kestrel is not a way to make money by itself. Use it to see structure, to keep a plan, and to be told when you were wrong.
+! Kastrel is not a way to make money by itself. Use it to see structure, to keep a plan, and to be told when you were wrong.
 
 ## The numbers
 
@@ -168,7 +168,7 @@ The single plus in the table is too small to tell from luck. On newer data that 
 
 We tried nine filters on the same trades: only trade with the 200 EMA, only when ADX shows a trend, only in the London and New York sessions, and so on. For a filter to count, the trades it keeps have to beat the ones it removes, by more than luck explains, on old and new data. **None passed.** Three of them, RSI, a liquidity sweep first, and discount or premium, removed better trades than they kept.
 
-So Kestrel uses indicators to describe the market and never to sound more sure.
+So Kastrel uses indicators to describe the market and never to sound more sure.
 
 ## What high leverage did
 
@@ -179,7 +179,7 @@ On the same signals without a stop, every account at 100x ended below a tenth of
 - It covers 52 days on 15m, 208 days on 1h and about two years on 4h. Another market could look different.
 - Orders were filled without slippage beyond the fee.
 - The rules were fixed before the test and not tuned to it, which is why the numbers are not pretty.
-- $KSTR has no price history, so nothing here is about $KSTR.
+- $KASTR has no price history, so nothing here is about $KASTR.
 `,
   },
 ]

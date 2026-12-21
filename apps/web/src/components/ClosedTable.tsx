@@ -1,7 +1,7 @@
 import { duration, num, price, signedPct, signedUsd, usd, when } from '../lib/format.ts'
 import type { ClosedTrade } from '../lib/ledger.ts'
 
-const HOW = { user: 'Closed by you', agent: 'Closed by Kestrel', take_profit: 'Target', stop_loss: 'Stop', liquidation: 'Liquidated' }
+const HOW = { user: 'Closed by you', agent: 'Closed by Kastrel', take_profit: 'Target', stop_loss: 'Stop', liquidation: 'Liquidated' }
 
 export function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
   return (
@@ -10,7 +10,7 @@ export function ClosedTable({ rows }: { rows: ClosedTrade[] }) {
       <tbody>{rows.map(t => (
         <tr key={t.id}>
           <td>{when(t.closedAt)}</td>
-          <td><b className={t.side === 'long' ? 'up' : 'down'}>{t.side === 'long' ? 'Long' : 'Short'}</b> {t.market} <span className="mute">{num(t.leverage, 0)}x{t.openedBy === 'agent' ? ', by Kestrel' : ''}</span></td>
+          <td><b className={t.side === 'long' ? 'up' : 'down'}>{t.side === 'long' ? 'Long' : 'Short'}</b> {t.market} <span className="mute">{num(t.leverage, 0)}x{t.openedBy === 'agent' ? ', by Kastrel' : ''}</span></td>
           <td>{usd(t.qty * t.entry, 0)} <span className="mute">on {usd(t.margin)}</span></td>
           <td>{price(t.market, t.entry)}</td><td>{price(t.market, t.exit)}</td><td>{duration(t.closedAt - t.openedAt)}</td>
           <td>{usd(t.fees)}, {usd(t.funding)}</td>

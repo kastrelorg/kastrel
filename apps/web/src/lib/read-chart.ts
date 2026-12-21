@@ -1,9 +1,9 @@
-import { adx, detectStructure, ema, fibPrice, givenBack, highImpactNear, lastLeg, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kestrel/market'
-import { tierFor, type Market } from '@kestrel/paper-engine'
+import { adx, detectStructure, ema, fibPrice, givenBack, highImpactNear, lastLeg, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kastrel/market'
+import { tierFor, type Market } from '@kastrel/paper-engine'
 import { duration, price } from './format.ts'
 
 /*
- * The rule-based read: what Kestrel can say about a chart from packages/market alone, without a
+ * The rule-based read: what Kastrel can say about a chart from packages/market alone, without a
  * language model. It produces the same tool calls the Claude loop does (draw_on_chart, write_note,
  * propose_order), so the stage that performs them does not care who is asking.
  */

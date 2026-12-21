@@ -1,5 +1,5 @@
 /*
- * KSTR has no external price feed we trust, so its mark comes from the pool itself. Spot is read
+ * KASTR has no external price feed we trust, so its mark comes from the pool itself. Spot is read
  * every block; the mark is a time-weighted average, which a single large swap cannot drag far.
  */
 

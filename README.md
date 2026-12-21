@@ -1,6 +1,6 @@
-# Kestrel
+# Kastrel
 
-An agentic trading chart. A Claude agent watches the big caps and $KSTR, draws structure on your chart with its own cursor, explains what it sees, and trades only inside limits you sign.
+An agentic trading chart. A Claude agent watches the big caps and $KASTR, draws structure on your chart with its own cursor, explains what it sees, and trades only inside limits you sign.
 
 > Working name. Early stage. The web app is a preview: live prices, a practice account kept in your browser, and a rule-based agent. There is no sign-in, no deposit and no Claude connection yet, and the wallet contract has not been tested.
 
@@ -8,7 +8,7 @@ An agentic trading chart. A Claude agent watches the big caps and $KSTR, draws s
 
 ```
 apps/web               Next.js app: landing, user docs, dapp, API routes
-apps/worker            market feed, engine writer, KSTR pool watcher, deposit indexer
+apps/worker            market feed, engine writer, KASTR pool watcher, deposit indexer
 packages/agent         Claude tools, policy, prompt, tool loop, server tools
 packages/market        market structure, Hyperliquid client, pool math
 packages/paper-engine  paper perps up to 2000x: math, order book, bot guards, venue
@@ -36,11 +36,11 @@ Node 22.18 or newer runs the TypeScript sources directly.
 
 ```
 pnpm install
-pnpm --filter @kestrel/web dev        # http://localhost:3000, app at /app, docs at /docs
+pnpm --filter @kastrel/web dev        # http://localhost:3000, app at /app, docs at /docs
 pnpm test        # every package
 pnpm typecheck
 pnpm backtest    # fetches public Hyperliquid data (cached), rewrites docs/BACKTEST.md
-pnpm --filter @kestrel/worker start   # live feed into the paper engine, in memory
+pnpm --filter @kastrel/worker start   # live feed into the paper engine, in memory
 ```
 
 The web app needs no keys. It reads public Hyperliquid data and a public economic calendar.

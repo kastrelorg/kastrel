@@ -1,4 +1,4 @@
-import type { Interval } from '@kestrel/market'
+import type { Interval } from '@kastrel/market'
 import { INDICATORS, type IndicatorId } from './chart/indicators.ts'
 import type { Coin } from './live.ts'
 import { WORDS } from './words.ts'

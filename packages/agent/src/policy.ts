@@ -17,7 +17,7 @@ export interface Limits {
 export const DEFAULT_LIMITS: Limits = {
   level: 2,
   killSwitch: false,
-  markets: ['BTC-PERP', 'ETH-PERP', 'SOL-PERP', 'HYPE-PERP', 'KSTR-PERP'],
+  markets: ['BTC-PERP', 'ETH-PERP', 'SOL-PERP', 'HYPE-PERP', 'KASTR-PERP'],
   maxLeverage: 20,
   maxMarginPerTrade: 500,
   maxOpenPositions: 3,

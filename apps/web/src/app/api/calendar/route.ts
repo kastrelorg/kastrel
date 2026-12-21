@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { parseFeed, relevant } from '@kestrel/market'
+import { parseFeed, relevant } from '@kastrel/market'
 
 const FEED = 'https://nfs.faireconomy.media/ff_calendar_thisweek.json'
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kestrel: the chart has a mind of its own</title>
+<title>Kastrel: the chart has a mind of its own</title>
 <meta name="description" content="A trading chart with an agent that reads it with you, leaves its notes on the candles, and says so when it was wrong.">
 <meta name="theme-color" content="#0d0d0d">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -437,7 +437,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 <body>
 <header class="nav" id="nav">
   <div class="wrap navrow">
-    <a class="brand" href="#hero" aria-label="Kestrel home"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kestrel</a>
+    <a class="brand" href="#hero" aria-label="Kastrel home"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel</a>
     <nav class="links" aria-label="Sections"><a href="#features">Features</a><a href="#model">How it works</a><a href="#perps">Paper perps</a><a href="#public">Public history</a><a href="#token">Token</a><a href="#security">Security</a><a href="/docs">Docs</a></nav>
     <a class="btn glass" href="/app">Launch app</a>
   </div>
@@ -456,15 +456,15 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <div class="hero-copy enter in" id="copy">
       <span class="pill"><svg aria-hidden="true"><use href="#spk"/></svg>Live preview, practice money</span>
       <h1><span class="ln"><span>The chart has</span></span> <span class="ln"><span>a mind of its own.</span></span></h1>
-      <p class="lede">Kestrel is an AI trading agent that lives inside your chart. It draws the structure it sees, explains it in plain words, and only trades inside limits you sign.</p>
+      <p class="lede">Kastrel is an AI trading agent that lives inside your chart. It draws the structure it sees, explains it in plain words, and only trades inside limits you sign.</p>
       <div class="cta-row"><a class="btn glass" href="/app">Launch app</a><a class="btn quiet" href="#features">See what it does</a></div>
     </div>
     <div class="rig" id="rig">
       <div class="slab" id="slab">
         <i class="edge"></i>
-        <div class="demo" id="demo" aria-label="Demo of the Kestrel agent drawing on a BTC chart and proposing a trade">
+        <div class="demo" id="demo" aria-label="Demo of the Kastrel agent drawing on a BTC chart and proposing a trade">
           <aside class="side-c">
-            <div class="col-h"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kestrel<small>asks before it trades</small></div>
+            <div class="col-h"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel<small>asks before it trades</small></div>
             <div class="log" id="log"></div>
             <div class="prop" id="prop">
               <div class="prop-h">Long BTC-PERP <span class="chip" id="pChip">Draft</span></div>
@@ -472,19 +472,19 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
               <div class="pbtns"><span class="pb go" id="pOk">Approve</span><span class="pb">Adjust</span><span class="pb">Decline</span></div>
               <div class="ppos"><span>Position open</span><span id="pPnl">+0.00%</span></div>
             </div>
-            <div class="inp empty" id="inp"><span class="ph">Tell Kestrel what to watch</span><span id="typed"></span><i class="caret"></i></div>
+            <div class="inp empty" id="inp"><span class="ph">Tell Kastrel what to watch</span><span id="typed"></span><i class="caret"></i></div>
           </aside>
           <div class="main-c">
-            <div class="col-h"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M5 3v3M5 14v3M15 2v4M15 12v4M10 5v2M10 15v3"/><rect x="3.5" y="6" width="3" height="8" rx=".6"/><rect x="8.5" y="7" width="3" height="8" rx=".6"/><rect x="13.5" y="6" width="3" height="6" rx=".6"/></svg>BTC 15m<span class="mkts"><span class="on">BTC</span><span>ETH</span><span>SOL</span><span>HYPE</span><span>KSTR</span></span></div>
+            <div class="col-h"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M5 3v3M5 14v3M15 2v4M15 12v4M10 5v2M10 15v3"/><rect x="3.5" y="6" width="3" height="8" rx=".6"/><rect x="8.5" y="7" width="3" height="8" rx=".6"/><rect x="13.5" y="6" width="3" height="6" rx=".6"/></svg>BTC 15m<span class="mkts"><span class="on">BTC</span><span>ETH</span><span>SOL</span><span>HYPE</span><span>KASTR</span></span></div>
             <div class="cw" id="cw"><svg id="chart" role="img" aria-label="Candlestick chart with agent drawings"><g id="gC"></g><g id="gD"></g><g id="gA"></g></svg></div>
           </div>
-          <div class="cur a" id="cA" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 2 21 9.5l-8 2.6L10 20Z" fill="#f0a24c" stroke="#1a0e04" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Kestrel</b></div>
+          <div class="cur a" id="cA" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 2 21 9.5l-8 2.6L10 20Z" fill="#f0a24c" stroke="#1a0e04" stroke-width="1.4" stroke-linejoin="round"/></svg><b>Kastrel</b></div>
           <div class="cur y" id="cY" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 2 21 9.5l-8 2.6L10 20Z" fill="#f4efe9" stroke="#1b130c" stroke-width="1.4" stroke-linejoin="round"/></svg><b>You</b></div>
         </div>
         <div class="fade" id="fade"></div>
       </div>
     </div>
-    <p class="note" id="note">Replay with sample prices. Amber marks are Kestrel, white marks are you.</p>
+    <p class="note" id="note">Replay with sample prices. Amber marks are Kastrel, white marks are you.</p>
   </div>
 </section>
 
@@ -548,7 +548,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="screen"><canvas data-scene="3"></canvas></div>
       <div class="vbar"><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
       <h3>Paper perps up to 2000x</h3>
-      <p>Long or short on paper, against a mark price one whale cannot push around. $KSTR joins when its pool opens.</p>
+      <p>Long or short on paper, against a mark price one whale cannot push around. $KASTR joins when its pool opens.</p>
     </article>
     <article class="card" data-reveal style="--d:180ms">
       <div class="screen"><canvas data-scene="4"></canvas></div>
@@ -560,7 +560,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="screen"><canvas data-scene="5"></canvas></div>
       <div class="txt">
         <h3>A season that pays discipline</h3>
-        <p>2% of the $KSTR supply goes to active paper traders. Scoring rewards consistency and risk control, not one lucky 2000x.</p>
+        <p>2% of the $KASTR supply goes to active paper traders. Scoring rewards consistency and risk control, not one lucky 2000x.</p>
         <div class="vbar"><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
       </div>
     </article>
@@ -570,7 +570,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 <section id="model"><div class="wrap">
   <div class="head">
     <h2 class="split">One loop, six steps, and you sit in the middle of it.</h2>
-    <p class="sub" data-reveal>Kestrel works through a small set of tools, and those tools are the only way it can touch anything. In today's preview a rule-based reader makes the calls. Claude takes over the reasoning when sign-in opens.</p>
+    <p class="sub" data-reveal>Kastrel works through a small set of tools, and those tools are the only way it can touch anything. In today's preview a rule-based reader makes the calls. Claude takes over the reasoning when sign-in opens.</p>
   </div>
   <ol class="steps" id="steps" data-reveal>
     <li class="step on"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><b>Watch</b><small>Streams candles and prices for every market on your list.</small></li>
@@ -610,7 +610,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   </div>
   <div class="duo">
     <div class="calc lit" data-reveal>
-      <div class="calc-h">KSTR-PERP calculator<span>isolated, on paper</span></div>
+      <div class="calc-h">KASTR-PERP calculator<span>isolated, on paper</span></div>
       <div class="side" role="group" aria-label="Position side">
         <button type="button" id="sLong" aria-pressed="true">Long</button>
         <button type="button" id="sShort" aria-pressed="false">Short</button>
@@ -633,7 +633,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <div><small>Room to liq</small><b id="oDist">19.5%</b></div>
       </div>
       <p class="formula" id="formula"></p>
-      <p class="sample">Sample entry price. $KSTR has no pool yet.</p>
+      <p class="sample">Sample entry price. $KASTR has no pool yet.</p>
     </div>
     <ul class="facts" data-reveal style="--d:120ms">
       <li><b>A mark price that resists one big swap</b><p>A 5 minute time weighted average of the pool, with a circuit breaker on sudden jumps. A single whale order cannot liquidate the room.</p></li>
@@ -645,11 +645,11 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   </div>
   <div class="duo flip mid">
     <div data-reveal><div class="share" aria-label="Example PnL share card">
-      <div class="sh-top"><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kestrel</span><span>on paper</span></div>
+      <div class="sh-top"><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel</span><span>on paper</span></div>
       <div class="sh-who"><i></i>Demo trader A <span>@demo_trader_a</span></div>
-      <div class="sh-mkt">KSTR-PERP<b>Long 500x</b></div>
+      <div class="sh-mkt">KASTR-PERP<b>Long 500x</b></div>
       <div class="sh-roe n">+166.0%<small>Return after the 10% profit fee</small></div>
-      <dl class="sh-grid"><div><dt>Entry</dt><dd>0.041200</dd></div><div><dt>Exit</dt><dd>0.041352</dd></div><div><dt>Held</dt><dd>14m 32s</dd></div><div><dt>Opened by</dt><dd>Kestrel, approved</dd></div></dl>
+      <dl class="sh-grid"><div><dt>Entry</dt><dd>0.041200</dd></div><div><dt>Exit</dt><dd>0.041352</dd></div><div><dt>Held</dt><dd>14m 32s</dd></div><div><dt>Opened by</dt><dd>Kastrel, approved</dd></div></dl>
       <div class="sh-foot"><span>Trade with me</span><b>@demo_trader_a</b></div>
     </div></div>
     <div data-reveal style="--d:120ms">
@@ -657,7 +657,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <ul class="list">
         <li><b>Entry, exit, size and leverage</b>, with the liquidation price it had at open</li>
         <li><b>Fees, funding and time held</b>, line by line, with timestamps</li>
-        <li><b>Who opened it</b>: you, or Kestrel with the reason it gave</li>
+        <li><b>Who opened it</b>: you, or Kastrel with the reason it gave</li>
         <li><b>Export to CSV today.</b> Share cards for X and Telegram come with sign-in.</li>
       </ul>
       <p class="sample">Sample card.</p>
@@ -679,7 +679,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   <div data-reveal style="--d:120ms">
     <div class="board lit">
       <div class="col-h">Position history<small>sample rows</small></div>
-      <div class="krow"><div class="kname"><i></i><div><b>Demo trader A<span class="xbadge">KOL</span></b><small>@demo_trader_a</small></div></div><div class="kpos"><b>Long KSTR 500x</b><br>opened 4m ago</div><div class="kroe up">+38.4%</div></div>
+      <div class="krow"><div class="kname"><i></i><div><b>Demo trader A<span class="xbadge">KOL</span></b><small>@demo_trader_a</small></div></div><div class="kpos"><b>Long KASTR 500x</b><br>opened 4m ago</div><div class="kroe up">+38.4%</div></div>
       <div class="krow"><div class="kname"><i></i><div><b>Demo trader B<span class="xbadge">KOL</span></b><small>@demo_trader_b</small></div></div><div class="kpos"><b>Short ETH 20x</b><br>opened 1h ago</div><div class="kroe up">+12.1%</div></div>
       <div class="krow"><div class="kname"><i></i><div><b>Demo trader C<span class="xbadge">KOL</span></b><small>@demo_trader_c</small></div></div><div class="kpos"><b>Long BTC 10x</b><br>closed 12m ago</div><div class="kroe">-4.7%</div></div>
       <div class="krow"><div class="kname"><i></i><div><b>Demo trader D</b><small>@demo_trader_d</small></div></div><div class="kpos"><b>Long HYPE 50x</b><br>opened 31m ago</div><div class="kroe up">+21.9%</div></div>
@@ -689,7 +689,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 
 <section id="token"><div class="wrap">
   <div class="head">
-    <h2 class="split">$KSTR launches on Elysium.</h2>
+    <h2 class="split">$KASTR launches on Elysium.</h2>
     <p class="sub" data-reveal>Kinetiq's Layer 2 for the Hyperliquid ecosystem: HYPE for gas and settlement to HyperEVM, next to the deepest on-chain perp liquidity there is.</p>
   </div>
   <div class="cells four" data-reveal>
@@ -698,7 +698,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   <div class="duo flip" id="season" style="margin-top:clamp(64px,8vw,120px)">
     <div data-reveal>
       <div class="grid100" id="g100" aria-label="100 squares, 2 highlighted, for 2 percent of supply"></div>
-      <div class="big2"><b>2%</b><span>of the $KSTR supply is set aside for paper trading seasons.</span></div>
+      <div class="big2"><b>2%</b><span>of the $KASTR supply is set aside for paper trading seasons.</span></div>
     </div>
     <div data-reveal style="--d:120ms">
       <div class="h3">Rewards for traders who keep showing up.</div>
@@ -724,7 +724,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <h2 class="split">Built so the agent can trade, and never take.</h2>
     <p class="sub" data-reveal>A prompt can be talked out of a rule. A policy engine cannot.</p>
     <ul class="layers" data-reveal>
-      <li><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Only you can withdraw</b><p>Your deposit sits in your own wallet contract. It sends funds out only when your key signs, and nothing Kestrel holds can pause that.</p></li>
+      <li><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Only you can withdraw</b><p>Your deposit sits in your own wallet contract. It sends funds out only when your key signs, and nothing Kastrel holds can pause that.</p></li>
       <li><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><b>The agent's key can only swap</b><p>In pools you approve, up to daily amounts you set. What it buys stays there.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></svg><b>Limits are checked outside the model</b><p>Max leverage, max size, the daily loss stop and the market list are enforced by code.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg><b>One tap stops everything</b><p>The kill switch stops every agent action at once. Open positions stay yours to manage.</p></li>
@@ -751,7 +751,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <div class="band-copy">
       <span class="pill"><svg aria-hidden="true"><use href="#spk"/></svg>No account needed</span>
       <h2><span class="ln"><span>Your next read</span></span> <span class="ln"><span>starts now.</span></span></h2>
-      <p class="lede">Live prices, practice money, no deposit. Decide how much Kestrel may do, then watch it read the market before it touches a trade.</p>
+      <p class="lede">Live prices, practice money, no deposit. Decide how much Kastrel may do, then watch it read the market before it touches a trade.</p>
       <div class="cta-row"><a class="btn glass" href="/app">Launch app</a></div>
     </div>
     <div class="rig2 tilt-in" aria-hidden="true"><div class="hold">
@@ -775,8 +775,8 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   <footer>
     <div class="foot">
       <div>
-        <a class="brand" href="#hero"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kestrel</a>
-        <p class="blurb">Kestrel shows its work on the chart,<br>so you never trade on a guess.</p>
+        <a class="brand" href="#hero"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel</a>
+        <p class="blurb">Kastrel shows its work on the chart,<br>so you never trade on a guess.</p>
         <div class="goto">
           <a href="/app" aria-label="Open the chart" title="Chart"><svg viewBox="0 0 24 24"><path d="M6 4v3M6 17v3M12 3v5M12 16v5M18 6v2M18 15v3"/><rect x="4" y="7" width="4" height="10" rx="1"/><rect x="10" y="8" width="4" height="8" rx="1"/><rect x="16" y="8" width="4" height="7" rx="1"/></svg></a>
           <a href="/app/history" aria-label="Open the public history" title="Public history"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4M12 8v4.5l3 1.8"/></svg></a>
@@ -792,13 +792,13 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <p class="said" id="said" role="status">Opens with practice money, no sign-up.</p>
       </form>
     </div>
-    <p class="risk-n">Kestrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet and live trading would use real funds and can lose money, including with an agent acting inside your limits. Token and season terms on this page are drafts.</p>
+    <p class="risk-n">Kastrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet and live trading would use real funds and can lose money, including with an agent acting inside your limits. Token and season terms on this page are drafts.</p>
     <div class="reach" id="reach">
       <div class="spark"></div>
       <div class="hand l" id="hl"><img src="assets/reach-left.webp" width="1120" height="659" alt="" fetchpriority="low" decoding="async"></div>
       <div class="hand r" id="hr"><img src="assets/reach-right.webp" width="1120" height="528" alt="" fetchpriority="low" decoding="async"></div>
-      <p class="copy">©2026<b>Kestrel</b>Read the chart together.</p>
-      <div class="word" aria-hidden="true">Kestrel</div>
+      <p class="copy">©2026<b>Kastrel</b>Read the chart together.</p>
+      <div class="word" aria-hidden="true">Kastrel</div>
     </div>
   </footer>
 </section>
@@ -842,7 +842,7 @@ addEventListener('resize',measure);addEventListener('load',measure);document.fon
 /* live prices. If they do not load, the strip stays hidden rather than showing invented numbers */
 const MK=['BTC','ETH','SOL','HYPE'],cells=$('#cells');
 const pxf=v=>v.toLocaleString('en-US',v>=10000?{maximumFractionDigits:0}:v>=1000?{minimumFractionDigits:1,maximumFractionDigits:1}:{minimumFractionDigits:2,maximumFractionDigits:2});
-cells.innerHTML=MK.map(m=>`<div class="cell"><small>${m}</small><b></b><span></span></div>`).join('')+'<div class="cell own"><small>KSTR</small><b>No pool yet</b><span>Opens on Elysium</span></div>';
+cells.innerHTML=MK.map(m=>`<div class="cell"><small>${m}</small><b></b><span></span></div>`).join('')+'<div class="cell own"><small>KASTR</small><b>No pool yet</b><span>Opens on Elysium</span></div>';
 async function prices(){try{const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'content-type':'application/json'},body:'{"type":"metaAndAssetCtxs"}'});if(!r.ok)throw new Error('prices '+r.status);const[meta,ctx]=await r.json();
   MK.forEach((m,i)=>{const c=ctx[meta.universe.findIndex(u=>u.name===m)],el=cells.children[i],p=+c.markPx,ch=(p/+c.prevDayPx-1)*100;el.children[1].textContent=pxf(p);el.children[2].textContent=`${ch>=0?'+':'-'}${Math.abs(ch).toFixed(2)}% today`});
   if($('#strip').hidden){$('#strip').hidden=false;measure()}}catch(e){console.warn('live prices did not load',e)}}
@@ -1025,7 +1025,7 @@ const scenes=[
   g.fillStyle='rgba(240,162,76,.08)';g.fillRect(0,mid,w,Math.min(h,ly)-mid);
   g.strokeStyle=INK;g.setLineDash([6,5]);g.beginPath();g.moveTo(0,mid);g.lineTo(w,mid);g.stroke();g.strokeStyle=FL;g.beginPath();g.moveTo(0,ly);g.lineTo(w,ly);g.stroke();g.setLineDash([]);
   g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();for(let x=0;x<=w*.78;x+=3){const v=Math.sin(x*.045+t*1.3)*9+Math.sin(x*.013+t*.6)*16+Math.sin(x*.11+t*2)*3;x?g.lineTo(x,mid+v-8):g.moveTo(x,mid+v-8)}g.stroke();g.lineWidth=1;
-  g.font='420 46px "Google Sans Flex",sans-serif';g.fillStyle=FL;g.fillText(lev+'x',16,48);g.font=mono;g.fillStyle=MU;g.fillText('KSTR-PERP · paper',16,70);
+  g.font='420 46px "Google Sans Flex",sans-serif';g.fillStyle=FL;g.fillText(lev+'x',16,48);g.font=mono;g.fillStyle=MU;g.fillText('KASTR-PERP · paper',16,70);
   tag(g,w-92,mid-14,'entry',INK,'#1b130c');if(ly<h-8)tag(g,w-150,ly+16,'liq '+(dist*100).toFixed(dist<.01?3:1)+'% away',FL,'#1a0e04')},
  (g,w,h,t)=>{const cx=w/2,cy=h/2+4,a=t/12*Math.PI*2;
   [[h*.42,'rgba(255,226,196,.12)',a],[h*.3,'rgba(240,162,76,.35)',-a*1.5]].forEach(([r,c,rot])=>{g.strokeStyle=c;g.setLineDash([3,9]);g.beginPath();g.arc(cx,cy,r,rot,rot+Math.PI*2);g.stroke();g.setLineDash([]);g.fillStyle=c.includes('255')?FL:INK;g.beginPath();g.arc(cx+Math.cos(rot)*r,cy+Math.sin(rot)*r,3.5,0,7);g.fill()});
@@ -1109,7 +1109,7 @@ if(!reduce){let ph=0;setInterval(()=>{if(document.hidden)return;ph+=.35;placeMar
 $('#g100').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i===44||i===45?'f':''}"></i>`).join('');
 
 /* footer: straight to a chart */
-$('#jump').addEventListener('submit',e=>{e.preventDefault();const c=$('#coin').value.trim().toUpperCase().replace(/[-/ ]?(PERP|USDT?|USDC)$/,'')||'BTC';if(MK.includes(c))location.href='/app?coin='+c;else $('#said').textContent=c==='KSTR'?'KSTR has no pool yet. Try BTC, ETH, SOL or HYPE.':'Only BTC, ETH, SOL and HYPE are live today.'});
+$('#jump').addEventListener('submit',e=>{e.preventDefault();const c=$('#coin').value.trim().toUpperCase().replace(/[-/ ]?(PERP|USDT?|USDC)$/,'')||'BTC';if(MK.includes(c))location.href='/app?coin='+c;else $('#said').textContent=c==='KASTR'?'KASTR has no pool yet. Try BTC, ETH, SOL or HYPE.':'Only BTC, ETH, SOL and HYPE are live today.'});
 }
 </script>
 </body>

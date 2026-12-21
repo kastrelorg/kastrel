@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Get } from '@kestrel/market'
+import type { Get } from '@kastrel/market'
 import { fillActuals, memoryCalendar, refreshCalendar } from '../src/calendar.ts'
 
 const row = (title: string, date: string, impact = 'High') => ({ title, country: 'USD', date, impact, forecast: '0.2%', previous: '0.3%' })

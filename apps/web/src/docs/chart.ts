@@ -1,4 +1,4 @@
-import { EVENT_GUARD, FIB, FIB_TARGETS } from '@kestrel/market'
+import { EVENT_GUARD, FIB, FIB_TARGETS } from '@kastrel/market'
 import { GROUPS, INDICATORS, type IndicatorId } from '../lib/chart/indicators.ts'
 import { pct } from '../lib/format.ts'
 import { rows, type DocPage } from './page.ts'
@@ -31,11 +31,11 @@ export const chartPages: DocPage[] = [
   {
     slug: 'chart',
     title: 'The chart and its tools',
-    lead: 'Moving around, drawing, writing notes, and telling your marks from Kestrel\'s.',
+    lead: 'Moving around, drawing, writing notes, and telling your marks from Kastrel\'s.',
     body: `
 ## One colour, one meaning
 
-- **Amber** is Kestrel: its lines, its notes, its cursor.
+- **Amber** is Kastrel: its lines, its notes, its cursor.
 - **White** is you: your lines, your notes, the entry of your positions.
 - **Teal and rose** are money: up and down, targets and stops.
 - **Peach** is a warning, such as a liquidation price.
@@ -64,7 +64,7 @@ The tools are in the column on the left of the chart.
 - **Escape** drops the tool you are holding.
 - **Delete** removes the selected drawing.
 - The eye hides everything drawn, without deleting it.
-- The bin removes what is selected. With nothing selected it clears the market, yours and Kestrel's, and asks for a second click first.
+- The bin removes what is selected. With nothing selected it clears the market, yours and Kastrel's, and asks for a second click first.
 
 ## Notes
 
@@ -72,13 +72,13 @@ A note is pinned to a candle and can hold 280 characters. Anyone can be wrong la
 
 ## Where your marks show up
 
-Your drawings and notes show on every time frame of that market. Kestrel's only show on the time frame it read, because a level from the 4h chart means little on 1m. Both are saved in your browser.
+Your drawings and notes show on every time frame of that market. Kastrel's only show on the time frame it read, because a level from the 4h chart means little on 1m. Both are saved in your browser.
 
 **On this chart**, above the chat, lists everything drawn. Use it to find a mark by name.
 
 ## Your trades on the chart
 
-An open position draws its entry, stop, target and liquidation price. Resting orders draw a dashed line. When Kestrel suggests an order, its planned stop and target show up too, until you answer.
+An open position draws its entry, stop, target and liquidation price. Resting orders draw a dashed line. When Kastrel suggests an order, its planned stop and target show up too, until you answer.
 `,
   },
   {
@@ -86,7 +86,7 @@ An open position draws its entry, stop, target and liquidation price. Resting or
     title: 'Indicators',
     lead: `All ${INDICATORS.length} indicators in the menu, how each one is worked out, and what our own test says about them.`,
     body: `
-Open **Indicators** above the chart and tick what you want. EMA 50, EMA 200 and volume are on at the start. You can also type "show RSI" or "hide volume" to Kestrel.
+Open **Indicators** above the chart and tick what you want. EMA 50, EMA 200 and volume are on at the start. You can also type "show RSI" or "hide volume" to Kastrel.
 
 @menu Every indicator has one plain line that says what it is for.
 
@@ -102,7 +102,7 @@ A Fibonacci retracement shows how much of a move price has given back. The chart
 There are three ways to get one:
 
 - **Auto Fib** in the menu finds the biggest move of the last 120 candles and follows it.
-- **Draw a fib**, typed to Kestrel, draws the same one in amber with a note on it.
+- **Draw a fib**, typed to Kastrel, draws the same one in amber with a note on it.
 - **The Fib tool** lets you choose both ends yourself.
 
 ## Do they work?
@@ -136,11 +136,11 @@ Every US release of high or medium impact, such as CPI, PPI, PMI, payrolls and F
 
 - It covers the current week. Next week appears when the source rolls over at the weekend.
 - It does not carry the released number, so **Actual** says "No data" after a release. The forecast and the previous number are there.
-- It is a free public source. If it does not load, Kestrel says so and treats every moment as if news were close.
+- It is a free public source. If it does not load, Kastrel says so and treats every moment as if news were close.
 
-## What Kestrel does around news
+## What Kastrel does around news
 
-From ${min(EVENT_GUARD.beforeMs)} minutes before a high-impact US release until ${min(EVENT_GUARD.afterMs)} minutes after it, the news guard is on: any order Kestrel builds waits for you, whatever else is allowed, and it tells you why. Spreads widen and stops slip in those minutes.
+From ${min(EVENT_GUARD.beforeMs)} minutes before a high-impact US release until ${min(EVENT_GUARD.afterMs)} minutes after it, the news guard is on: any order Kastrel builds waits for you, whatever else is allowed, and it tells you why. Spreads widen and stops slip in those minutes.
 
 Your own orders are never held back. Check the globes yourself before you trade.
 `,

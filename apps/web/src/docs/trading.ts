@@ -1,4 +1,4 @@
-import { BIG_CAPS, DEFAULT_GUARDS, liquidationPrice, tierFor } from '@kestrel/paper-engine'
+import { BIG_CAPS, DEFAULT_GUARDS, liquidationPrice, tierFor } from '@kastrel/paper-engine'
 import { num, pct, REASONS, usd } from '../lib/format.ts'
 import { rows, type DocPage } from './page.ts'
 
@@ -142,7 +142,7 @@ ${['stale_price', 'price_divergence', 'rate_limited', 'daily_action_cap', 'coold
     body: `
 ## Yours
 
-[History](/app/history) lists every position you closed: size, entry, exit, how long you held it, fees and funding, how it closed, and the net result. Trades that Kestrel opened with your approval are marked.
+[History](/app/history) lists every position you closed: size, entry, exit, how long you held it, fees and funding, how it closed, and the net result. Trades that Kastrel opened with your approval are marked.
 
 - **Net** is after all fees and funding. It is what the trade did to your balance.
 - The percentage next to it is the result against your margin.

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { INFO_URL } from '@kestrel/market'
+import { INFO_URL } from '@kastrel/market'
 import traders from '../../../data/traders.json'
 import { openPositions, roundTrips, xHandle, type Fill, type PublicHistory, type PublicPosition, type PublicTrade, type Trader } from '../../../lib/public-history.ts'
 

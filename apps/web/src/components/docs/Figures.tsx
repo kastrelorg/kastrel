@@ -1,9 +1,9 @@
 /** Pictures in the docs: real screenshots of the app, and one drawing that explains the marks. */
 
 const SHOTS: Record<string, { w: number; h: number; alt: string; narrow?: boolean }> = {
-  trading: { w: 2160, h: 1350, alt: 'The trading screen with a BTC chart, amber marks and notes from Kestrel, the order ticket and the order book' },
+  trading: { w: 2160, h: 1350, alt: 'The trading screen with a BTC chart, amber marks and notes from Kastrel, the order ticket and the order book' },
   menu: { w: 1336, h: 1120, alt: 'The Indicators menu, open over the chart, with sixteen indicators in four groups' },
-  note: { w: 1300, h: 780, alt: 'An open note from Kestrel on the chart, with the line that says when it would be wrong and a reply under it' },
+  note: { w: 1300, h: 780, alt: 'An open note from Kastrel on the chart, with the line that says when it would be wrong and a reply under it' },
   ticket: { w: 568, h: 716, alt: 'The order ticket with side, order type, margin, leverage, target and stop', narrow: true },
 }
 

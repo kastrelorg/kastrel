@@ -1,5 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { client, INTERVAL_MS, type Candle, type Fetch, type Interval } from '@kestrel/market'
+import { client, INTERVAL_MS, type Candle, type Fetch, type Interval } from '@kastrel/market'
 
 const DIR = new URL('../data/', import.meta.url)
 const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))

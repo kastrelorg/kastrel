@@ -1,7 +1,7 @@
 import type {
   IPrimitivePaneRenderer, IPrimitivePaneView, ISeriesPrimitive, ISeriesPrimitiveAxisView, PrimitiveHoveredItem, PrimitivePaneViewZOrder, Time,
 } from 'lightweight-charts'
-import { FIB, FIB_TARGETS, FIB_ZONE, fibPrice } from '@kestrel/market'
+import { FIB, FIB_TARGETS, FIB_ZONE, fibPrice } from '@kastrel/market'
 import type { Mark } from '../marks.ts'
 import type { Point } from '../read-chart.ts'
 import { alpha, C, FONT } from './theme.ts'

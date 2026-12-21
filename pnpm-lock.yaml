@@ -17,16 +17,16 @@ importers:
 
   apps/web:
     dependencies:
-      '@kestrel/agent':
+      '@kastrel/agent':
         specifier: workspace:*
         version: link:../../packages/agent
-      '@kestrel/campaign':
+      '@kastrel/campaign':
         specifier: workspace:*
         version: link:../../packages/campaign
-      '@kestrel/market':
+      '@kastrel/market':
         specifier: workspace:*
         version: link:../../packages/market
-      '@kestrel/paper-engine':
+      '@kastrel/paper-engine':
         specifier: workspace:*
         version: link:../../packages/paper-engine
       lightweight-charts:
@@ -51,13 +51,13 @@ importers:
 
   apps/worker:
     dependencies:
-      '@kestrel/chain':
+      '@kastrel/chain':
         specifier: workspace:*
         version: link:../../packages/chain
-      '@kestrel/market':
+      '@kastrel/market':
         specifier: workspace:*
         version: link:../../packages/market
-      '@kestrel/paper-engine':
+      '@kastrel/paper-engine':
         specifier: workspace:*
         version: link:../../packages/paper-engine
       viem:
@@ -69,19 +69,19 @@ importers:
       '@anthropic-ai/sdk':
         specifier: ^1.22.0
         version: 1.22.0
-      '@kestrel/market':
+      '@kastrel/market':
         specifier: workspace:*
         version: link:../market
 
   packages/backtest:
     dependencies:
-      '@kestrel/campaign':
+      '@kastrel/campaign':
         specifier: workspace:*
         version: link:../campaign
-      '@kestrel/market':
+      '@kastrel/market':
         specifier: workspace:*
         version: link:../market
-      '@kestrel/paper-engine':
+      '@kastrel/paper-engine':
         specifier: workspace:*
         version: link:../paper-engine
 

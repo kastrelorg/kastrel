@@ -17,9 +17,9 @@ const perp = (id: string): Market => ({
   ],
 })
 
-export const KSTR_PERP = perp('KSTR-PERP')
+export const KASTR_PERP = perp('KASTR-PERP')
 
 /** Big caps price from Hyperliquid; the key is the coin name there. */
 export const BIG_CAPS = { BTC: perp('BTC-PERP'), ETH: perp('ETH-PERP'), SOL: perp('SOL-PERP'), HYPE: perp('HYPE-PERP') }
 
-export const MARKETS = new Map([KSTR_PERP, ...Object.values(BIG_CAPS)].map(m => [m.id, m]))
+export const MARKETS = new Map([KASTR_PERP, ...Object.values(BIG_CAPS)].map(m => [m.id, m]))

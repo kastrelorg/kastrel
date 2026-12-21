@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BIG_CAPS } from '@kestrel/paper-engine'
+import { BIG_CAPS } from '@kastrel/paper-engine'
 import { INDICATORS } from '../src/lib/chart/indicators.ts'
 import { understand } from '../src/lib/chat.ts'
 import { fibSteps } from '../src/lib/read-chart.ts'

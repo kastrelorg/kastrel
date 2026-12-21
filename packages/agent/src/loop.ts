@@ -114,7 +114,7 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
       // a refused turn can end mid tool call, so none of it is kept or run. A system message must be
       // followed by an assistant turn, so the state message of this turn goes too; the next turn sends a fresh one.
       while (s.messages.at(-1)?.role === 'system') s.messages.pop()
-      deps.emit({ type: 'notice', message: 'Kestrel declined this request.' })
+      deps.emit({ type: 'notice', message: 'Kastrel declined this request.' })
       deps.emit({ type: 'done', stop: 'refusal' })
       await deps.save(s)
       return 'done'

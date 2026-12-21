@@ -1,11 +1,11 @@
-# @kestrel/web
+# @kastrel/web
 
 The landing page at `/` and the app at `/app`. A preview: everything a visitor does stays in their browser.
 
 ```
-pnpm --filter @kestrel/web dev      # http://localhost:3000
-pnpm --filter @kestrel/web test
-pnpm --filter @kestrel/web build
+pnpm --filter @kastrel/web dev      # http://localhost:3000
+pnpm --filter @kastrel/web test
+pnpm --filter @kastrel/web build
 ```
 
 | Path | What |

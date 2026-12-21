@@ -2,17 +2,17 @@
 pragma solidity 0.8.28;
 
 import {IPoolManager} from "./IPoolManager.sol";
-import {KestrelWallet} from "./KestrelWallet.sol";
+import {KastrelWallet} from "./KastrelWallet.sol";
 
 /**
- * @title KestrelWalletFactory
- * @notice Deploys one KestrelWallet per owner at an address known in advance (CREATE2, salted by
+ * @title KastrelWalletFactory
+ * @notice Deploys one KastrelWallet per owner at an address known in advance (CREATE2, salted by
  * the owner). Each wallet is a full contract rather than a proxy: a proxy's delegatecall would not
  * fit in the 2300 gas a `transfer` forwards, and native HYPE sent that way would bounce.
  *
  * The guardian can pause every operator at once. It cannot touch an owner's funds or settings.
  */
-contract KestrelWalletFactory {
+contract KastrelWalletFactory {
     IPoolManager public immutable poolManager;
     address public guardian;
     bool public paused;
@@ -37,13 +37,13 @@ contract KestrelWalletFactory {
     function create(address owner) external returns (address wallet) {
         if (owner == address(0)) revert ZeroAddress();
         if (walletOf[owner] != address(0)) revert AlreadyCreated();
-        wallet = address(new KestrelWallet{salt: _salt(owner)}(owner, poolManager));
+        wallet = address(new KastrelWallet{salt: _salt(owner)}(owner, poolManager));
         walletOf[owner] = wallet;
         emit WalletCreated(owner, wallet);
     }
 
     function predict(address owner) external view returns (address) {
-        bytes32 codeHash = keccak256(abi.encodePacked(type(KestrelWallet).creationCode, abi.encode(owner, poolManager)));
+        bytes32 codeHash = keccak256(abi.encodePacked(type(KastrelWallet).creationCode, abi.encode(owner, poolManager)));
         return address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), _salt(owner), codeHash)))));
     }
 

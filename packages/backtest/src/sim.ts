@@ -1,8 +1,8 @@
-import { detectStructure, INTERVAL_MS, type Candle, type Interval, type Structure } from '@kestrel/market'
+import { detectStructure, INTERVAL_MS, type Candle, type Interval, type Structure } from '@kastrel/market'
 import {
   applyFunding, DEFAULT_GUARDS, liquidationPrice, newVenue, onQuote, submitClose, submitOpen, tierFor,
   type Ctx, type EngineEvent, type Market, type Position,
-} from '@kestrel/paper-engine'
+} from '@kastrel/paper-engine'
 import { barPath, withTriggers } from './path.ts'
 import type { Signal, Strategy } from './strategies.ts'
 

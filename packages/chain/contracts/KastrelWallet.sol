@@ -16,7 +16,7 @@ interface IWalletFactory {
 }
 
 /**
- * @title KestrelWallet
+ * @title KastrelWallet
  * @notice One per user: the address the user deposits to, held by a contract the user owns.
  *
  * Three roles:
@@ -31,7 +31,7 @@ interface IWalletFactory {
  * Owner actions can also be relayed with an EIP-712 signature, so a user with no gas on this chain
  * can still withdraw or change settings.
  */
-contract KestrelWallet is IUnlockCallback {
+contract KastrelWallet is IUnlockCallback {
     address public immutable owner;
     address public immutable factory;
     IPoolManager public immutable poolManager;
@@ -198,7 +198,7 @@ contract KestrelWallet is IUnlockCallback {
     // ---- relayed owner actions
 
     function domainSeparator() public view returns (bytes32) {
-        return keccak256(abi.encode(DOMAIN_TYPEHASH, keccak256("KestrelWallet"), keccak256("1"), block.chainid, address(this)));
+        return keccak256(abi.encode(DOMAIN_TYPEHASH, keccak256("KastrelWallet"), keccak256("1"), block.chainid, address(this)));
     }
 
     function relayDigest(bytes calldata data, uint256 nonce_, uint256 deadline) public view returns (bytes32) {

@@ -87,7 +87,7 @@ export const RELAY_TYPES = {
 /** What the owner signs so anyone can submit `data` for them. `nonce` is the wallet's current nonce. */
 export function relayTypedData(wallet: Address, chainId: number, data: Hex, nonce: bigint, deadline: bigint) {
   return {
-    domain: { name: 'KestrelWallet', version: '1', chainId, verifyingContract: wallet },
+    domain: { name: 'KastrelWallet', version: '1', chainId, verifyingContract: wallet },
     types: RELAY_TYPES,
     primaryType: 'Relay' as const,
     message: { data, nonce, deadline },

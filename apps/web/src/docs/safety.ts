@@ -1,4 +1,4 @@
-import { DEFAULT_GUARDS } from '@kestrel/paper-engine'
+import { DEFAULT_GUARDS } from '@kastrel/paper-engine'
 import { pct } from '../lib/format.ts'
 import type { DocPage } from './page.ts'
 
@@ -8,13 +8,13 @@ export const safetyPages: DocPage[] = [
     title: 'Wallet and security',
     lead: 'How deposits are designed to work: a wallet that only you can empty, and an agent that can trade in it but never take.',
     body: `
-! Deposits are closed. The contract below is written, but its tests have not been run, nobody outside has reviewed it, and it is not deployed. The app shows no address on purpose. Do not send anything to an address that claims to be Kestrel.
+! Deposits are closed. The contract below is written, but its tests have not been run, nobody outside has reviewed it, and it is not deployed. The app shows no address on purpose. Do not send anything to an address that claims to be Kastrel.
 
 ## The idea
 
 Every user gets a wallet contract of their own on Elysium. It belongs to the key you sign in with. We hold no key to it.
 
-| Action | You | Kestrel | The platform |
+| Action | You | Kastrel | The platform |
 | Withdraw | Always | Never | Never |
 | Swap one token for another | Yes | In pools you approve, up to a daily amount you set | Never |
 | Change limits and pools | Yes | Never | Never |
@@ -29,7 +29,7 @@ Every user gets a wallet contract of their own on Elysium. It belongs to the key
 
 ## If something goes wrong
 
-**Kestrel's key leaks.** Whoever has it can only swap, in your approved pools, up to that day's amount. They could do that at a bad price, so the daily amount is the most you can lose per token per day. Set it low.
+**Kastrel's key leaks.** Whoever has it can only swap, in your approved pools, up to that day's amount. They could do that at a bad price, so the daily amount is the most you can lose per token per day. Set it low.
 
 **Your own key leaks.** Whoever has it owns the wallet, as with any wallet you hold yourself. We cannot reverse that.
 
@@ -45,7 +45,7 @@ Every user gets a wallet contract of their own on Elysium. It belongs to the key
 
 ## Limits outside the model
 
-The same idea runs through the whole product. What Kestrel may do is decided by ordinary code that checks every single call, never by asking the model to behave. Read [what it may do](/docs/limits).
+The same idea runs through the whole product. What Kastrel may do is decided by ordinary code that checks every single call, never by asking the model to behave. Read [what it may do](/docs/limits).
 `,
   },
   {
@@ -56,9 +56,9 @@ The same idea runs through the whole product. What Kestrel may do is decided by 
 ## Kept in your browser
 
 - your practice account, its history and the agent journal
-- your drawings and notes, and Kestrel's
+- your drawings and notes, and Kastrel's
 - the chart, time frame and indicators you had open
-- what Kestrel may do, and whether it is stopped
+- what Kastrel may do, and whether it is stopped
 - who you follow in the public history
 
 None of this is sent to us. The other side of that: we cannot restore it. Clearing the site data in your browser, or using a private window, starts you from zero. Download your history as CSV if you want to keep it.
@@ -96,7 +96,7 @@ Sign-in, deposits and seasons will need a database, and this page will change be
 
 At 100x, a move of half a percent takes your whole margin. BTC does that on an ordinary afternoon. In [our own test](/docs/backtest#what-high-leverage-did), every account at 100x without a stop lost nearly everything.
 
-## Kestrel can be wrong
+## Kastrel can be wrong
 
 It says so itself, under its notes. Its setups do not beat a coin flip after fees. Treat a note as a second pair of eyes and not as a reason to trade.
 
@@ -109,10 +109,10 @@ It says so itself, under its notes. Its setups do not beat a coin flip after fee
 ## Three habits that help
 
 1. **Always set a stop.** Decide where you are wrong before you open.
-2. **Risk little per trade.** Kestrel plans with ${pct(0.005, 1)} of the account or less. Ten losses in a row are then an annoyance and not the end.
+2. **Risk little per trade.** Kastrel plans with ${pct(0.005, 1)} of the account or less. Ten losses in a row are then an annoyance and not the end.
 3. **Write down why.** Pin a note when you open. Read it when you close.
 
-Kestrel is software, not financial advice. Nothing in the app or in these pages is a recommendation to buy or sell anything.
+Kastrel is software, not financial advice. Nothing in the app or in these pages is a recommendation to buy or sell anything.
 `,
   },
 ]

@@ -1,4 +1,4 @@
-import { fundingRate } from '@kestrel/paper-engine'
+import { fundingRate } from '@kastrel/paper-engine'
 import type { Writer } from './writer.ts'
 
 /** Runs `fn` at the top of every period (hourly by default), aligned to the clock, not to when the process started. */

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MARKETS, type EngineEvent, type Order } from '@kestrel/paper-engine'
+import { MARKETS, type EngineEvent, type Order } from '@kastrel/paper-engine'
 import { settleFunding } from '../src/scheduler.ts'
 import { memoryStore, type WriterEvent } from '../src/store.ts'
 import { createWriter } from '../src/writer.ts'

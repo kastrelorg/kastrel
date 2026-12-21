@@ -4,6 +4,7 @@ import { account } from '../lib/account.ts'
 import { anyPrice, duration, num, pct, signedPct, signedUsd, usd, usdCompact, when } from '../lib/format.ts'
 import type { ClosedTrade } from '../lib/ledger.ts'
 import type { PublicHistory, PublicPosition, PublicTrade, Trader } from '../lib/public-history.ts'
+import { saved } from '../lib/saved.ts'
 import { useSignal } from '../lib/signal.ts'
 import { ClosedTable } from './ClosedTable.tsx'
 import { Icon } from './icons.tsx'
@@ -33,7 +34,7 @@ function csv(rows: ClosedTrade[]) {
   const url = URL.createObjectURL(new Blob([[head, ...body].map(r => r.join(',')).join('\n')], { type: 'text/csv' }))
   const a = document.createElement('a')
   a.href = url
-  a.download = `kestrel-history-${new Date().toISOString().slice(0, 10)}.csv`
+  a.download = `kastrel-history-${new Date().toISOString().slice(0, 10)}.csv`
   a.click()
   URL.revokeObjectURL(url)
 }
@@ -63,7 +64,7 @@ function Yours() {
 
 // ---- public, with the X-linked traders marked inside it
 
-const FOLLOW = 'kestrel.follow.v1'
+const FOLLOW = 'kastrel.follow.v1'
 type Filter = 'all' | 'kol' | 'following'
 
 function Public() {
@@ -88,7 +89,7 @@ function Public() {
   useEffect(() => {
     void load()
     try {
-      setFollows(JSON.parse(localStorage.getItem(FOLLOW) ?? '[]') as string[])
+      setFollows(JSON.parse(saved(FOLLOW) ?? '[]') as string[])
     } catch (e) {
       console.warn('follow list ignored', e)
     }
@@ -133,7 +134,7 @@ function Public() {
             : trades.length ? <TradeTable rows={trades.slice(0, 250)} by={by} who={who} /> : <p className="empty">{nothing}</p>}
         </div>
       </section>
-      <p className="fine wide">Rebuilt from public fills on Hyperliquid, so nobody here chose which trades to show. The KOL badge means the owner put an X handle in their own account name. Kestrel has not checked that the handle is theirs. Nothing here is advice. Linking your own X account comes with sign-in, which is not open yet.</p>
+      <p className="fine wide">Rebuilt from public fills on Hyperliquid, so nobody here chose which trades to show. The KOL badge means the owner put an X handle in their own account name. Kastrel has not checked that the handle is theirs. Nothing here is advice. Linking your own X account comes with sign-in, which is not open yet.</p>
     </>
   )
 }
@@ -144,7 +145,7 @@ function Who({ t, on, toggle, pick }: { t: Trader; on: boolean; toggle(): void; 
     <span className="who">
       <button className={`star ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Unfollow ${name}` : `Follow ${name}`} onClick={toggle}>{Icon.star}</button>
       <button className="go" onClick={pick}>{name}</button>
-      {t.x && <a className="kol" href={`https://x.com/${t.x}`} target="_blank" rel="noopener noreferrer nofollow" title={`Opens x.com/${t.x}. Self-declared, not checked by Kestrel.`}>KOL</a>}
+      {t.x && <a className="kol" href={`https://x.com/${t.x}`} target="_blank" rel="noopener noreferrer nofollow" title={`Opens x.com/${t.x}. Self-declared, not checked by Kastrel.`}>KOL</a>}
     </span>
   )
 }

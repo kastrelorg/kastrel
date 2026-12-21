@@ -11,7 +11,7 @@ import {
   decodeWalletLog, minOut, NATIVE, poolId, poolKey, relayTypedData, sellsZero, spotOut, swapCall, WALLET_TOPICS,
 } from '../src/wallet.ts'
 
-const KSTR = '0x00000000000000000000000000000000000000a1' as Address
+const KASTR = '0x00000000000000000000000000000000000000a1' as Address
 const HOOKS = '0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC' as Address
 const WALLET = '0x00000000000000000000000000000000000000c3' as Address
 
@@ -48,23 +48,23 @@ function assertMirrors(abi: readonly unknown[], file: string, contract: string) 
 }
 
 test('the TS ABIs match the functions, events and errors the Solidity declares', () => {
-  assertMirrors(WALLET_ABI, 'KestrelWallet.sol', 'KestrelWallet')
-  assertMirrors(FACTORY_ABI, 'KestrelWalletFactory.sol', 'KestrelWalletFactory')
+  assertMirrors(WALLET_ABI, 'KastrelWallet.sol', 'KastrelWallet')
+  assertMirrors(FACTORY_ABI, 'KastrelWalletFactory.sol', 'KastrelWalletFactory')
 })
 
 test('a pool key orders its currencies, so native HYPE is always currency0', () => {
-  const a = poolKey(KSTR, NATIVE, 0, 200, HOOKS)
-  const b = poolKey(NATIVE, KSTR, 0, 200, HOOKS)
+  const a = poolKey(KASTR, NATIVE, 0, 200, HOOKS)
+  const b = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
   assert.deepEqual(a, b)
   assert.equal(a.currency0, NATIVE)
-  assert.throws(() => poolKey(KSTR, KSTR, 0, 200), /two different/)
+  assert.throws(() => poolKey(KASTR, KASTR, 0, 200), /two different/)
   assert.equal(sellsZero(a, NATIVE), true)
-  assert.equal(sellsZero(a, KSTR), false)
+  assert.equal(sellsZero(a, KASTR), false)
   assert.throws(() => sellsZero(a, WALLET), /not in this pool/)
 })
 
 test('the pool id is keccak of the five ABI words, as v4 and the wallet compute it', () => {
-  const key = poolKey(NATIVE, KSTR, 3000, 60, HOOKS)
+  const key = poolKey(NATIVE, KASTR, 3000, 60, HOOKS)
   const words = concat([
     padHex(key.currency0, { size: 32 }), padHex(key.currency1, { size: 32 }), toHex(3000, { size: 32 }), toHex(60, { size: 32 }), padHex(HOOKS, { size: 32 }),
   ])
@@ -80,7 +80,7 @@ test("the relay digest is the wallet's own formula, and a viem signature passes 
   const typeHash = (s: string) => keccak256(toHex(s))
   const domain = keccak256(encodeAbiParameters(
     [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }],
-    [typeHash('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'), typeHash('KestrelWallet'), typeHash('1'), 99901n, WALLET],
+    [typeHash('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'), typeHash('KastrelWallet'), typeHash('1'), 99901n, WALLET],
   ))
   const struct = keccak256(encodeAbiParameters(
     [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'uint256' }],
@@ -115,19 +115,19 @@ test('the minimum output is the quote less slippage, and never zero', () => {
 })
 
 test('swap calldata sells the named currency', () => {
-  const key = poolKey(NATIVE, KSTR, 0, 200, HOOKS)
-  const sellKstr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(key, KSTR, 5n, 4n) })
-  assert.equal(sellKstr.functionName, 'swap')
-  assert.deepEqual(sellKstr.args.slice(1), [false, 5n, 4n])
+  const key = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
+  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(key, KASTR, 5n, 4n) })
+  assert.equal(sellKastr.functionName, 'swap')
+  assert.deepEqual(sellKastr.args.slice(1), [false, 5n, 4n])
 })
 
 test('wallet logs decode into the three events the indexer reads, and nothing else', () => {
   const swapped = {
-    topics: encodeEventTopics({ abi: WALLET_ABI, eventName: 'Swapped', args: { by: WALLET, currencyIn: NATIVE, currencyOut: KSTR } }) as string[],
+    topics: encodeEventTopics({ abi: WALLET_ABI, eventName: 'Swapped', args: { by: WALLET, currencyIn: NATIVE, currencyOut: KASTR } }) as string[],
     data: encodeAbiParameters([{ type: 'uint256' }, { type: 'uint256' }], [10n, 20n]),
   }
   assert.equal(swapped.topics[0], WALLET_TOPICS.Swapped)
-  assert.deepEqual(decodeWalletLog(swapped), { name: 'Swapped', by: WALLET, currencyIn: NATIVE, currencyOut: KSTR, amountIn: 10n, amountOut: 20n })
+  assert.deepEqual(decodeWalletLog(swapped), { name: 'Swapped', by: WALLET, currencyIn: NATIVE, currencyOut: KASTR, amountIn: 10n, amountOut: 20n })
   const relayed = { topics: encodeEventTopics({ abi: WALLET_ABI, eventName: 'Relayed' }) as string[], data:encodeAbiParameters([{ type: 'uint256' }], [1n]) }
   assert.equal(decodeWalletLog(relayed), null)
 })

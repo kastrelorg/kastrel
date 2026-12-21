@@ -1,10 +1,10 @@
-import { createTwap, markFromPool, priceFromSqrtX96 } from '@kestrel/market'
-import { ammBook, type Quote } from '@kestrel/paper-engine'
+import { createTwap, markFromPool, priceFromSqrtX96 } from '@kastrel/market'
+import { ammBook, type Quote } from '@kastrel/paper-engine'
 import { decodeFunctionResult, encodeFunctionData, parseAbi, type Hex } from 'viem'
 import type { Rpc } from './rpc.ts'
 
 /*
- * KSTR's paper price comes from its own pool on Elysium. Spot and liquidity are read every block
+ * KASTR's paper price comes from its own pool on Elysium. Spot and liquidity are read every block
  * from Uniswap v4's StateView; the mark is our own 5 minute TWAP of spot, since v4 keeps no oracle.
  * Not yet run against a live pool: the token and pool do not exist yet.
  */
@@ -19,14 +19,14 @@ export interface PoolConfig {
   poolId: Hex
   decimals0: number
   decimals1: number
-  /** true when KSTR is token1, so the pool price must be inverted */
+  /** true when KASTR is token1, so the pool price must be inverted */
   invert: boolean
   twapMs: number
   maxDeviation: number
 }
 
 /**
- * Pool state in USD. `quoteUsd` is the USD price of the token KSTR is paired with (1 for USDC,
+ * Pool state in USD. `quoteUsd` is the USD price of the token KASTR is paired with (1 for USDC,
  * the Hyperliquid mid for HYPE). L is rescaled so the virtual book is sized in USD too.
  */
 export function poolQuoteUsd(sqrtPriceX96: bigint, liquidity: bigint, cfg: Pick<PoolConfig, 'decimals0' | 'decimals1' | 'invert'>, quoteUsd: number) {
@@ -36,7 +36,7 @@ export function poolQuoteUsd(sqrtPriceX96: bigint, liquidity: bigint, cfg: Pick<
   return { price: price * quoteUsd, liquidity: human * Math.sqrt(quoteUsd) }
 }
 
-export function kstrWatcher(rpc: Rpc, cfg: PoolConfig, quoteUsd: () => number | undefined) {
+export function kastrWatcher(rpc: Rpc, cfg: PoolConfig, quoteUsd: () => number | undefined) {
   const twap = createTwap(cfg.twapMs)
   const call = async (functionName: 'getSlot0' | 'getLiquidity') => {
     const data = await rpc.call<Hex>('eth_call', [{ to: cfg.stateView, data: encodeFunctionData({ abi: STATE_VIEW, functionName, args: [cfg.poolId] }) }, 'latest'])

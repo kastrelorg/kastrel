@@ -1,6 +1,6 @@
 import { parseAbi } from 'viem'
 
-// Mirrors contracts/KestrelWallet.sol and KestrelWalletFactory.sol. A test checks the selectors
+// Mirrors contracts/KastrelWallet.sol and KastrelWalletFactory.sol. A test checks the selectors
 // and event topics against the Solidity signatures, so an edit on one side and not the other fails.
 
 export const WALLET_ABI = parseAbi([

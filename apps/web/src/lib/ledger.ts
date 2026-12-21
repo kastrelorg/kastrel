@@ -1,9 +1,9 @@
 import {
   applyFunding, equity, liquidationPrice, newVenue, onQuote, scoringEligible,
   type CloseReason, type EngineEvent, type Market, type Order, type Position, type Side, type Venue,
-} from '@kestrel/paper-engine'
-import type { Candle } from '@kestrel/market'
-import type { RiskWatch } from '@kestrel/campaign'
+} from '@kastrel/paper-engine'
+import type { Candle } from '@kastrel/market'
+import type { RiskWatch } from '@kastrel/campaign'
 
 /*
  * The paper account as data: what is stored, how a closed trade is written down, and how the time a

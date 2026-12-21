@@ -10,7 +10,7 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 | Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 33 tests |
 | Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, 9 tests, results in [BACKTEST.md](BACKTEST.md) |
 | Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | contracts written with a Foundry suite that has not been run yet; TypeScript side built, 8 tests |
-| Worker: market feed, single writer, KSTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
+| Worker: market feed, single writer, KASTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
 | Web app | `apps/web` | preview built, 29 tests: chart, notes, practice account, public history, user docs. No sign-in, database, worker or Claude behind it yet, see "The preview" |
 | Claim contract | `packages/chain` | designed below |
@@ -21,7 +21,7 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 browser  /app                          Vercel (Next.js)                       worker (long-lived)
 -----------------------                ---------------------------            ------------------------------
 chart + agent overlay   <--- SSE ----  /api/stream  prices, positions  <----  market feed: 1 Hyperliquid WS,
-order book, trades tape                                                         KSTR pool watcher (per block)
+order book, trades tape                                                         KASTR pool watcher (per block)
 order ticket           ---- POST --->  /api/orders  auth, nonce, rate  ---->  one engine writer for every market
 agent panel            <--- SSE ----   /api/agent   tool loop          ---->  Claude API
   approval cards       ---- POST --->  /api/agent/answer                      indexer: wallet contracts on Elysium
@@ -79,10 +79,10 @@ Sources and their limits: the weekly feed at `nfs.faireconomy.media` gives time,
 
 **Order book.**
 - Big caps: Hyperliquid's real `l2Book` stream, aggregated to the selected tick (grouping control). Paper orders never touch that liquidity. Fills are simulated by walking the book, and the user's own resting paper orders show as a small marker on their price row, not as added depth.
-- KSTR-PERP: a virtual book built from the on-chain pool's liquidity (`ammBook` in the engine, levels from 0.1% to 10% away), labeled "Depth from pool". It refreshes on every swap.
+- KASTR-PERP: a virtual book built from the on-chain pool's liquidity (`ammBook` in the engine, levels from 0.1% to 10% away), labeled "Depth from pool". It refreshes on every swap.
 - Cumulative depth bars, spread in price and basis points, mid price. Rows update at most 10 times a second and only through transforms and text, never by rebuilding the list.
 
-**Trades tape.** Big caps from Hyperliquid's trade stream; KSTR from pool swap events. A second feed lists paper liquidations across the platform (account hidden unless it trades in public).
+**Trades tape.** Big caps from Hyperliquid's trade stream; KASTR from pool swap events. A second feed lists paper liquidations across the platform (account hidden unless it trades in public).
 
 **Order ticket.**
 - Market, limit and stop tabs. Long and short. Margin as an amount or as 25, 50, 75 or 100 percent of free margin.
@@ -186,7 +186,7 @@ Claude is called on events, not on price ticks. The cached prefix (tools and sys
 
 The venue (`venue.ts`) is the only way in: it runs the guards in a fixed order (nonce, halted market, stale or diverging price, rate, cooldown, open position cap) before the engine sees an open. Closes skip the rate limits, because reducing risk should never be blocked, but are still refused on a stale price.
 
-- **Prices.** Big caps use Hyperliquid's mark and book from one WebSocket. KSTR trades on a Uniswap v4 pool on Elysium. v4 keeps no price oracle, so the worker reads spot and liquidity through the StateView contract every second and keeps its own 5 minute time-weighted average as the mark. When spot runs more than 5% from that average the market halts: no opens, no stops, no liquidations until it settles. A pool pushed for one block cannot liquidate anyone.
+- **Prices.** Big caps use Hyperliquid's mark and book from one WebSocket. KASTR trades on a Uniswap v4 pool on Elysium. v4 keeps no price oracle, so the worker reads spot and liquidity through the StateView contract every second and keeps its own 5 minute time-weighted average as the mark. When spot runs more than 5% from that average the market halts: no opens, no stops, no liquidations until it settles. A pool pushed for one block cannot liquidate anyone.
 - **Orders.** Market, limit, stop; attached TP and SL; reduce-only; partial closes.
 - **Fills.** The worse of spot and mark for the side taking liquidity, then the price impact of walking the book for the order's size. An order the book cannot fill is rejected. A close that runs past the book fills at the deepest level. A liquidation fills at the liquidation price with nothing returned.
 - **Each tick.** Liquidation is checked first, then stop loss, then take profit, then resting orders.
@@ -196,7 +196,7 @@ The venue (`venue.ts`) is the only way in: it runs the guards in a fixed order (
 
 Maintenance rate `m = min(0.5%, 0.5 / L)`, so maintenance never takes more than half the initial margin. Long liquidation `entry × (1 − 1/L) ÷ (1 − m)`, short `entry × (1 + 1/L) ÷ (1 + m)`.
 
-| Leverage | Liquidation distance | Max notional (KSTR-PERP) | Fee |
+| Leverage | Liquidation distance | Max notional (KASTR-PERP) | Fee |
 |---|---|---|---|
 | 10x | 9.55% | $250,000 | 0.05% of notional |
 | 20x | 4.52% | 250,000 | 0.05% |
@@ -210,7 +210,7 @@ The backtest shows what the caps do. With a structural stop, almost nothing can 
 
 ### Paper balance
 
-All balances are in USD. Deposits are valued in USD when credited (USDC at 1, HYPE at Hyperliquid's mid, KSTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block).
+All balances are in USD. Deposits are valued in USD when credited (USDC at 1, HYPE at Hyperliquid's mid, KASTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block).
 
 **Equal start, decided.** Every account that joins a season gets the same $100,000 of paper USD (`DEFAULT_RULES.startBalanceUsd`). There are no refills. The real deposit is the entry ticket: it qualifies the account for rewards and is never at risk, because paper losses never touch it. A size-based balance (where the deposit's value became the paper balance) was dropped for three reasons:
 
@@ -244,7 +244,7 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 **Sign-in.** The user signs in with their own wallet (SIWE). That wallet's key owns everything below.
 
-**The wallet is a contract the user owns.** Each account gets one `KestrelWallet` on Elysium (`packages/chain/contracts`), deployed by `KestrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). It replaces the embedded-wallet provider of the earlier design: no third party holds a key to it, and neither do we.
+**The wallet is a contract the user owns.** Each account gets one `KastrelWallet` on Elysium (`packages/chain/contracts`), deployed by `KastrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). It replaces the embedded-wallet provider of the earlier design: no third party holds a key to it, and neither do we.
 
 | Role | Who | Can |
 |---|---|---|
@@ -261,13 +261,13 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 **Create.** At sign-up the platform calls `factory.create(owner)` and pays the gas. The wallet page shows the address only once that deploy is final: HYPE sent to an address with no code yet would arrive without the `NativeReceived` event and would not be counted.
 
 **Deposit.**
-1. The wallet page shows the wallet address and a QR code, with the accepted tokens (HYPE, KSTR, USDC on Elysium).
+1. The wallet page shows the wallet address and a QR code, with the accepted tokens (HYPE, KASTR, USDC on Elysium).
 2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads up to the node's `safe` block, the last one posted to HyperEVM (about 8 minutes behind the head on Elysium's 0.14 s blocks). A range that hits the RPC's 10,000-log cap is split in halves until it fits.
 3. ERC20 deposits are `Transfer` logs into a wallet. Native HYPE is the wallet's own `NativeReceived` event. A transfer from the wallet to itself, and the pool manager's payout inside the wallet's own swap (the same transaction as its `Swapped` event), are not deposits.
-4. Each entry is valued in USD (the TWAP mark for KSTR, so a one-block pump cannot inflate it) and written with its ledger row in one transaction, keyed by chain, transaction and log index. Posting twice is a no-op.
+4. Each entry is valued in USD (the TWAP mark for KASTR, so a one-block pump cannot inflate it) and written with its ledger row in one transaction, keyed by chain, transaction and log index. Posting twice is a no-op.
 5. Entries from the last 15,000 blocks (about 30 minutes) are re-checked every minute. If a block was replaced, the entry is marked `reorged` and a negated ledger row is posted.
 
-**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is deposits less withdrawals, each in USD at its own time (the `held_deposits` view); swaps inside the wallet leave it unchanged, so the agent trading HYPE for KSTR never costs the user their place.
+**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is deposits less withdrawals, each in USD at its own time (the `held_deposits` view); swaps inside the wallet leave it unchanged, so the agent trading HYPE for KASTR never costs the user their place.
 
 **Withdraw.**
 1. Only the owner can withdraw: `withdraw(token, to, amount)`, signed with the user's own key in their own wallet app.
@@ -311,7 +311,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Built** in `packages/campaign/src/referral.ts`.
 
-- **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `kestrel.app/@handle`.
+- **Codes.** Six characters from an alphabet without 0, O, 1, I and L, because codes get read aloud and typed from screenshots. Once an X account is linked, the handle also works as a vanity link: `/@handle` on our own domain.
 - **Binding.** First touch, at sign-up and before the first trade, and permanent. No self-referral, no referrer in the same cluster, no cycles.
 - **Qualifying.** The referee must meet the season's entry rules (joined, $100 deposited, $10M volume, 5 eligible trades), stay inside the loss lines, and be active on at least 3 days.
 - **Reward.** The referrer earns 10% of each qualified referee's score, capped at half of the referrer's own score; the referee gets a 5% boost. Someone who only recruits and never trades earns nothing. One level only.
@@ -329,11 +329,11 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 There is no separate KOL page. Public history is one tab of position history, and a trader with an X handle carries a KOL badge in it. Filters: everyone, KOL, following; closed or open now. A name opens that trader's own rows with their net, win rate and open size on top.
 
-**Built, preview.** Until Kestrel has accounts of its own, the rows are real Hyperliquid accounts (`apps/web/src/data/traders.json`, rebuilt by `scripts/traders.mjs`). Each trade is rebuilt from public fills over the last 7 days, fees included, so nobody can leave a loss out, and an account that could not be read is named on the page. The X handle is the one the owner typed into their own account name. It is self-declared and the page says so.
+**Built, preview.** Until Kastrel has accounts of its own, the rows are real Hyperliquid accounts (`apps/web/src/data/traders.json`, rebuilt by `scripts/traders.mjs`). Each trade is rebuilt from public fills over the last 7 days, fees included, so nobody can leave a loss out, and an account that could not be read is named on the page. The X handle is the one the owner typed into their own account name. It is self-declared and the page says so.
 
 **Next,** once there is sign-in. The feed and mirror rules are built in `packages/campaign/src/kol.ts`.
 
-- **Link X.** OAuth 2.0 with PKCE and read-only scopes (`users.read`, `tweet.read`). We read the profile once (id, handle, name, avatar, follower count) and drop the token. Relinking refreshes it. Kestrel never posts for the user.
+- **Link X.** OAuth 2.0 with PKCE and read-only scopes (`users.read`, `tweet.read`). We read the profile once (id, handle, name, avatar, follower count) and drop the token. Relinking refreshes it. Kastrel never posts for the user.
 - **Verified by the ledger.** Public rows then come from our engine, so they cannot be faked like a screenshot.
 - **Visibility,** chosen by the trader: live, delayed 15 minutes (default), closed trades only, or private. Once a trade is visible it stays visible, losses included.
 - **Order.** Newest first. Public history can be narrowed to a trader but is not a ranking; ranking belongs to the season. X follower count is never used for either.
@@ -405,6 +405,6 @@ Settled: equal $100,000 start with no refills; $10M minimum eligible volume; los
 To verify before building on it:
 
 - The wallet contracts: run the Foundry suite, then fork-test a swap against Elysium's live PoolManager (two were found, section 2 of [RESEARCH.md](RESEARCH.md)), then an external audit.
-- The KSTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KSTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
+- The KASTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KASTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
 - X API access tier and cost for OAuth sign-in with `users.read`.
 - Hyperliquid agent wallets being trade-only, before any live trading.

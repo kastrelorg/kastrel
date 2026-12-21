@@ -34,7 +34,7 @@ const num = (description: string, minimum?: number, maximum?: number): JsonSchem
 const int = (description: string, minimum?: number, maximum?: number): JsonSchema => ({ type: 'integer', description, minimum, maximum })
 const oneOf = (description: string, values: readonly string[]): JsonSchema => ({ type: 'string', description, enum: values })
 
-const market = str('Market id, for example BTC-PERP or KSTR-PERP', 16)
+const market = str('Market id, for example BTC-PERP or KASTR-PERP', 16)
 const interval = oneOf('Candle interval', INTERVALS)
 const point = obj({ time: int('Candle open time, unix seconds'), price: num('Price', 0) })
 
@@ -56,7 +56,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_orderbook',
-    description: 'Aggregated order book: bids and asks with size and cumulative depth, plus spread. KSTR-PERP depth is derived from the on-chain pool.',
+    description: 'Aggregated order book: bids and asks with size and cumulative depth, plus spread. KASTR-PERP depth is derived from the on-chain pool.',
     runs: 'server', minLevel: 0,
     input_schema: obj({ market, depth: int('Levels per side', 5, 50) }),
   },
@@ -86,7 +86,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_wallet',
-    description: "The user's Kestrel wallet on Elysium, which holds their real deposit: token balances with USD value, whether you are enabled to swap in it, the pools the user approved for you with their current price, and what is left of today's swap allowance per token. Separate from the paper account.",
+    description: "The user's Kastrel wallet on Elysium, which holds their real deposit: token balances with USD value, whether you are enabled to swap in it, the pools the user approved for you with their current price, and what is left of today's swap allowance per token. Separate from the paper account.",
     runs: 'server', minLevel: 0,
     input_schema: obj({}),
   },
@@ -188,7 +188,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'wallet_swap',
-    description: "Swap one token for another inside the user's Kestrel wallet, real funds on Elysium. Only in a pool the user approved, within today's allowance for the token sold; what you buy stays in the same wallet. Below level 3 the user must approve it.",
+    description: "Swap one token for another inside the user's Kastrel wallet, real funds on Elysium. Only in a pool the user approved, within today's allowance for the token sold; what you buy stays in the same wallet. Below level 3 the user must approve it.",
     runs: 'gated', minLevel: 2,
     input_schema: obj({
       pool: str('Pool id from get_wallet', 66),

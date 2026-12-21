@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/backtest",
+  "name": "@kastrel/backtest",
   "private": true,
   "type": "module",
   "exports": "./src/index.ts",
@@ -8,8 +8,8 @@
     "backtest": "node src/cli.ts"
   },
   "dependencies": {
-    "@kestrel/campaign": "workspace:*",
-    "@kestrel/market": "workspace:*",
-    "@kestrel/paper-engine": "workspace:*"
+    "@kastrel/campaign": "workspace:*",
+    "@kastrel/market": "workspace:*",
+    "@kastrel/paper-engine": "workspace:*"
   }
 }

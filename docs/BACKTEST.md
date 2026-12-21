@@ -151,6 +151,6 @@ Written to `docs/backtest/base-rates.json`. When the agent cites a setup, these 
 
 - Hyperliquid serves only the latest 5000 candles per interval, so 15m covers about 52 days, 1h about 208, 4h about 833. Short windows mean wide intervals.
 - Funding history is fetched from the start of the 1h data; older 4h bars carry no funding.
-- Fills assume no slippage beyond the paper taker fee. Real fills on big caps at these sizes would be close; on KSTR they will not, which is why KSTR fills walk the pool book.
+- Fills assume no slippage beyond the paper taker fee. Real fills on big caps at these sizes would be close; on KASTR they will not, which is why KASTR fills walk the pool book.
 - The rules are fixed, not tuned to this data. Tuning them here would turn the out-of-sample column into in-sample.
-- KSTR has no history yet, so nothing here says how the setups behave on a new, thin token.
+- KASTR has no history yet, so nothing here says how the setups behave on a new, thin token.

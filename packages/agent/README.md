@@ -1,6 +1,6 @@
 # agent
 
-The Claude side of Kestrel: tool definitions, input validation, the policy that decides what the agent may do, the system prompt, and the tool loop.
+The Claude side of Kastrel: tool definitions, input validation, the policy that decides what the agent may do, the system prompt, and the tool loop.
 
 | File | Holds |
 |---|---|

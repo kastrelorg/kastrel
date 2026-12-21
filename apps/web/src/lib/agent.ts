@@ -1,9 +1,9 @@
-import { authorize, DEFAULT_LIMITS, type AccountView, type Decision, type Limits } from '@kestrel/agent/policy'
-import { toolByName } from '@kestrel/agent/tools'
-import { validate } from '@kestrel/agent/validate'
-import { DEFAULT_RULES } from '@kestrel/campaign'
-import { highImpactNear, INTERVAL_MS, type Interval } from '@kestrel/market'
-import { BIG_CAPS } from '@kestrel/paper-engine'
+import { authorize, DEFAULT_LIMITS, type AccountView, type Decision, type Limits } from '@kastrel/agent/policy'
+import { toolByName } from '@kastrel/agent/tools'
+import { validate } from '@kastrel/agent/validate'
+import { DEFAULT_RULES } from '@kastrel/campaign'
+import { highImpactNear, INTERVAL_MS, type Interval } from '@kastrel/market'
+import { BIG_CAPS } from '@kastrel/paper-engine'
 import rates from '../../../../docs/backtest/base-rates.json'
 import { access, account, equityNow, journal, openPosition } from './account.ts'
 import { duration, price, reasonText, signedUsd, usd } from './format.ts'
@@ -12,11 +12,12 @@ import { understand } from './chat.ts'
 import { calendar, type Coin } from './live.ts'
 import { addMark, addNote, board, clearAgent, comment, openNote, removeItem, standing, type Note } from './marks.ts'
 import { FIB_BASIS, fibSteps, readChart, type OrderInput, type Point, type Step } from './read-chart.ts'
+import { saved } from './saved.ts'
 import { signal } from './signal.ts'
 import { indicators, keyOf, marketId, now, ticket, view } from './view.ts'
 
 /*
- * Kestrel in the browser. Each step of a read goes through the same two checks as on the server,
+ * Kastrel in the browser. Each step of a read goes through the same two checks as on the server,
  * validate and then authorize, lands in the journal, and only then happens on screen.
  */
 
@@ -25,7 +26,7 @@ export interface Approval { input: OrderInput; reason: string; madeAt: number }
 
 const TOP_LEVEL = 2
 const APPROVAL_MS = 120_000
-const LIMITS_KEY = 'kestrel.agent.v1'
+const LIMITS_KEY = 'kastrel.agent.v1'
 
 export const limits = signal<Limits>(DEFAULT_LIMITS)
 export const log = signal<LogRow[]>([])
@@ -42,7 +43,7 @@ const wait = (ms: number) => new Promise(r => setTimeout(r, matchMedia('(prefers
 
 export function loadLimits() {
   try {
-    const s = JSON.parse(localStorage.getItem(LIMITS_KEY) ?? '{}') as Partial<Pick<Limits, 'level' | 'killSwitch'>>
+    const s = JSON.parse(saved(LIMITS_KEY) ?? '{}') as Partial<Pick<Limits, 'level' | 'killSwitch'>>
     limits.set({ ...DEFAULT_LIMITS, level: Math.min(s.level ?? TOP_LEVEL, TOP_LEVEL) as Limits['level'], killSwitch: s.killSwitch ?? false })
   } catch (e) {
     // unreadable settings must never mean more freedom than the user gave
@@ -245,7 +246,7 @@ export function placedByHand(market: string) {
   row('say', 'You sent an order yourself, so I dropped my plan.')
 }
 
-/** A reply under a note. Under Kestrel's own notes it answers with where the note stands now. */
+/** A reply under a note. Under Kastrel's own notes it answers with where the note stands now. */
 export function replyToNote(n: Note, text: string) {
   const clean = text.trim()
   if (!clean) return
@@ -341,11 +342,11 @@ function sayLastTrade() {
   row('say', `${t.side === 'long' ? 'Long' : 'Short'} ${t.market} at ${t.leverage}x, held ${held}, ended ${signedUsd(t.net)}. Fees were ${usd(t.fees)} of that.${t.reason === 'liquidation' ? ' It was liquidated: a stop inside the liquidation price would have kept part of the margin.' : t.net < 0 && t.reason === 'user' ? ' You closed it by hand at a loss. Was that the plan when you opened it?' : ''}`)
 }
 
-const MET = 'kestrel.met'
+const MET = 'kastrel.met'
 /** One read on the first visit, so the chart is never empty for someone new. */
 export function greet() {
-  if (localStorage.getItem(MET)) return
+  if (saved(MET)) return
   localStorage.setItem(MET, '1')
-  row('say', 'Hi, I am Kestrel. I read the chart with you and leave my notes on it. New to this? Open Help above.')
+  row('say', 'Hi, I am Kastrel. I read the chart with you and leave my notes on it. New to this? Open Help above.')
   void readNow()
 }

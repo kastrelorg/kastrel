@@ -1,7 +1,7 @@
 import {
   applyFunding, newVenue, onQuote, submitCancel, submitClose, submitOpen, submitPlace,
   type Ctx, type Market, type OpenRequest, type Order, type Quote, type Signed,
-} from '@kestrel/paper-engine'
+} from '@kastrel/paper-engine'
 import type { Store, WriterEvent } from './store.ts'
 
 /*

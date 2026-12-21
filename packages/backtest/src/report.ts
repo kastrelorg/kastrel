@@ -1,4 +1,4 @@
-import { FILTERS, type Interval } from '@kestrel/market'
+import { FILTERS, type Interval } from '@kastrel/market'
 import type { Conditional, FilterRow } from './filters.ts'
 import type { SeasonReport } from './season.ts'
 
@@ -181,9 +181,9 @@ export function render(res: Results): string {
   line()
   line('- Hyperliquid serves only the latest 5000 candles per interval, so 15m covers about 52 days, 1h about 208, 4h about 833. Short windows mean wide intervals.')
   line('- Funding history is fetched from the start of the 1h data; older 4h bars carry no funding.')
-  line('- Fills assume no slippage beyond the paper taker fee. Real fills on big caps at these sizes would be close; on KSTR they will not, which is why KSTR fills walk the pool book.')
+  line('- Fills assume no slippage beyond the paper taker fee. Real fills on big caps at these sizes would be close; on KASTR they will not, which is why KASTR fills walk the pool book.')
   line('- The rules are fixed, not tuned to this data. Tuning them here would turn the out-of-sample column into in-sample.')
-  line('- KSTR has no history yet, so nothing here says how the setups behave on a new, thin token.')
+  line('- KASTR has no history yet, so nothing here says how the setups behave on a new, thin token.')
   line()
   return out.join('\n')
 }

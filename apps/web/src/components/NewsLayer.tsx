@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useLayoutEffect, useState } from 'react'
-import { surprise, type EconEvent, type Impact, type Marker } from '@kestrel/market'
+import { surprise, type EconEvent, type Impact, type Marker } from '@kastrel/market'
 import type { Project } from '../lib/chart/drawings.ts'
 import { duration, when } from '../lib/format.ts'
 import { Icon } from './icons.tsx'

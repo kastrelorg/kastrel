@@ -1,6 +1,6 @@
 # Plan
 
-Kestrel is an agentic trading chart: a Claude agent watches big caps and $KSTR, draws structure on the chart with a visible cursor, talks with the user, and trades only inside limits the user signs. "Kestrel" and "$KSTR" are working names.
+Kastrel is an agentic trading chart: a Claude agent watches big caps and $KASTR, draws structure on the chart with a visible cursor, talks with the user, and trades only inside limits the user signs. "$KASTR" is a working ticker.
 
 ## Architecture
 
@@ -26,14 +26,14 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | Path | Holds |
 |---|---|
 | `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes. Preview: practice account in the browser, rule-based agent |
-| `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KSTR pool watcher, wallet indexer, economic calendar, funding |
+| `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KASTR pool watcher, wallet indexer, economic calendar, funding |
 | `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop, server tools |
 | `packages/market` | Market structure detection, Hyperliquid info client, Uniswap v4 pool math and TWAP |
 | `packages/paper-engine` | Pure TypeScript perps simulator: math, virtual order book, bot guards, engine, venue |
 | `packages/campaign` | Season scoring, entry rules and allocation, referral rules, sybil clusters, rules for public positions and mirroring |
 | `packages/backtest` | Replays real Hyperliquid data through the engine and campaign code; writes `docs/BACKTEST.md` |
 | `packages/db` | Postgres schema |
-| `packages/chain` | Elysium config, the per-user wallet contract and its factory (Foundry), their ABI and calldata helpers; later the $KSTR token and season claim |
+| `packages/chain` | Elysium config, the per-user wallet contract and its factory (Foundry), their ABI and calldata helpers; later the $KASTR token and season claim |
 | `design/landing` | The landing page, one self-contained file; `apps/web` copies it to `/` on every build |
 | `scripts` | One-off tooling (card video export, data backfills) |
 | `docs` | This plan, research, security notes |
@@ -45,16 +45,16 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | 0 | Landing page artifact | Design signed off |
 | 1 | Landing on Vercel | Ported to Next.js, Lighthouse 90+, no horizontal scroll at 360px |
 | 2 | Dapp shell, paper only | Live chart from Hyperliquid, agent chats, draws and moves its cursor through real tool calls |
-| 3 | Paper engine + $KSTR perps | Isolated margin up to 2000x, TWAP mark, funding, liquidations, order book, bot guards, ledger, history and share cards |
+| 3 | Paper engine + $KASTR perps | Isolated margin up to 2000x, TWAP mark, funding, liquidations, order book, bot guards, ledger, history and share cards |
 | 4 | Wallets | Wallet contract tested and audited, factory deployed, deposits indexed, owner withdrawals and relays, agent swaps within caps, kill switch, journal |
-| 5 | Token + season | $KSTR on Elysium, 2% season pool, referrals, verified X link for the KOL badge, Merkle claim with vesting |
+| 5 | Token + season | $KASTR on Elysium, 2% season pool, referrals, verified X link for the KOL badge, Merkle claim with vesting |
 | 6 | Live trading | Gated behind an external audit and legal review |
 
 Paper comes first on purpose: it is the campaign, and it lets the agent prove itself on leverage before it touches real funds.
 
 ## Decisions needed from you
 
-1. Final name and ticker (working: Kestrel, $KSTR).
+1. Final ticker (working: $KASTR).
 2. Token launch path: our own contract on Elysium, or a launchpad (Montra, Ascend) with locked liquidity.
 3. Total supply, so the 2% season pool becomes a real number.
 4. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.

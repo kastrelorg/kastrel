@@ -1,5 +1,5 @@
-import { client, hyperliquidFeed, INTERVAL_MS, type Candle, type EconEvent, type Interval } from '@kestrel/market'
-import type { Book, Quote } from '@kestrel/paper-engine'
+import { client, hyperliquidFeed, INTERVAL_MS, type Candle, type EconEvent, type Interval } from '@kastrel/market'
+import type { Book, Quote } from '@kastrel/paper-engine'
 import { signal, type Signal } from './signal.ts'
 
 /*

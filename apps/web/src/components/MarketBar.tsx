@@ -36,7 +36,7 @@ export function MarketBar() {
     <section className="marketbar" aria-label="Markets">
       <div className="mkts">
         {COINS.map(x => <Tab key={x} coin={x} on={x === coin} />)}
-        <button className="mkt soon" disabled title="Opens when the KSTR pool exists on Elysium"><b>KSTR</b><span>No pool yet</span></button>
+        <button className="mkt soon" disabled title="Opens when the KASTR pool exists on Elysium"><b>KASTR</b><span>No pool yet</span></button>
       </div>
       <dl className="stats">
         <div><dt>Mark</dt><dd>{c ? px(c.mark) : '...'}</dd></div>

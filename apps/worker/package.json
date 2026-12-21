@@ -1,5 +1,5 @@
 {
-  "name": "@kestrel/worker",
+  "name": "@kastrel/worker",
   "private": true,
   "type": "module",
   "scripts": {
@@ -7,9 +7,9 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@kestrel/chain": "workspace:*",
-    "@kestrel/market": "workspace:*",
-    "@kestrel/paper-engine": "workspace:*",
+    "@kastrel/chain": "workspace:*",
+    "@kastrel/market": "workspace:*",
+    "@kastrel/paper-engine": "workspace:*",
     "viem": "^2.58.14"
   }
 }

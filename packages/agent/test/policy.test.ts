@@ -61,8 +61,8 @@ test('only own positions and orders', () => {
 
 const wallet = {
   agentEnabled: true, paused: false,
-  pools: [{ id: '0xpool', tokens: ['HYPE', 'KSTR'] as [string, string] }],
-  balances: { HYPE: 10, KSTR: 5000 }, capLeft: { HYPE: 2, KSTR: 0 },
+  pools: [{ id: '0xpool', tokens: ['HYPE', 'KASTR'] as [string, string] }],
+  balances: { HYPE: 10, KASTR: 5000 }, capLeft: { HYPE: 2, KASTR: 0 },
 }
 const swap = { pool: '0xpool', sell: 'HYPE', amount: 1, max_slippage_bps: 50, reason: 'x' }
 
@@ -85,7 +85,7 @@ test('a wallet swap is refused, with a reason, for everything the contract would
   assert.equal(reason({ ...swap, amount: 0 }, wallet), 'zero_amount')
   assert.equal(reason({ ...swap, amount: 11 }, wallet), 'over_balance')
   assert.equal(reason({ ...swap, amount: 3 }, wallet), 'over_daily_cap')
-  assert.equal(reason({ ...swap, sell: 'KSTR', amount: 1 }, wallet), 'over_daily_cap', 'no allowance set means none')
+  assert.equal(reason({ ...swap, sell: 'KASTR', amount: 1 }, wallet), 'over_daily_cap', 'no allowance set means none')
 })
 
 test('trailing a stop is delegated, loosening it never is', () => {

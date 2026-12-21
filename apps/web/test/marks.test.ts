@@ -1,6 +1,6 @@
 import { beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Candle } from '@kestrel/market'
+import type { Candle } from '@kastrel/market'
 
 const store = new Map<string, string>()
 globalThis.localStorage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) } as unknown as Storage
@@ -17,7 +17,7 @@ beforeEach(() => {
   board.set({ marks: [], notes: [] })
 })
 
-test('Kestrel comments once, on the first close that proves its note wrong', () => {
+test('Kastrel comments once, on the first close that proves its note wrong', () => {
   const n = addNote('agent', M, '15m', draft)
   checkNotes(M, '15m', [closing(49_900)], BAR)
   assert.equal(board.get().notes[0].comments.length, 0)
@@ -51,16 +51,26 @@ test('a new read clears the old one but keeps what the user wrote and answered',
   assert.deepEqual(board.get().notes.map(n => n.id), [answered.id, mine.id, other.id])
 })
 
-test('user notes show on every interval, Kestrel notes only where they were read', () => {
+test('user notes show on every interval, Kastrel notes only where they were read', () => {
   assert.ok(visible({ by: 'user', market: M, interval: '15m' }, M, '4h'))
   assert.ok(!visible({ by: 'agent', market: M, interval: '15m' }, M, '4h'))
 })
 
 test('a board that cannot be read says so instead of looking empty', () => {
-  store.set('kestrel.marks.v1', '{broken')
+  store.set('kastrel.marks.v1', '{broken')
   const error = console.error
   console.error = () => {}
   loadBoard()
   console.error = error
   assert.match(boardError.get()!, /could not be read/)
+})
+
+test('notes saved under the old name are still there, and the new save wins from then on', () => {
+  store.clear()
+  store.set('kestrel.marks.v1', JSON.stringify({ marks: [], notes: [{ id: 'n1', by: 'user', market: M, interval: '15m', at, title: 'Mine', text: '', basis: '', createdAt: 1, comments: [] }] }))
+  loadBoard()
+  assert.equal(board.get().notes[0]!.title, 'Mine')
+  store.set('kastrel.marks.v1', JSON.stringify({ marks: [], notes: [] }))
+  loadBoard()
+  assert.equal(board.get().notes.length, 0)
 })
