@@ -19,10 +19,13 @@ export const num = (x: number, d = 2) => nf(d).format(x)
 export const compact = (x: number) => nf(0, 2, { notation: 'compact' }).format(x)
 
 const minus = '\u2212'
+const short = new Intl.NumberFormat('en-US', { notation: 'compact' })
 export const usd = (x: number, d = 2) => `${x < 0 ? minus : ''}$${nf(d).format(Math.abs(x))}`
 export const usdCompact = (x: number) => `${x < 0 ? minus : ''}$${compact(Math.abs(x))}`
 export const signedUsd = (x: number) => `${x > 0 ? '+' : ''}${usd(x)}`
 export const signedUsdCompact = (x: number) => `${x > 0 ? '+' : ''}${usdCompact(x)}`
+/** Two or three digits, for places too small for more. */
+export const signedUsdShort = (x: number) => `${x > 0 ? '+' : x < 0 ? minus : ''}$${short.format(Math.abs(x))}`
 export const pct = (x: number, d = 2) => `${x < 0 ? minus : ''}${nf(d).format(Math.abs(x) * 100)}%`
 export const signedPct = (x: number, d = 2) => `${x > 0 ? '+' : ''}${pct(x, d)}`
 

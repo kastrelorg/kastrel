@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { ClosedTrade } from '../src/lib/ledger.ts'
 import { myStats, volumeOf } from '../src/lib/my-stats.ts'
+import { signedUsdShort } from '../src/lib/format.ts'
 import { longShare } from '../src/lib/positioning.ts'
 
 const H = 3_600_000
@@ -51,4 +52,8 @@ test('with nothing lost there is no profit factor, and nothing traded is all zer
 test('the long share needs something held', () => {
   assert.equal(longShare(30, 70), 0.3)
   assert.equal(longShare(0, 0), null)
+})
+
+test('a calendar square gets a number short enough to fit', () => {
+  assert.deepEqual([-51.19, 5.23, 1234, -12_345, 123_456, 0].map(signedUsdShort), ['\u2212$51', '+$5.2', '+$1.2K', '\u2212$12K', '+$123K', '$0'])
 })

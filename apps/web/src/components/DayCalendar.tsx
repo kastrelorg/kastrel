@@ -1,6 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
-import { signedUsd, signedUsdCompact } from '../lib/format.ts'
+import { signedUsd, signedUsdShort } from '../lib/format.ts'
 import type { ClosedTrade } from '../lib/ledger.ts'
 import { byDay, monthGrid } from '../lib/my-stats.ts'
 import { Icon } from './icons.tsx'
@@ -40,7 +40,7 @@ export function DayCalendar({ history }: { history: ClosedTrade[] }) {
             <div key={k ?? `off${i}`} className={`cell${k ? '' : ' off'}${d ? (d.net >= 0 ? ' gain' : ' loss') : ''}`} title={d && `${k}: ${signedUsd(d.net)}, ${trades(d.trades)}`}
               style={d && ({ '--deep': `${Math.round(10 + 30 * Math.sqrt(Math.abs(d.net) / most))}%` } as React.CSSProperties)}>
               {k && <small>{+k.slice(8)}</small>}
-              {d && <><b className={d.net >= 0 ? 'up' : 'down'}>{signedUsdCompact(d.net)}</b><span>{trades(d.trades)}</span></>}
+              {d && <><b className={d.net >= 0 ? 'up' : 'down'}>{signedUsdShort(d.net)}</b><span>{trades(d.trades)}</span></>}
             </div>
           )
         })}

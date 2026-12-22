@@ -89,10 +89,11 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 7px; border-radius: 6
   .keys { grid-template-columns: 1fr; gap: 16px; }
   .topbar { gap: 6px; padding: 0 10px; }
   .brand span, .link, .equity small, .to-docs { display: none !important; }
-  .topbar nav { flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; } .topbar nav a { padding: 0 7px; font-size: 13.5px; }
-  .topbar nav a[aria-current]::after { left: 7px; right: 7px; }
+  .topbar nav { flex: 1; gap: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; } .topbar nav a { padding: 0 6px; font-size: 13px; }
+  .topbar nav a[aria-current]::after { left: 6px; right: 6px; }
   .equity { padding: 0; background: none; box-shadow: none; } .equity b { font-size: 13px; } .equity span { display: none; }
 }
+@media (max-width: 380px) { .topbar nav a { padding: 0 4px; font-size: 12.5px; } .topbar nav a[aria-current]::after { left: 4px; right: 4px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
