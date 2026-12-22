@@ -14,48 +14,73 @@ export interface Budget {
 
 export type Refused = 'budget' | 'your_budget' | 'too_many' | 'too_fast'
 
-interface Visitor { usd: number; asked: number[]; running: number }
+/** One request being answered. */
+export interface Place {
+  /** what a model call really cost */
+  spend(usd: number, now?: number): void
+  leave(): void
+}
+
+interface Visitor { usd: number; asked: number[] }
+interface Seat { ip: string; since: number; hold: number }
 
 const HOUR = 3_600_000
+/** longer than any request may run: whoever sits longer was cut off by the platform */
+const STUCK = 150_000
 
 export function makeBudget(b: Budget) {
   let day = -1
   let spent = 0
   let visitors = new Map<string, Visitor>()
+  const seats = new Set<Seat>()
 
   function visitor(ip: string, now: number): Visitor {
     const today = Math.floor(now / (24 * HOUR))
     if (today !== day) {
       day = today
       spent = 0
-      // whoever is still being answered keeps their place, or their release would count below zero
-      visitors = new Map([...visitors].filter(([, v]) => v.running > 0).map(([k, v]) => [k, { ...v, usd: 0 }]))
+      visitors = new Map()
     }
     let v = visitors.get(ip)
-    if (!v) visitors.set(ip, (v = { usd: 0, asked: [], running: 0 }))
+    if (!v) visitors.set(ip, (v = { usd: 0, asked: [] }))
     v.asked = v.asked.filter(t => now - t < HOUR)
     return v
   }
+  function book(ip: string, usd: number, now: number) {
+    visitor(ip, now).usd += usd
+    spent += usd
+  }
+  const held = (of: Seat[]) => of.reduce((a, s) => a + s.hold, 0)
 
   return {
-    /** Takes a place for one request, or says why not. A new question counts; the steps that follow it do not. */
-    enter(ip: string, question: boolean, now = Date.now()): Refused | null {
+    /**
+     * Takes a place for one request, or says why not. `hold` is the most it can cost. It counts as spent
+     * until the real cost is known, so many requests at once cannot all slip in under the same limit.
+     * A new question counts toward the hour; the steps that follow it do not.
+     */
+    enter(ip: string, question: boolean, hold = 0, now = Date.now()): Place | Refused {
+      for (const s of seats) {
+        if (now - s.since <= STUCK) continue
+        // its cost never came in, so it is booked as the most it could have been
+        seats.delete(s)
+        book(s.ip, s.hold, now)
+      }
       const v = visitor(ip, now)
-      if (spent >= b.dayUsd) return 'budget'
-      if (v.usd >= b.visitorUsd) return 'your_budget'
-      if (v.running >= b.atOnce) return 'too_many'
+      const mine = [...seats].filter(s => s.ip === ip)
+      if (mine.length >= b.atOnce) return 'too_many'
       if (question && v.asked.length >= b.questionsPerHour) return 'too_fast'
+      if (spent + held([...seats]) + hold > b.dayUsd) return 'budget'
+      if (v.usd + held(mine) + hold > b.visitorUsd) return 'your_budget'
       if (question) v.asked.push(now)
-      v.running++
-      return null
-    },
-    spend(ip: string, usd: number, now = Date.now()) {
-      visitor(ip, now).usd += usd
-      spent += usd
-    },
-    leave(ip: string, now = Date.now()) {
-      const v = visitor(ip, now)
-      v.running = Math.max(0, v.running - 1)
+      const seat: Seat = { ip, since: now, hold }
+      seats.add(seat)
+      return {
+        spend(usd, at = Date.now()) {
+          seat.hold = Math.max(0, seat.hold - usd)
+          book(ip, usd, at)
+        },
+        leave: () => void seats.delete(seat),
+      }
     },
   }
 }

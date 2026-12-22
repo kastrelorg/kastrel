@@ -38,7 +38,7 @@ export interface Skipped { title: string; reason: string }
 
 export function parseValue(s: unknown): Value | undefined {
   if (typeof s !== 'string' || !s.trim()) return undefined
-  const raw = s.trim()
+  const raw = s.trim().slice(0, 20)
   const m = /^([+-]?\d+(?:\.\d+)?)([%KMBT]?)$/i.exec(raw)
   return m ? { raw, n: +m[1], unit: m[2].toUpperCase() as Value['unit'] } : { raw, n: null, unit: '' }
 }
@@ -66,6 +66,9 @@ export const classify = (title: string): EventKind => KINDS.find(([, re]) => re.
 const IMPACTS: Record<string, Impact> = { high: 'high', medium: 'medium', low: 'low', holiday: 'holiday', 'non-economic': 'low' }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
+/** Titles end up in front of the model, so what comes from the feed is one short line of plain words. */
+const named = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/[^\p{L}\p{N} .,:%()/&'+-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '')
+
 /**
  * The weekly JSON feed. Times carry their own offset (New York), so Date.parse gives UTC. A row
  * this code does not understand is returned in `skipped` with the reason, never silently dropped.
@@ -75,8 +78,8 @@ export function parseFeed(raw: unknown): { events: EconEvent[]; skipped: Skipped
   const events: EconEvent[] = []
   const skipped: Skipped[] = []
   for (const r of raw as Record<string, unknown>[]) {
-    const title = typeof r?.title === 'string' ? r.title.trim() : ''
-    const country = typeof r?.country === 'string' ? r.country.trim() : ''
+    const title = named(r?.title, 80)
+    const country = named(r?.country, 12)
     const at = typeof r?.date === 'string' ? Date.parse(r.date) : NaN
     const impact = IMPACTS[String(r?.impact ?? '').toLowerCase()]
     if (!title || !country) { skipped.push({ title: title || '?', reason: 'no title or country' }); continue }

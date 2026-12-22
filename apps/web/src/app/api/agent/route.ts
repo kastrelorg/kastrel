@@ -1,5 +1,5 @@
-import { begin, connect, costOf, DEFAULT_LIMITS, lengthOf, resume, setup, troubleOf, WEB_PROMPT, WEB_TOOLS, type Deps, type Session, type TurnState } from '@kastrel/agent'
-import { MAX_QUESTION, MAX_RESULT, type ChatAnswer, type ChatEvent, type ChatRequest, type ChatTrouble } from '../../../lib/chat-wire.ts'
+import { begin, connect, costOf, DEFAULT_LIMITS, lengthOf, mostOf, resume, setup, troubleOf, WEB_PROMPT, WEB_TOOLS, type Deps, type Session, type TurnState } from '@kastrel/agent'
+import { MAX_QUESTION, MAX_RESULT, MAX_RESULTS, type ChatAnswer, type ChatEvent, type ChatRequest, type ChatTrouble } from '../../../lib/chat-wire.ts'
 import { duration } from '../../../lib/format.ts'
 import { makeBudget } from '../../../lib/server/budget.ts'
 import { thisWeek } from '../../../lib/server/calendar.ts'
@@ -18,13 +18,21 @@ const TOP_LEVEL = 2
 const MAX_BODY = 2_500_000
 /** past this many tokens a conversation costs more than it remembers */
 const FULL_AT = 70_000
+/** and past this many not even the turn it is in goes on */
+const STOP_AT = 150_000
+/** a step has to fit in maxDuration, or it is cut off before its cost is known */
+const MAX_TOKENS = 8_000
 
 const usd = (name: string, otherwise: number) => {
   const n = Number(process.env[name])
   return process.env[name] && n >= 0 ? n : otherwise
 }
 const budget = makeBudget({ dayUsd: usd('AGENT_DAY_USD', 15), visitorUsd: usd('AGENT_VISITOR_USD', 2), questionsPerHour: 40, atOnce: 2 })
-const web = setup(WEB_PROMPT, WEB_TOOLS, 'low')
+const web = setup(WEB_PROMPT, WEB_TOOLS, 'low', MAX_TOKENS)
+const PREFIX = JSON.stringify(web).length
+
+/** tokens is how long it was after the last step */
+type Kept = Session & { tokens?: number }
 
 const refuse = (status: number, code: ChatTrouble) => Response.json({ code }, { status, headers: { 'cache-control': 'no-store' } })
 
@@ -71,8 +79,16 @@ async function stateOf(b: ChatRequest): Promise<TurnState> {
   return state
 }
 
-const trim = (a: ChatAnswer): ChatAnswer =>
-  JSON.stringify(a.output ?? null).length > MAX_RESULT ? { id: a.id, output: 'The result was too long to send. Ask for less.', failed: true } : { id: a.id, output: a.output, failed: a.failed === true }
+/** Cuts what is too long, one by one and all together. */
+function fit(answers: ChatAnswer[]): ChatAnswer[] {
+  let room = MAX_RESULTS
+  return answers.map(a => {
+    const size = Buffer.byteLength(JSON.stringify(a.output ?? null))
+    if (size > Math.min(room, MAX_RESULT)) return { id: a.id, output: 'The result was too long to send. Ask for less.', failed: true }
+    room -= size
+    return { id: a.id, output: a.output, failed: a.failed === true }
+  })
+}
 
 export async function POST(req: Request) {
   const key = process.env.ANTHROPIC_API_KEY
@@ -82,35 +98,38 @@ export async function POST(req: Request) {
   const b = raw.length <= MAX_BODY ? parse(raw) : null
   if (!b) return refuse(400, 'bad_request')
 
-  let session: Session = { id: crypto.randomUUID(), account: 'web', messages: [], order: [], done: {}, pending: [] }
+  let session: Kept = { id: crypto.randomUUID(), account: 'web', messages: [], order: [], done: {}, pending: [] }
   if (b.session) {
-    let kept: Session | null = null
+    let kept: Kept | null = null
     try {
-      kept = unseal<Session>(b.session, key)
+      kept = unseal<Kept>(b.session, key)
     } catch (e) {
       console.error('chat session did not open', e)
     }
+    // the browser starts over by itself when it hears "full"; this holds when it does not
+    if (kept && (kept.tokens ?? 0) > (b.answers ? STOP_AT : FULL_AT)) kept = null
     // an old tab can still ask: the question starts over. Results without their conversation mean nothing.
     if (!kept && b.answers) return refuse(409, 'session')
     if (kept) session = kept
   } else if (b.answers) return refuse(409, 'session')
 
   const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local'
-  const no = budget.enter(ip, !!b.text)
-  if (no) return refuse(429, no)
+  const answers = b.answers && fit(b.answers)
+  const place = budget.enter(ip, !!b.text, mostOf(PREFIX + Buffer.byteLength(JSON.stringify([session.messages, answers ?? b.text])), MAX_TOKENS))
+  if (typeof place === 'string') return refuse(429, place)
 
   const text = new TextEncoder()
+  let open = true
   const stream = new ReadableStream<Uint8Array>({
     async start(out) {
-      let open = true
       const send = (e: ChatEvent) => {
         if (open) out.enqueue(text.encode(`${JSON.stringify(e)}\n`))
       }
-      let tokens = 0
+      let tokens = session.tokens ?? 0
       const deps: Deps = {
         client: connect(key), setup: web, inBrowser: true, signal: req.signal,
         spent(u) {
-          budget.spend(ip, costOf(u))
+          place.spend(costOf(u))
           tokens = lengthOf(u)
           // what the chat costs, for the server log; never who asked or what
           console.info(`chat step: ${tokens} tokens, ${u.cache_read_input_tokens ?? 0} cached, $${costOf(u).toFixed(4)}`)
@@ -127,8 +146,8 @@ export async function POST(req: Request) {
         save: async () => {},
       }
       try {
-        const how = b.text ? await begin(session, deps, b.text.trim(), await stateOf(b)) : await resume(session, deps, b.answers!.map(trim))
-        send({ type: 'end', session: seal(session, key), waiting: how === 'waiting', full: tokens > FULL_AT })
+        const how = b.text ? await begin(session, deps, b.text.trim(), await stateOf(b)) : await resume(session, deps, answers!)
+        send({ type: 'end', session: seal({ ...session, tokens }, key), waiting: how === 'waiting', full: tokens > FULL_AT })
       } catch (e) {
         const code = troubleOf(e)
         if (code !== 'gone') {
@@ -136,7 +155,7 @@ export async function POST(req: Request) {
           send({ type: 'error', code })
         }
       } finally {
-        budget.leave(ip)
+        place.leave()
         open = false
         try {
           out.close()
@@ -144,6 +163,10 @@ export async function POST(req: Request) {
           // the browser left first
         }
       }
+    },
+    // the reader left. The step runs to its end, so its cost is counted, and says nothing more.
+    cancel() {
+      open = false
     },
   })
   return new Response(stream, { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } })

@@ -55,12 +55,20 @@ const keepFor = (h: PublicHistory) => (h.failed.length ? 30 : 300)
 // to. The CDN header below does the same for everyone in front of it.
 let last: PublicHistory | null = null
 let running: Promise<PublicHistory> | null = null
+let failedAt = 0
+/** while the venue is down, asking it again for every visitor only makes that worse */
+const REST = 30_000
+const unavailable = () => NextResponse.json({ error: 'history_unavailable' }, { status: 502, headers: { 'cache-control': 'no-store' } })
 
 export async function GET() {
   if (!last || Date.now() - last.asOf > keepFor(last) * 1000) {
+    if (Date.now() - failedAt < REST) return unavailable()
     running ??= rebuild().finally(() => (running = null))
     const fresh = await running
-    if (fresh.failed.length === fresh.traders.length) return NextResponse.json({ error: 'history_unavailable' }, { status: 502, headers: { 'cache-control': 'no-store' } })
+    if (fresh.failed.length === fresh.traders.length) {
+      failedAt = Date.now()
+      return unavailable()
+    }
     last = fresh
   }
   const keep = keepFor(last)

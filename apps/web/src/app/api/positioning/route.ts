@@ -60,11 +60,15 @@ const keepFor = (p: Positioning) => (p.read < p.asked * 0.95 ? 30 : 300)
 // The venue's limits are per IP, so one server never rebuilds twice at once or more often than it has to.
 let last: Positioning | null = null
 let running: Promise<Positioning> | null = null
+let failedAt = 0
+/** while the venue is down, asking it again for every visitor only makes that worse */
+const REST = 30_000
 
 export async function GET() {
   let keep = last ? keepFor(last) : 0
   if (!last || Date.now() - last.asOf > keep * 1000) {
     try {
+      if (Date.now() - failedAt < REST) throw new Error('positioning: resting after a failure')
       running ??= rebuild().finally(() => (running = null))
       const fresh = await running
       // with most accounts unread, the split would describe whoever happened to answer
@@ -72,7 +76,10 @@ export async function GET() {
       last = fresh
       keep = keepFor(fresh)
     } catch (e) {
-      console.error(e)
+      if (Date.now() - failedAt >= REST) {
+        console.error(e)
+        failedAt = Date.now()
+      }
       if (!last) return NextResponse.json({ error: 'positioning_unavailable' }, { status: 502, headers: { 'cache-control': 'no-store' } })
       // the older read carries its own time, so the page says how old it is; try again soon
       keep = 30

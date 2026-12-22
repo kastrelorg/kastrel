@@ -7,10 +7,17 @@ export const connect = (apiKey: string) => new Anthropic({ apiKey, maxRetries: 1
 /** USD per million tokens for MODEL. */
 const PRICE = { input: 4, cacheWrite: 5, cacheRead: 0.2, output: 20 }
 
+type Counts = Pick<BetaMessage['usage'], 'input_tokens' | 'cache_creation_input_tokens' | 'cache_read_input_tokens' | 'output_tokens'>
+
+/** When a fallback model finished the answer, the first attempt is only in `iterations`. */
 export function costOf(u: BetaMessage['usage']): number {
-  const fresh = u.input_tokens * PRICE.input + (u.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite
-  return (fresh + (u.cache_read_input_tokens ?? 0) * PRICE.cacheRead + u.output_tokens * PRICE.output) / 1e6
+  const each: Counts[] = u.iterations?.length ? u.iterations : [u]
+  return each.reduce((sum, x) => sum + x.input_tokens * PRICE.input + (x.cache_creation_input_tokens ?? 0) * PRICE.cacheWrite
+    + (x.cache_read_input_tokens ?? 0) * PRICE.cacheRead + x.output_tokens * PRICE.output, 0) / 1e6
 }
+
+/** The most one call can cost: nothing cached, every token of the answer used. Three bytes to a token is on the high side. */
+export const mostOf = (bytes: number, maxTokens: number): number => ((bytes / 3) * PRICE.cacheWrite + maxTokens * PRICE.output) / 1e6
 
 /** How long the conversation is by now, in tokens. */
 export const lengthOf = (u: BetaMessage['usage']): number =>

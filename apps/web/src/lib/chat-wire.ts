@@ -3,6 +3,8 @@
 export const MAX_QUESTION = 600
 /** a tool result longer than this is cut out: it would crowd out everything else */
 export const MAX_RESULT = 60_000
+/** and all results of one step together */
+export const MAX_RESULTS = 150_000
 
 export interface ChatAnswer { id: string; output: unknown; failed?: boolean }
 

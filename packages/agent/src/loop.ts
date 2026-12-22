@@ -22,9 +22,11 @@ export interface Setup {
   system: string
   tools: ReturnType<typeof toApiTools>
   effort: 'low' | 'medium' | 'high'
+  /** thinking and answer together, for one step */
+  maxTokens: number
 }
 
-export const setup = (system: string, tools?: ToolDef[], effort: Setup['effort'] = 'medium'): Setup => ({ system, tools: toApiTools(tools), effort })
+export const setup = (system: string, tools?: ToolDef[], effort: Setup['effort'] = 'medium', maxTokens = 16_000): Setup => ({ system, tools: toApiTools(tools), effort, maxTokens })
 const FULL = setup(SYSTEM_PROMPT)
 
 export interface PendingCall {
@@ -121,12 +123,12 @@ function stepsTaken(s: Session): number {
 }
 
 export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
-  const { system, tools, effort } = deps.setup ?? FULL
+  const { system, tools, effort, maxTokens } = deps.setup ?? FULL
   let retries = 0
   for (let step = stepsTaken(s); step < MAX_STEPS; step++) {
     const stream = deps.client.beta.messages.stream({
       model: MODEL,
-      max_tokens: 16000,
+      max_tokens: maxTokens,
       betas: ['server-side-fallback-2026-07-01', 'thinking-display-updates-2026-08-18'],
       fallbacks: 'default',
       thinking: { type: 'adaptive', display: 'updates' },
@@ -149,8 +151,11 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
       if (stopOf(msg) === 'schema_enforcement_failed' && retries++ < 2) continue
       retries = 0
     } catch (err) {
-      // unparseable tool input or a dropped connection: re-issue; API errors are real and go up
-      if (err instanceof Anthropic.APIError || retries++ >= 2) throw err
+      // the final count never came, but everything up to here was paid for
+      const part = stream.currentMessage
+      if (part) deps.spent?.({ ...part.usage, output_tokens: Math.max(part.usage.output_tokens, Math.ceil(JSON.stringify(part.content).length / 3)) })
+      // unparseable tool input or a dropped connection: re-issue, unless nobody is there any more; API errors are real and go up
+      if (err instanceof Anthropic.APIError || deps.signal?.aborted || retries++ >= 2) throw err
       continue
     }
 
