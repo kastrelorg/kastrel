@@ -5,7 +5,7 @@ import { PAGES } from '../src/docs/index.ts'
 import { inline, parse, words } from '../src/docs/md.ts'
 import { find, hrefOf, sectionsOf } from '../src/docs/search.ts'
 import { INDICATORS } from '../src/lib/chart/indicators.ts'
-import { understand } from '../src/lib/chat.ts'
+import { commandOf, understand } from '../src/lib/chat.ts'
 
 const bodyOf = (slug: string) => PAGES.find(p => p.slug === slug)!.body
 
@@ -50,11 +50,12 @@ test('every figure exists', () => {
 
 test('the docs and the app agree', () => {
   for (const i of INDICATORS) assert.ok(bodyOf('indicators').includes(`**${i.name}**`), i.name)
-  // what the chat page promises, the chat has to understand
-  const table = parse(bodyOf('chat')).find(b => b.kind === 'table')!
-  assert.ok(table.kind === 'table')
-  for (const [typed] of table.rows) for (const line of typed.includes(' on ') ? [typed] : typed.split(', ')) assert.notEqual(understand(line).kind, 'unknown', line)
-  const indonesian = bodyOf('chat').split('## In Indonesian')[1].split('##')[0]
+  // what the chat page lists as a short command has to work without Claude
+  const commands = bodyOf('chat').split('## Short commands')[1].split('##')[0]
+  const [done, answered] = parse(commands).filter(b => b.kind === 'table')
+  for (const [typed] of done.rows) for (const line of typed.split(', ')) assert.ok(commandOf(line), line)
+  for (const [typed] of answered.rows) assert.ok(!commandOf(typed) && understand(typed).kind !== 'unknown', typed)
+  const indonesian = commands.split('The Indonesian words')[1]
   for (const [, line] of indonesian.matchAll(/"([^"]+)"/g)) assert.notEqual(understand(line).kind, 'unknown', line)
   assert.equal(understand('will BTC go up?').kind === 'read', false)
 })

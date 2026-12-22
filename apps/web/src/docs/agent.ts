@@ -63,43 +63,70 @@ It then fills in the ticket: the stop goes just past the level, the target is tw
 
 The confidence it shows is not a feeling. It is how often the same setup worked in [our backtest](/docs/backtest), which is about one time in three.
 
-## Rules today, Claude later
+## A quick read, or a conversation
 
-Today a fixed set of rules does the reading. The same candles always give the same read, and it knows nothing beyond what is on these pages. The plan is to let Claude do the reasoning once there is sign-in. The limits, the approval and the journal stay as they are, because they sit outside the model.
+**Read this chart** follows the fixed rules on this page. The same candles always give the same read, in a few seconds. For anything else, [ask in the chat](/docs/chat): Claude thinks along there, looks things up, and uses the same marks. The limits, the approval and the journal are the same for both, because they sit outside the model.
 `,
   },
   {
     slug: 'chat',
     title: 'What you can ask',
-    lead: 'The box under Read this chart understands a fixed set of questions. This is all of them.',
+    lead: 'Anything about the chart, the market or your trades, in your own words. The chat runs on Claude, by Anthropic.',
     body: `
-## Things to type
+## Ask in your own words
+
+Write the way you would to a friend who trades, in English, Indonesian or any other language. Kastrel answers in the language you use. Good ones to start with: ${EXAMPLES.map(x => `"${x}"`).join(', ')}.
+
+Before it answers it looks things up, and the line under the chat says what it is doing. It can see:
+
+- the candles, structure and indicators of BTC, ETH, SOL and HYPE on every time frame
+- the order book, funding and open interest
+- the economic calendar
+- which side the [big accounts](/docs/stats#long-or-short) are on, and where they get liquidated
+- your practice account: positions, orders and closed trades
+
+## What it can do for you
+
+| Ask for | What happens |
+| A drawing or a note | It appears on the chart, in amber. |
+| An alert | "Tell me when BTC moves 2%" sets one on each side. |
+| Another chart or an indicator | It opens or shows it. |
+| An order | It fills in the ticket and shows you the plan. Nothing opens until you press **Approve**. |
+| Moving a stop, closing a part, cancelling an order | The same: it asks first, and says why. |
+
+An approval waits for two minutes. After that price has moved, and it has to look again.
+
+## Short commands
+
+A line that is only a command is done at once, by fixed rules:
 
 | You type | What happens |
 | read, analyse, scan | Reads the chart you have open. |
 | read ETH on 1h | Opens that chart, then reads it. Works with BTC, ETH, SOL, HYPE and every time frame. |
 | SOL 4h | Opens the chart without reading it. |
-| what would prove you wrong? | Goes through its notes on this chart and says where each one stands. |
-| which news is coming? | The next three US releases, with forecast and previous. |
-| how is my account? | Your equity, and how much you can still lose before the run ends. |
-| review my last trade | What you made or lost, how long you held it, and what the fees were. |
 | draw a fib | Draws a Fib of the last big move, with a note. |
 | show RSI, hide volume | Turns an indicator on or off. |
-| what is a CHoCH? | Explains a word or an indicator. |
 | clear | Takes its own marks off this chart. Yours stay. |
 | help | Opens the help panel. |
 
-Good ones to start with: ${EXAMPLES.map(x => `"${x}"`).join(', ')}.
+When Claude cannot be reached, these questions still get an answer from the same rules:
 
-## In Indonesian
+| You type | What you get |
+| what would prove you wrong? | Its notes on this chart, and where each one stands. |
+| which news is coming? | The next three US releases, with forecast and previous. |
+| how is my account? | Your equity, and how much you can still lose before the run ends. |
+| review my last trade | What you made or lost, how long you held it, and what the fees were. |
+| what is a CHoCH? | A word or an indicator, explained. |
 
-It also understands the most likely Indonesian words, such as "baca ETH 1h", "apa itu RBS", "berita", "saldo", "transaksi terakhir", "hapus" and "bantuan". It answers in English for now.
+The Indonesian words work too, such as "baca ETH 1h", "apa itu RBS", "berita", "saldo", "transaksi terakhir", "hapus" and "bantuan".
 
-## What it does not do
+## Good to know
 
-- **It takes no orders from the chat.** Type "buy BTC" and it points you to the ticket. An order you did not see written out is too easy to get wrong.
-- **It does not guess.** If it does not understand a line, it says so.
-- **It does not predict.** Ask "will BTC go up?" and it cannot answer, and neither can anybody else.
+- **It does not predict.** Ask "will BTC go up?" and it tells you what speaks for and against it. Nobody knows the answer.
+- **It can be wrong.** That is why its notes carry the price that proves it.
+- **The chat has a daily budget**, for everyone together and for each visitor. When it is used up, the short commands keep working and the chat is back the next day, at 00:00 UTC.
+- **A conversation lasts as long as the page is open.** After a reload it starts fresh. Its notes stay on your chart.
+- What goes to Claude is listed under [your data](/docs/privacy).
 `,
   },
   {

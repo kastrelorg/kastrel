@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { BIG_CAPS } from '@kastrel/paper-engine'
 import { INDICATORS } from '../src/lib/chart/indicators.ts'
-import { understand } from '../src/lib/chat.ts'
+import { commandOf, understand } from '../src/lib/chat.ts'
 import { fibSteps } from '../src/lib/read-chart.ts'
 import { EXAMPLES } from '../src/lib/words.ts'
 
@@ -36,13 +36,18 @@ test('indicators switch on and off by name', () => {
   assert.deepEqual(understand('hide the RSI please'), { kind: 'indicator', id: 'rsi', on: false })
   assert.deepEqual(understand('auto fib'), { kind: 'indicator', id: 'fib', on: true })
   // each one can be asked for by the name in the menu
-  for (const i of INDICATORS) assert.deepEqual(understand(`show ${i.name}`), { kind: 'indicator', id: i.id, on: true }, i.name)
+  for (const i of INDICATORS) for (const f of [understand, commandOf]) assert.deepEqual(f(`show ${i.name}`), { kind: 'indicator', id: i.id, on: true }, i.name)
 })
 
 test('a coin or an interval moves the chart', () => {
   assert.deepEqual(understand('eth 4h'), { kind: 'go', coin: 'ETH', interval: '4h', read: false })
   assert.deepEqual(understand('analyze solana'), { kind: 'go', coin: 'SOL', interval: undefined, read: true })
   assert.deepEqual(understand('15m'), { kind: 'go', coin: undefined, interval: '15m', read: false })
+})
+
+test('only a plain command skips Claude', () => {
+  for (const c of ['read this chart', 'read ETH on 1h', 'SOL 4h', '15m', 'draw a fib', 'Hide volume', 'clear', 'clear your drawings', 'help', '?', 'baca eth 1h', 'tolong analisa', 'hapus', 'buka SOL di 4h']) assert.ok(commandOf(c), c)
+  for (const q of ['is RSI high?', 'why is volume low', 'will BTC go up', 'show RSI and MACD', 'compare btc and eth', 'read btc and tell me the trend', 'buy btc', 'what is a CHoCH?', 'remove my stop', 'close my eth', 'draw a fib from 44000 to 46000', 'hello', 'set an alert at 1h low', 'berita apa hari ini']) assert.equal(commandOf(q), null, q)
 })
 
 test('the fib runs from where the move started', () => {
