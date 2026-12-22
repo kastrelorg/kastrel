@@ -7,6 +7,7 @@
     "test": "node --test \"test/*.test.ts\"",
     "test:contracts": "node --test test/solidity.test.ts",
     "simulate": "node scripts/simulate.ts",
+    "attack": "node --test scripts/attack.ts",
     "deploy:factory": "node scripts/deploy.ts",
     "deployer": "node scripts/deployer.ts"
   },

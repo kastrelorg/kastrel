@@ -7,7 +7,8 @@ import {
 import { privateKeyToAccount } from 'viem/accounts'
 import { build } from '../scripts/solidity.ts'
 import { FACTORY_ABI, WALLET_ABI } from '../src/abi.ts'
-import { POOL_MANAGERS } from '../src/elysium.ts'
+import { FACTORY, POOL_MANAGERS, walletFor } from '../src/elysium.ts'
+import deployed from '../deployments/elysium.json' with { type: 'json' }
 import {
   decodeWalletLog, minOut, NATIVE, poolId, poolKey, relayTypedData, sellsZero, spotOut, swapCall, WALLET_TOPICS,
 } from '../src/wallet.ts'
@@ -28,6 +29,15 @@ test('the TS ABIs are what the compiler says the contracts have', () => {
   assert.deepEqual(shape(WALLET_ABI), shape(contracts.KastrelWallet.abi))
   assert.deepEqual(shape(FACTORY_ABI), shape(contracts.KastrelWalletFactory.abi))
 })
+
+test('the factory on chain makes the wallet in this repo, and its address follows from the owner', () => {
+  const { bytecode } = build().contracts.KastrelWallet
+  assert.equal(deployed.walletCodeHash, keccak256(bytecode), 'contracts/ was edited after the deployment')
+  const at = walletFor(KASTR)
+  assert.equal(at.toLowerCase(), `0x${keccak256(concat(['0xff', FACTORY!, padHex(KASTR, { size: 32 }), keccak256(bytecode)])).slice(26)}`)
+  assert.notEqual(at, walletFor(WALLET))
+})
+
 test('a pool key orders its currencies, so native HYPE is always currency0', () => {
   const a = poolKey(KASTR, NATIVE, 0, 200, HOOKS)
   const b = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
@@ -92,9 +102,9 @@ test('the minimum output is the quote less slippage, and never zero', () => {
 
 test('swap calldata sells the named currency', () => {
   const key = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
-  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(POOL_MANAGERS[1], key, KASTR, 5n, 4n) })
+  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(POOL_MANAGERS[1], key, KASTR, 5n, 4n, 9n) })
   assert.equal(sellKastr.functionName, 'swap')
-  assert.deepEqual([sellKastr.args[0].toLowerCase(), ...sellKastr.args.slice(2)], [POOL_MANAGERS[1], false, 5n, 4n])
+  assert.deepEqual([sellKastr.args[0].toLowerCase(), ...sellKastr.args.slice(2)], [POOL_MANAGERS[1], false, 5n, 4n, 9n])
 })
 
 test('wallet logs decode into the three events the indexer reads, and nothing else', () => {

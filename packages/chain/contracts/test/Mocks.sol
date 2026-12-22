@@ -36,6 +36,8 @@ contract MockPoolManager {
     uint256 public syncedBalance;
     mapping(address => int256) public delta;
     address[] internal touched;
+    address internal leftSynced;
+    uint256 internal donation;
 
     function setRate(uint256 r) external {
         rate = r;
@@ -48,6 +50,16 @@ contract MockPoolManager {
     /// a hook that charges more than the amount asked for
     function setExtra(uint256 e) external {
         extra = e;
+    }
+
+    /// a hook that leaves a token synced when it returns
+    function setLeftSynced(address currency) external {
+        leftSynced = currency;
+    }
+
+    /// a hook that sends the swapper HYPE of its own
+    function setDonation(uint256 amount) external {
+        donation = amount;
     }
 
     function unlock(bytes calldata data) external returns (bytes memory result) {
@@ -70,12 +82,18 @@ contract MockPoolManager {
         int128 a1 = p.zeroForOne ? int128(int256(out)) : -int128(int256(amountIn));
         _account(key.currency0, a0);
         _account(key.currency1, a1);
+        if (leftSynced != address(0)) _sync(leftSynced);
+        if (donation != 0) new Gift{value: donation}(payable(msg.sender));
         return (int256(a0) << 128) | int256(uint256(uint128(a1)));
     }
 
     function sync(address currency) external {
+        _sync(currency);
+    }
+
+    function _sync(address currency) internal {
         synced = currency;
-        syncedBalance = MockERC20(currency).balanceOf(address(this));
+        syncedBalance = currency == address(0) ? 0 : MockERC20(currency).balanceOf(address(this));
     }
 
     function settle() external payable returns (uint256 paid) {
@@ -83,6 +101,7 @@ contract MockPoolManager {
         if (c == address(0)) {
             paid = msg.value;
         } else {
+            require(msg.value == 0, "NonzeroNativeValue");
             paid = MockERC20(c).balanceOf(address(this)) - syncedBalance;
             synced = address(0);
         }
@@ -106,6 +125,19 @@ contract MockPoolManager {
         delta[currency] += amount;
     }
 
+    receive() external payable {}
+}
+
+/// HYPE from an address that is neither the owner nor a pool manager.
+contract Gift {
+    constructor(address payable to) payable {
+        (bool sent,) = to.call{value: msg.value}("");
+        require(sent, "gift refused");
+    }
+}
+
+/// The code an EIP-7702 owner may have: no ERC-1271 in it.
+contract PlainAccount {
     receive() external payable {}
 }
 
@@ -133,7 +165,7 @@ contract EvilToken is MockERC20 {
     function transfer(address to, uint256 amount) public override returns (bool) {
         if (address(target) != address(0) && !tried) {
             tried = true;
-            try target.swap(manager, key, false, 1 ether, 1) {}
+            try target.swap(manager, key, false, 1 ether, 1, block.timestamp) {}
             catch (bytes memory reason) {
                 why = bytes4(reason);
             }

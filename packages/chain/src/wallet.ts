@@ -66,8 +66,9 @@ export function minOut(quoted: bigint, slippageBps: number): bigint {
   return min
 }
 
-export function swapCall(manager: Address, key: PoolKey, sell: Address, amountIn: bigint, min: bigint): Hex {
-  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [manager, key, sellsZero(key, sell), amountIn, min] })
+/** `deadline` is in unix seconds: the swap does nothing after it. */
+export function swapCall(manager: Address, key: PoolKey, sell: Address, amountIn: bigint, min: bigint, deadline: bigint): Hex {
+  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [manager, key, sellsZero(key, sell), amountIn, min, deadline] })
 }
 
 export function withdrawCall(currency: Address, to: Address, amount: bigint): Hex {

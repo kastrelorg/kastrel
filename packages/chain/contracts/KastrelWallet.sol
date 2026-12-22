@@ -13,6 +13,8 @@ interface IERC1271 {
 
 interface IWalletFactory {
     function paused() external view returns (bool);
+    /// what the wallet being created right now is made of
+    function setup() external view returns (address owner, IPoolManager poolManager, IPoolManager launchPoolManager);
 }
 
 /**
@@ -29,7 +31,8 @@ interface IWalletFactory {
  * - guardian, the platform, on the factory: can stop every operator at once. Nothing else.
  *
  * Owner actions can also be relayed with an EIP-712 signature, so a user with no gas on this chain
- * can still withdraw or change settings.
+ * can still withdraw or change settings. Any call the owner sends directly cancels every signature
+ * still waiting, so the same withdrawal cannot be paid twice.
  */
 contract KastrelWallet is IUnlockCallback {
     address public immutable owner;
@@ -61,7 +64,7 @@ contract KastrelWallet is IUnlockCallback {
 
     uint256 private _lock = 1;
     /// the pool manager being unlocked right now, zero outside a swap
-    address private _unlocking;
+    address private transient _unlocking;
 
     event NativeReceived(address indexed from, uint256 amount);
     event Withdrawn(address indexed currency, address indexed to, uint256 amount);
@@ -90,6 +93,7 @@ contract KastrelWallet is IUnlockCallback {
     modifier onlyOwner() {
         // address(this) is the owner acting through relay(), after its signature was checked
         if (msg.sender != owner && msg.sender != address(this)) revert NotOwner();
+        _dropRelays();
         _;
     }
 
@@ -100,17 +104,17 @@ contract KastrelWallet is IUnlockCallback {
         _lock = 1;
     }
 
-    constructor(address owner_, IPoolManager poolManager_, IPoolManager launchPoolManager_) {
-        owner = owner_;
+    /// No arguments, so every wallet has the same creation code and anyone can work out its address
+    /// from the owner alone, without asking a node.
+    constructor() {
         factory = msg.sender;
-        poolManager = poolManager_;
-        launchPoolManager = launchPoolManager_;
+        (owner, poolManager, launchPoolManager) = IWalletFactory(msg.sender).setup();
     }
 
     /// Native HYPE deposits. Reads no storage, so it stays inside the 2300 gas a `transfer` forwards.
-    /// Swap proceeds from a pool manager and the wallet's own sends are not deposits.
+    /// The wallet's own sends and whatever arrives during a swap are not deposits: Swapped has those.
     receive() external payable {
-        if (!_isManager(msg.sender) && msg.sender != address(this)) emit NativeReceived(msg.sender, msg.value);
+        if (_unlocking == address(0) && msg.sender != address(this) && !_isManager(msg.sender)) emit NativeReceived(msg.sender, msg.value);
     }
 
     // ---- owner
@@ -147,13 +151,16 @@ contract KastrelWallet is IUnlockCallback {
      * Exact-input swap in one v4 pool. The owner may use any pool without a cap; the operator only
      * an approved pool, inside the cap, and never while the guardian has paused operators.
      * Checked after the fact against real balances: at most `amountIn` left, at least `minOut` came in.
+     * After `deadline` it does nothing, so a transaction that got stuck cannot fill at an old price.
      */
-    function swap(address manager, PoolKey calldata key, bool zeroForOne, uint128 amountIn, uint128 minOut)
+    function swap(address manager, PoolKey calldata key, bool zeroForOne, uint128 amountIn, uint128 minOut, uint256 deadline)
         external
         nonReentrant
         returns (uint256 amountOut)
     {
+        if (block.timestamp > deadline) revert Expired();
         if (!_isManager(manager)) revert UnknownPoolManager();
+        _dropRelays();
         bool byOwner = msg.sender == owner || msg.sender == address(this);
         address cIn = zeroForOne ? key.currency0 : key.currency1;
         address cOut = zeroForOne ? key.currency1 : key.currency0;
@@ -233,6 +240,11 @@ contract KastrelWallet is IUnlockCallback {
 
     // ---- internals
 
+    /// A direct call from the owner makes every signature still waiting worthless.
+    function _dropRelays() internal {
+        if (msg.sender == owner) ++nonce;
+    }
+
     function _spend(address currency, uint256 amount) internal {
         Cap storage c = caps[currency];
         uint64 today = uint64(block.timestamp / 1 days);
@@ -250,6 +262,8 @@ contract KastrelWallet is IUnlockCallback {
         if (amount < 0) {
             uint256 owed = uint256(uint128(-amount));
             if (currency == address(0)) {
+                // a hook may have left a token synced, and v4 then refuses native payment
+                manager.sync(address(0));
                 manager.settle{value: owed}();
             } else {
                 manager.sync(currency);
@@ -287,13 +301,17 @@ contract KastrelWallet is IUnlockCallback {
     }
 
     function _isOwnerSignature(bytes32 digest, bytes calldata signature) internal view returns (bool) {
-        if (owner.code.length != 0) {
-            try IERC1271(owner).isValidSignature(digest, signature) returns (bytes4 magic) {
-                return magic == IERC1271.isValidSignature.selector;
-            } catch {
-                return false;
-            }
+        // the key first: an account with EIP-7702 code has code and is still owned by its key
+        if (_signedByKey(digest, signature)) return true;
+        if (owner.code.length == 0) return false;
+        try IERC1271(owner).isValidSignature(digest, signature) returns (bytes4 magic) {
+            return magic == IERC1271.isValidSignature.selector;
+        } catch {
+            return false;
         }
+    }
+
+    function _signedByKey(bytes32 digest, bytes calldata signature) internal view returns (bool) {
         if (signature.length != 65) return false;
         bytes32 r = bytes32(signature[0:32]);
         bytes32 s = bytes32(signature[32:64]);

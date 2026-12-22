@@ -1,5 +1,5 @@
-import { decodeWalletLog, ELYSIUM, FACTORY, FACTORY_ABI, FACTORY_BLOCK, HYPE_USDC, minOut, NATIVE, POOL_MANAGERS, sellsZero, swapCall, USDC, WALLET_ABI, withdrawCall } from '@kastrel/chain'
-import { createPublicClient, encodeFunctionData, erc20Abi, formatUnits, getAbiItem, getAddress, http, numberToHex, parseUnits, zeroAddress, type Address, type Hash, type Hex } from 'viem'
+import { decodeWalletLog, ELYSIUM, FACTORY, FACTORY_ABI, FACTORY_BLOCK, HYPE_USDC, minOut, NATIVE, POOL_MANAGERS, sellsZero, swapCall, USDC, WALLET_ABI, walletFor, withdrawCall } from '@kastrel/chain'
+import { createPublicClient, encodeFunctionData, erc20Abi, formatUnits, getAbiItem, getAddress, http, maxUint256, numberToHex, parseUnits, zeroAddress, type Address, type Hash, type Hex } from 'viem'
 import { decimal } from './amount.ts'
 import { ctxs } from './live.ts'
 import { saved } from './saved.ts'
@@ -175,9 +175,9 @@ async function load(owner: Address) {
   const put = (m: Me) => { if (mine === era) me.set(m) }
   const found = await client.readContract({ address: FACTORY!, abi: FACTORY_ABI, functionName: 'walletOf', args: [owner] })
   if (found === zeroAddress) return put({ owner, wallet: null, inside: { HYPE: 0n, USDC: 0n }, outside: await held(owner) })
-  const [boss, inside, outside] = await Promise.all([client.readContract({ address: found, abi: WALLET_ABI, functionName: 'owner' }), held(found), held(owner)])
-  // people send money to this address, so it has to say itself that this key owns it
-  if (boss !== owner) throw new Error('The wallet found for this account belongs to another key, so its address is not shown.')
+  // people send money to this address, so it is worked out here and never taken from a node
+  if (found !== walletFor(owner)) throw new Error('The network gave another address for your wallet than the right one, so it is not shown. Try again later.')
+  const [inside, outside] = await Promise.all([held(found), held(owner)])
   put({ owner, wallet: found, inside, outside })
 }
 
@@ -278,6 +278,8 @@ export const moveFunds = (m: Me, kind: 'deposit' | 'withdraw', token: Token, amo
 
 const MANAGER = POOL_MANAGERS[0]
 const PRICE_AGE = 30_000
+/** seconds a signed swap stays good for, in case it gets stuck on the way */
+const GOOD_FOR = 600n
 
 export interface Quote { sell: Token; amount: bigint; gets: bigint; atLeast: bigint; cost: number; slippageBps: number }
 
@@ -299,7 +301,7 @@ export function hypePrice(): number | null {
 
 /** Runs the real swap on the chain as it is now, without sending it, so fee and price impact are in the answer. */
 export async function quote(m: Me, sell: Token, amount: bigint, slippageBps = SLIPPAGE_BPS): Promise<Quote> {
-  const { result: gets } = await client.simulateContract({ account: m.owner, address: m.wallet!, abi: WALLET_ABI, functionName: 'swap', args: [MANAGER, HYPE_USDC, sellsZero(HYPE_USDC, TOKENS[sell].address), amount, 1n] })
+  const { result: gets } = await client.simulateContract({ account: m.owner, address: m.wallet!, abi: WALLET_ABI, functionName: 'swap', args: [MANAGER, HYPE_USDC, sellsZero(HYPE_USDC, TOKENS[sell].address), amount, 1n, maxUint256] })
   // a pool can be pushed off the market for a moment, and only a second price shows that
   const usd = hypePrice()
   if (!usd) throw new Error('There is no live HYPE price to check the pool against. Try again in a moment.')
@@ -310,13 +312,13 @@ export async function quote(m: Me, sell: Token, amount: bigint, slippageBps = SL
 export type Swapped = { got: bigint } | { why: string; unsure: boolean }
 
 async function signSwap(m: Me, q: Quote): Promise<bigint> {
-  const now = await quote(m, q.sell, q.amount, q.slippageBps)
+  const [now, { timestamp }] = await Promise.all([quote(m, q.sell, q.amount, q.slippageBps), client.getBlock()])
   if (now.gets < q.atLeast) throw new Error('The price moved since that quote. Nothing was sent.')
   const dear = tooDear(now.cost)
   if (dear) throw new Error(dear)
   // the price may have gone their way since, and then the old minimum gives that away
   const least = now.atLeast > q.atLeast ? now.atLeast : q.atLeast
-  const logs = await send(m, { to: m.wallet!, data: swapCall(MANAGER, HYPE_USDC, TOKENS[q.sell].address, q.amount, least) })
+  const logs = await send(m, { to: m.wallet!, data: swapCall(MANAGER, HYPE_USDC, TOKENS[q.sell].address, q.amount, least, timestamp + GOOD_FOR) })
   const done = logs.filter(l => l.address.toLowerCase() === m.wallet!.toLowerCase()).map(decodeWalletLog).find(e => e?.name === 'Swapped')
   if (done?.name !== 'Swapped') throw new Unsure('The swap went through, but its result could not be read. Look at your balances.')
   return done.amountOut

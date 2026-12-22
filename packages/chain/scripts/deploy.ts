@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
-import { formatEther, isAddress, isHash } from 'viem'
+import { formatEther, getAddress, isAddress, isHash } from 'viem'
 import { ELYSIUM, POOL_MANAGERS } from '../src/elysium.ts'
-import { client, initCode, verify } from './factory.ts'
+import { client, deployment, verify } from './factory.ts'
 
 /*
  * Deploys the factory from the browser wallet of whoever runs this. The page asks that wallet to
@@ -29,12 +29,12 @@ document.getElementById('go').onclick = async e => {
     const [from] = await w.request({ method: 'eth_requestAccounts' })
     try { await w.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: chain.chainId }] }) }
     catch (err) { if (err.code !== 4902) throw err; await w.request({ method: 'wallet_addEthereumChain', params: [chain] }) }
-    const { data, cost, balance } = await api('/plan', { from })
+    const { to, data, cost, balance } = await api('/plan', { from })
     document.getElementById('cost').textContent = cost + ' HYPE, you have ' + balance + ' HYPE'
     log('Confirm in your wallet.')
-    const tx = await w.request({ method: 'eth_sendTransaction', params: [{ from, data }] })
+    const tx = await w.request({ method: 'eth_sendTransaction', params: [{ from, to, data }] })
     log('Sent: ' + tx + '\\nWaiting for it to land.')
-    log('Deployed and checked.\\n' + JSON.stringify(await api('/verify', { tx }), null, 2) + '\\n\\nSaved to packages/chain/deployments/elysium.json. You can close this page.')
+    log('Deployed and checked.\\n' + JSON.stringify(await api('/verify', { tx, from }), null, 2) + '\\n\\nSaved to packages/chain/deployments/elysium.json. You can close this page.')
   } catch (err) { log(err.message || String(err)); e.target.disabled = false }
 }
 </script></html>`
@@ -49,12 +49,12 @@ const server = createServer(async (req, res) => {
     for await (const chunk of req) text += chunk
     const body = JSON.parse(text) as { from?: string; tx?: string }
     if (req.url === '/plan' && body.from && isAddress(body.from)) {
-      const data = initCode(body.from)
-      const [gas, price, balance] = await Promise.all([client.estimateGas({ account: body.from, data }), client.getGasPrice(), client.getBalance({ address: body.from })])
-      return send(200, JSON.stringify({ data, cost: formatEther(gas * price), balance: formatEther(balance) }))
+      const call = deployment(body.from)
+      const [gas, price, balance] = await Promise.all([client.estimateGas({ account: body.from, ...call }), client.getGasPrice(), client.getBalance({ address: body.from })])
+      return send(200, JSON.stringify({ ...call, cost: formatEther(gas * price), balance: formatEther(balance) }))
     }
-    if (req.url === '/verify' && body.tx && isHash(body.tx)) {
-      const out = await verify(body.tx)
+    if (req.url === '/verify' && body.tx && isHash(body.tx) && body.from && isAddress(body.from)) {
+      const out = await verify(getAddress(body.from), body.tx)
       console.log('deployed and verified', out)
       return send(200, JSON.stringify(out))
     }

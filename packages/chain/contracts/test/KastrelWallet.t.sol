@@ -5,7 +5,7 @@ import {IPoolManager, PoolKey} from "../IPoolManager.sol";
 import {KastrelWallet} from "../KastrelWallet.sol";
 import {KastrelWalletFactory} from "../KastrelWalletFactory.sol";
 import {Base, Vm} from "./Base.sol";
-import {ContractOwner, EvilToken, MockERC20, MockPoolManager, StipendSender} from "./Mocks.sol";
+import {ContractOwner, EvilToken, MockERC20, MockPoolManager, PlainAccount, StipendSender} from "./Mocks.sol";
 
 contract KastrelWalletTest is Base {
     uint256 internal constant OWNER_KEY = 0xA11CE;
@@ -22,6 +22,7 @@ contract KastrelWalletTest is Base {
     PoolKey internal pool;
 
     bytes32 internal constant NATIVE_RECEIVED = keccak256("NativeReceived(address,uint256)");
+    bytes32 internal constant SWAPPED = keccak256("Swapped(address,address,address,uint256,uint256)");
 
     function setUp() public {
         owner = vm.addr(OWNER_KEY);
@@ -56,6 +57,16 @@ contract KastrelWalletTest is Base {
         eq(address(wallet.factory()), address(factory), "factory");
         vm.expectRevert(KastrelWalletFactory.AlreadyCreated.selector);
         factory.create(owner);
+    }
+
+    function test_every_wallet_has_the_same_creation_code() public {
+        bytes32 hash = keccak256(abi.encodePacked(bytes1(0xff), address(factory), bytes32(uint256(uint160(stranger))), keccak256(type(KastrelWallet).creationCode)));
+        ok(factory.walletCodeHash() == keccak256(type(KastrelWallet).creationCode), "code hash");
+        eq(factory.create(stranger), address(uint160(uint256(hash))), "worked out from the owner alone");
+        (address making, IPoolManager a, IPoolManager b) = factory.setup();
+        eq(making, address(0), "nothing is being created now");
+        eq(address(wallet.poolManager()), address(a), "first manager");
+        eq(address(wallet.launchPoolManager()), address(b), "second manager");
     }
 
     function test_native_deposit_emits_the_event_the_indexer_credits() public {
@@ -129,32 +140,32 @@ contract KastrelWalletTest is Base {
         wallet.setPool(address(pm), pool, true);
         vm.prank(agent);
         vm.expectRevert(abi.encodeWithSelector(KastrelWallet.OverDailyCap.selector, 0));
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
     }
 
     function test_the_agent_swaps_inside_the_cap_and_the_output_stays_in_the_wallet() public {
         _agentOn(3 ether);
         pm.setRate(50e18); // 1 HYPE = 50 KASTR
         vm.prank(agent);
-        uint256 out = wallet.swap(address(pm), pool, true, 2 ether, 99 ether);
+        uint256 out = wallet.swap(address(pm), pool, true, 2 ether, 99 ether, block.timestamp);
         eq(out, 100 ether, "amount out");
         eq(address(wallet).balance, 8 ether, "HYPE left");
         eq(kastr.balanceOf(address(wallet)), 1100 ether, "KASTR in the wallet");
         eq(wallet.capLeft(address(0)), 1 ether, "cap left");
         vm.prank(agent);
         vm.expectRevert(abi.encodeWithSelector(KastrelWallet.OverDailyCap.selector, 1 ether));
-        wallet.swap(address(pm), pool, true, 2 ether, 1);
+        wallet.swap(address(pm), pool, true, 2 ether, 1, block.timestamp);
     }
 
     function test_the_cap_starts_again_each_utc_day() public {
         _agentOn(1 ether);
         vm.prank(agent);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
         eq(wallet.capLeft(address(0)), 0, "spent today");
         vm.warp(31 days);
         eq(wallet.capLeft(address(0)), 1 ether, "fresh day");
         vm.prank(agent);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
     }
 
     function test_swap_proceeds_in_native_are_not_read_as_a_deposit() public {
@@ -163,7 +174,7 @@ contract KastrelWalletTest is Base {
         wallet.setCap(address(kastr), 100 ether);
         vm.recordLogs();
         vm.prank(agent);
-        wallet.swap(address(pm), pool, false, 100 ether, 1 ether); // KASTR to HYPE at 1:1
+        wallet.swap(address(pm), pool, false, 100 ether, 1 ether, block.timestamp); // KASTR to HYPE at 1:1
         Vm.Log[] memory logs = vm.getRecordedLogs();
         for (uint256 i; i < logs.length; i++) {
             ok(!(logs[i].emitter == address(wallet) && logs[i].topics[0] == NATIVE_RECEIVED), "proceeds counted as a deposit");
@@ -171,17 +182,56 @@ contract KastrelWalletTest is Base {
         eq(address(wallet).balance, 110 ether, "HYPE received");
     }
 
+    function test_native_sent_during_a_swap_is_counted_once() public {
+        pm.setDonation(1 ether);
+        vm.recordLogs();
+        vm.prank(owner);
+        wallet.swap(address(pm), pool, false, 100 ether, 1 ether, block.timestamp);
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        uint256 booked;
+        for (uint256 i; i < logs.length; i++) {
+            if (logs[i].emitter != address(wallet)) continue;
+            if (logs[i].topics[0] == NATIVE_RECEIVED) booked += abi.decode(logs[i].data, (uint256));
+            if (logs[i].topics[0] == SWAPPED) {
+                (, uint256 out) = abi.decode(logs[i].data, (uint256, uint256));
+                booked += out;
+            }
+        }
+        eq(booked, address(wallet).balance - 10 ether, "the events add up to what arrived");
+    }
+
+    function test_native_sales_work_after_a_hook_left_a_token_synced() public {
+        pm.setLeftSynced(address(kastr));
+        vm.prank(owner);
+        eq(wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp), 1 ether, "amount out");
+    }
+
+    function test_a_swap_that_arrives_too_late_does_nothing() public {
+        _agentOn(1 ether);
+        uint256 deadline = block.timestamp + 10 minutes;
+        vm.warp(deadline + 1);
+        vm.prank(owner);
+        vm.expectRevert(KastrelWallet.Expired.selector);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, deadline);
+        vm.prank(agent);
+        vm.expectRevert(KastrelWallet.Expired.selector);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, deadline);
+        vm.warp(deadline);
+        vm.prank(owner);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, deadline);
+    }
+
     function test_the_agent_only_uses_pools_the_owner_approved() public {
         _agentOn(1 ether);
         PoolKey memory other = PoolKey({currency0: address(0), currency1: address(kastr), fee: 0, tickSpacing: 200, hooks: address(0xE111)});
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.PoolNotAllowed.selector);
-        wallet.swap(address(pm), other, true, 1 ether, 1);
+        wallet.swap(address(pm), other, true, 1 ether, 1, block.timestamp);
         vm.prank(owner);
         wallet.setPool(address(pm), pool, false);
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.PoolNotAllowed.selector);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
     }
 
     function test_a_bad_fill_reverts_on_the_minimum_output() public {
@@ -189,22 +239,22 @@ contract KastrelWalletTest is Base {
         pm.setSkim(0.5e18);
         vm.prank(agent);
         vm.expectRevert(abi.encodeWithSelector(KastrelWallet.InsufficientOutput.selector, 0.5 ether, 0.9 ether));
-        wallet.swap(address(pm), pool, true, 1 ether, 0.9 ether);
+        wallet.swap(address(pm), pool, true, 1 ether, 0.9 ether, block.timestamp);
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.ZeroAmount.selector);
-        wallet.swap(address(pm), pool, true, 1 ether, 0);
+        wallet.swap(address(pm), pool, true, 1 ether, 0, block.timestamp);
     }
 
     function test_strangers_and_removed_agents_cannot_swap() public {
         _agentOn(1 ether);
         vm.prank(stranger);
         vm.expectRevert(KastrelWallet.NotOperator.selector);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
         vm.prank(owner);
         wallet.setOperator(address(0));
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.NotOperator.selector);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
     }
 
     function test_the_guardian_pauses_agents_but_never_the_owner() public {
@@ -212,9 +262,9 @@ contract KastrelWalletTest is Base {
         factory.setPaused(true);
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.OperatorsPaused.selector);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
         vm.prank(owner);
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
         vm.prank(owner);
         wallet.withdraw(address(0), owner, 1 ether);
         vm.prank(stranger);
@@ -238,11 +288,11 @@ contract KastrelWalletTest is Base {
         // the same pool key on the other manager is another pool
         vm.prank(agent);
         vm.expectRevert(KastrelWallet.PoolNotAllowed.selector);
-        wallet.swap(address(launch), pool, true, 1 ether, 1);
+        wallet.swap(address(launch), pool, true, 1 ether, 1, block.timestamp);
         vm.prank(owner);
         wallet.setPool(address(launch), pool, true);
         vm.prank(agent);
-        eq(wallet.swap(address(launch), pool, true, 1 ether, 1), 1 ether, "amount out");
+        eq(wallet.swap(address(launch), pool, true, 1 ether, 1, block.timestamp), 1 ether, "amount out");
         eq(address(launch).balance, 11 ether, "paid to the second manager");
     }
 
@@ -253,7 +303,7 @@ contract KastrelWalletTest is Base {
         wallet.setPool(address(fake), pool, true);
         vm.prank(owner);
         vm.expectRevert(KastrelWallet.UnknownPoolManager.selector);
-        wallet.swap(address(fake), pool, true, 1 ether, 1);
+        wallet.swap(address(fake), pool, true, 1 ether, 1, block.timestamp);
     }
 
     // ---- relayed owner actions
@@ -273,6 +323,56 @@ contract KastrelWalletTest is Base {
         eq(owner.balance, 3 ether, "withdrawn by signature");
         vm.expectRevert(KastrelWallet.BadSignature.selector);
         wallet.relay(data, deadline, sig);
+    }
+
+    function test_a_direct_call_cancels_every_signature_still_waiting() public {
+        uint256 deadline = block.timestamp + 1 days;
+        bytes memory pay = abi.encodeCall(KastrelWallet.withdraw, (address(0), stranger, 4 ether));
+        bytes memory paySig = _signed(pay, deadline, OWNER_KEY);
+        vm.prank(owner);
+        wallet.withdraw(address(0), stranger, 4 ether);
+        vm.expectRevert(KastrelWallet.BadSignature.selector);
+        wallet.relay(pay, deadline, paySig);
+        eq(stranger.balance, 4 ether, "paid once");
+
+        bytes memory enable = abi.encodeCall(KastrelWallet.setOperator, (agent));
+        bytes memory enableSig = _signed(enable, deadline, OWNER_KEY);
+        vm.prank(owner);
+        wallet.setOperator(address(0));
+        vm.expectRevert(KastrelWallet.BadSignature.selector);
+        wallet.relay(enable, deadline, enableSig);
+        eq(wallet.operator(), address(0), "a removed agent stays removed");
+
+        // the owner's own swap cancels too
+        paySig = _signed(pay, deadline, OWNER_KEY);
+        vm.prank(owner);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
+        vm.expectRevert(KastrelWallet.BadSignature.selector);
+        wallet.relay(pay, deadline, paySig);
+    }
+
+    function test_the_agent_cannot_cancel_what_the_owner_signed() public {
+        _agentOn(1 ether);
+        uint256 deadline = block.timestamp + 1 days;
+        bytes memory data = abi.encodeCall(KastrelWallet.withdraw, (address(0), owner, 3 ether));
+        bytes memory sig = _signed(data, deadline, OWNER_KEY);
+        vm.prank(agent);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
+        wallet.relay(data, deadline, sig);
+        eq(owner.balance, 3 ether, "withdrawn");
+    }
+
+    function test_an_owner_with_eip7702_code_still_signs_with_its_key() public {
+        PlainAccount code = new PlainAccount();
+        vm.etch(owner, abi.encodePacked(hex"ef0100", address(code)));
+        bytes memory data = abi.encodeCall(KastrelWallet.withdraw, (address(0), stranger, 2 ether));
+        uint256 deadline = block.timestamp + 1 hours;
+        bytes memory foreign = _signed(data, deadline, 0xB0B);
+        bytes memory sig = _signed(data, deadline, OWNER_KEY);
+        vm.expectRevert(KastrelWallet.BadSignature.selector);
+        wallet.relay(data, deadline, foreign);
+        wallet.relay(data, deadline, sig);
+        eq(stranger.balance, 2 ether, "withdrawn by signature");
     }
 
     function test_relay_refuses_late_or_foreign_signatures() public {
@@ -295,7 +395,7 @@ contract KastrelWalletTest is Base {
         pm.setExtra(0.1 ether);
         vm.prank(agent);
         vm.expectRevert(abi.encodeWithSelector(KastrelWallet.SpentTooMuch.selector, 1.1 ether, 1 ether));
-        wallet.swap(address(pm), pool, true, 1 ether, 1);
+        wallet.swap(address(pm), pool, true, 1 ether, 1, block.timestamp);
         eq(address(wallet).balance, 10 ether, "nothing left the wallet");
         eq(wallet.capLeft(address(0)), 1 ether, "the cap is not used up by a failed swap");
     }
@@ -313,7 +413,7 @@ contract KastrelWalletTest is Base {
         wallet.setCap(address(evil), 10 ether);
         evil.arm(wallet, address(pm), key);
         vm.prank(address(evil));
-        wallet.swap(address(pm), key, false, 1 ether, 1);
+        wallet.swap(address(pm), key, false, 1 ether, 1, block.timestamp);
         ok(evil.tried(), "the token called back");
         ok(evil.why() == KastrelWallet.Reentrancy.selector, "refused as reentrancy");
         eq(wallet.capLeft(address(evil)), 9 ether, "one swap counted");
@@ -368,7 +468,7 @@ contract KastrelWalletTest is Base {
     function test_the_owner_swaps_in_any_pool_without_a_cap() public {
         PoolKey memory other = PoolKey({currency0: address(0), currency1: address(kastr), fee: 3000, tickSpacing: 60, hooks: address(0)});
         vm.prank(owner);
-        eq(wallet.swap(address(pm), other, true, 4 ether, 1), 4 ether, "amount out");
+        eq(wallet.swap(address(pm), other, true, 4 ether, 1, block.timestamp), 4 ether, "amount out");
     }
 
     function test_only_the_guardian_hands_the_role_on() public {

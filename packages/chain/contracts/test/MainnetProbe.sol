@@ -8,7 +8,7 @@ import {KastrelWalletFactory} from "../KastrelWalletFactory.sol";
 /// The agent's side: a separate address, so the probe exercises the operator path and not the owner's.
 contract ProbeAgent {
     function swap(KastrelWallet w, address manager, PoolKey calldata key, bool zeroForOne, uint128 amountIn) external returns (uint256) {
-        return w.swap(manager, key, zeroForOne, amountIn, 1);
+        return w.swap(manager, key, zeroForOne, amountIn, 1, block.timestamp);
     }
 
     function tryWithdraw(KastrelWallet w) external returns (bool ok) {
