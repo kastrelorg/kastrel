@@ -285,7 +285,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .mk::after{content:"";width:1.5px;height:22px;background:currentColor}
 .mk.e{color:#fff}.mk.l{color:var(--amber)}
 .mk.m{top:26px;left:0;margin-left:-6px;transform:none;transition:transform .4s linear;will-change:transform}
-.mk.m::after{display:none}
+.mk.m::after,.mk[hidden]{display:none}
 .mk.m i{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 0 5px rgba(255,240,226,.14)}
 .out{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:20px;border-top:1px solid var(--line)}
 .out div{padding:16px 0 4px 18px;border-left:1px solid var(--line)}
@@ -329,6 +329,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 .kpos{font-size:15px;line-height:1.4;color:var(--g2)}.kpos b{color:#fff;font-weight:420}
 .kroe{font-size:18px;text-align:right;letter-spacing:-.02em;color:var(--g1);font-variant-numeric:tabular-nums}
 .kroe.up{color:var(--amber)}
+.hrows{min-height:392px}
+.hwait{padding:20px;border-top:1px solid var(--line);font-size:15px;color:var(--g2)}
 .xbadge{margin-left:8px;padding:1px 7px;border-radius:6px;background:rgba(240,162,76,.15);font-size:12px;color:var(--amber);vertical-align:1px}
 
 /* token */
@@ -475,7 +477,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <div class="rig" id="rig">
       <div class="slab" id="slab">
         <i class="edge"></i>
-        <div class="demo" id="demo" aria-label="Demo of the Kastrel agent drawing on a BTC chart and proposing a trade">
+        <div class="demo" id="demo" aria-label="Replay of Kastrel reading real BTC candles from 6 December 2026 and offering a trade">
           <aside class="side-c">
             <div class="col-h"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel<small>asks before it trades</small></div>
             <div class="log" id="log"></div>
@@ -483,7 +485,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
               <div class="prop-h">Long BTC-PERP <span class="chip" id="pChip">Draft</span></div>
               <dl><div><dt>Entry</dt><dd id="pE"></dd></div><div><dt>Stop</dt><dd id="pS"></dd></div><div><dt>Target</dt><dd id="pT"></dd></div><div><dt>Size</dt><dd id="pZ"></dd></div></dl>
               <div class="pbtns"><span class="pb go" id="pOk">Approve</span><span class="pb">Adjust</span><span class="pb">Decline</span></div>
-              <div class="ppos"><span>Position open</span><span id="pPnl">+0.00%</span></div>
+              <div class="ppos"><span id="pState">Position open</span><span id="pPnl"></span></div>
             </div>
             <div class="inp empty" id="inp"><span class="ph">Tell Kastrel what to watch</span><span id="typed"></span><i class="caret"></i></div>
           </aside>
@@ -497,7 +499,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <div class="fade" id="fade"></div>
       </div>
     </div>
-    <p class="note" id="note">Replay with sample prices. Amber marks are Kastrel, white marks are you.</p>
+    <p class="note" id="note">Real BTC candles, 6 December 2026. This plan reached its target. From 27 October to 18 December, 106 of 350 like it did.</p>
   </div>
 </section>
 
@@ -507,7 +509,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   <div class="head"><h2 class="split">Good traders still lose to three things.</h2></div>
   <div class="trio">
     <div class="prob" data-reveal>
-      <svg viewBox="0 0 200 200" id="week" aria-label="A week of 168 hours with the sleeping hours dimmed and market events marked"></svg>
+      <svg viewBox="0 0 200 200" id="week" aria-label="A week of 168 hours in UTC, with the nights dimmed and the five New York opens marked"></svg>
       <h3>The market runs 168 hours a week. You don't.</h3>
       <p>Breakouts land at 3am. Stops get swept while you sleep. Watching every candle is a second job nobody can hold.</p>
     </div>
@@ -555,7 +557,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="screen"><canvas data-scene="2"></canvas></div>
       <div class="vbar"><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
       <h3>Asks before it acts</h3>
-      <p>Every order starts as a card with entry, stop, size and the reason. Approve it, or let the agent act alone inside limits you set.</p>
+      <p>Every order starts as a card with entry, stop, size and the reason. Nothing is placed until you approve it.</p>
     </article>
     <article class="card" data-reveal style="--d:90ms">
       <div class="screen"><canvas data-scene="3"></canvas></div>
@@ -567,7 +569,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="screen"><canvas data-scene="4"></canvas></div>
       <div class="vbar"><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
       <h3>Only you can withdraw</h3>
-      <p>Your own wallet contract on Elysium. The agent can swap inside limits you sign, and can never send anything out.</p>
+      <p>Your own wallet contract on Elysium. Kastrel can offer a swap but holds no key, so nothing moves until you sign.</p>
     </article>
     <article class="card w12" data-reveal>
       <div class="screen"><canvas data-scene="5"></canvas></div>
@@ -608,7 +610,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <li data-min="0"><i></i>Read prices, candles and news<em>always</em></li>
       <li data-min="1"><i></i>Draw levels and pin notes on your chart<em>from Draw</em></li>
       <li data-min="2"><i></i>Build an order for you to approve<em>Suggest orders</em></li>
-      <li data-min="2"><i></i>Ask to swap in pools you allow<em>Suggest orders</em></li>
+      <li data-min="2"><i></i>Offer a HYPE and USDC swap for you to sign<em>Suggest orders</em></li>
       <li data-min="9" class="never"><i></i>Place an order without your tap<em>never</em></li>
       <li data-min="9" class="never"><i></i>Go past your leverage, size or loss limits<em>never</em></li>
       <li data-min="9" class="never"><i></i>Withdraw or send funds out of your wallet<em>never</em></li>
@@ -623,14 +625,14 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   </div>
   <div class="duo">
     <div class="calc lit" data-reveal>
-      <div class="calc-h">KASTR-PERP calculator<span>isolated, on paper</span></div>
+      <div class="calc-h">BTC-PERP calculator<span>isolated, on paper</span></div>
       <div class="side" role="group" aria-label="Position side">
         <button type="button" id="sLong" aria-pressed="true">Long</button>
         <button type="button" id="sShort" aria-pressed="false">Short</button>
       </div>
       <div class="fields">
         <label for="pMargin">Margin (USD)<input type="number" id="pMargin" value="100" min="1" step="1" inputmode="decimal"></label>
-        <label for="pEntry">Entry price<input type="number" id="pEntry" value="0.0412" min="0.0001" step="0.0001" inputmode="decimal"></label>
+        <label for="pEntry">Entry price<input type="number" id="pEntry" value="44812" min="0" step="any" inputmode="decimal"></label>
       </div>
       <div class="levrow">
         <label for="pLev">Leverage <output id="levOut">5x</output></label>
@@ -639,31 +641,31 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <p class="degen" id="degen" hidden>Above 100x there is no opening fee. 10% of profit is taken on close, and profit only counts after a 60 second hold.</p>
       </div>
       <div class="rail" aria-hidden="true"><div class="ln0"></div><div class="risk" id="rRisk"></div>
-        <div class="mk l" id="mkL">liq</div><div class="mk e" id="mkE">entry</div><div class="mk m" id="mkM"><i></i></div></div>
+        <div class="mk l" id="mkL">liq</div><div class="mk e" id="mkE">entry</div><div class="mk m" id="mkM" hidden><i></i></div></div>
       <div class="out">
         <div><small>Position size</small><b id="oSize">$500</b></div>
-        <div class="liq"><small>Liquidation</small><b id="oLiq">0.0332</b></div>
-        <div><small>Room to liq</small><b id="oDist">19.5%</b></div>
+        <div class="liq"><small>Liquidation</small><b id="oLiq"></b></div>
+        <div><small>Room to liq</small><b id="oDist"></b></div>
       </div>
       <p class="formula" id="formula"></p>
-      <p class="sample">Sample entry price. $KASTR has no pool yet.</p>
+      <p class="sample" id="calcNote">The entry is from the replay above. Type your own.</p>
     </div>
     <ul class="facts" data-reveal style="--d:120ms">
-      <li><b>A mark price that resists one big swap</b><p>A 5 minute time weighted average of the pool, with a circuit breaker on sudden jumps. A single whale order cannot liquidate the room.</p></li>
-      <li><b>Funding keeps the book honest</b><p>Every hour the crowded side pays the other, based on paper open interest.</p></li>
+      <li><b>A mark price that resists one big trade</b><p>BTC, ETH, SOL and HYPE follow Hyperliquid's own mark price. $KASTR will use a 5 minute average of its pool, with a circuit breaker on sudden jumps.</p></li>
+      <li><b>Funding keeps the book honest</b><p>Every hour the crowded side pays the other, at the rate Hyperliquid charges in that hour.</p></li>
       <li><b>The math in plain sight</b><p>Each position risks only its own margin. At 2000x, a 0.025% move against you closes the trade.</p></li>
       <li><b>Fills follow real depth</b><p>Market orders walk the live order book, so size moves your price the way it would for real.</p></li>
       <li><b>Bots that flip in seconds earn nothing</b><p>Fills use the worse of spot and mark, profit needs a minimum hold to count, and opens are rate limited.</p></li>
     </ul>
   </div>
   <div class="duo flip mid">
-    <div data-reveal><div class="share" aria-label="Example PnL share card">
+    <div data-reveal><div class="share" aria-label="Share card of the trade in the replay">
       <div class="sh-top"><span class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="#mark"/></svg>Kastrel</span><span>on paper</span></div>
-      <div class="sh-who"><i></i>Demo trader A <span>@demo_trader_a</span></div>
-      <div class="sh-mkt">KASTR-PERP<b>Long 500x</b></div>
-      <div class="sh-roe n">+166.0%<small>Return after the 10% profit fee</small></div>
-      <dl class="sh-grid"><div><dt>Entry</dt><dd>0.041200</dd></div><div><dt>Exit</dt><dd>0.041352</dd></div><div><dt>Held</dt><dd>14m 32s</dd></div><div><dt>Opened by</dt><dd>Kastrel, approved</dd></div></dl>
-      <div class="sh-foot"><span>Trade with me</span><b>@demo_trader_a</b></div>
+      <div class="sh-who"><i></i>Kastrel's plan <span>approved by you</span></div>
+      <div class="sh-mkt">BTC-PERP<b>Long 20x</b></div>
+      <div class="sh-roe n">+31.6%<small>$158.22 on $500 of margin, after fees</small></div>
+      <dl class="sh-grid"><div><dt>Entry</dt><dd>44,812</dd></div><div><dt>Exit</dt><dd>45,566</dd></div><div><dt>Held</dt><dd>7 candles of 15m</dd></div><div><dt>Opened by</dt><dd>Kastrel</dd></div></dl>
+      <div class="sh-foot"><span>Practice account, 6 Dec 2026</span><b>kastrel.org</b></div>
     </div></div>
     <div data-reveal style="--d:120ms">
       <div class="h3">Every trade leaves a receipt.</div>
@@ -671,9 +673,9 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <li><b>Entry, exit, size and leverage</b>, with the liquidation price it had at open</li>
         <li><b>Fees, funding and time held</b>, line by line, with timestamps</li>
         <li><b>Who opened it</b>: you, or Kastrel with the reason it gave</li>
-        <li><b>Export to CSV today.</b> Share cards for X and Telegram come with sign-in.</li>
+        <li><b>Export to CSV,</b> or share a trade as a picture like this one</li>
       </ul>
-      <p class="sample">Sample card.</p>
+      <p class="sample">The trade from the replay at the top, on real BTC candles.</p>
     </div>
   </div>
 </div></section>
@@ -691,11 +693,8 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
   </div>
   <div data-reveal style="--d:120ms">
     <div class="board lit">
-      <div class="col-h">Position history<small>sample rows</small></div>
-      <div class="krow"><div class="kname"><i></i><div><b>Demo trader A<span class="xbadge">KOL</span></b><small>@demo_trader_a</small></div></div><div class="kpos"><b>Long KASTR 500x</b><br>opened 4m ago</div><div class="kroe up">+38.4%</div></div>
-      <div class="krow"><div class="kname"><i></i><div><b>Demo trader B<span class="xbadge">KOL</span></b><small>@demo_trader_b</small></div></div><div class="kpos"><b>Short ETH 20x</b><br>opened 1h ago</div><div class="kroe up">+12.1%</div></div>
-      <div class="krow"><div class="kname"><i></i><div><b>Demo trader C<span class="xbadge">KOL</span></b><small>@demo_trader_c</small></div></div><div class="kpos"><b>Long BTC 10x</b><br>closed 12m ago</div><div class="kroe">-4.7%</div></div>
-      <div class="krow"><div class="kname"><i></i><div><b>Demo trader D</b><small>@demo_trader_d</small></div></div><div class="kpos"><b>Long HYPE 50x</b><br>opened 31m ago</div><div class="kroe up">+21.9%</div></div>
+      <div class="col-h">Position history<small id="histNote">from Hyperliquid</small></div>
+      <div class="hrows" id="hist" aria-live="polite"><p class="hwait">Reading the latest trades.</p></div>
     </div>
   </div>
 </div></section>
@@ -738,11 +737,11 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
     <p class="sub" data-reveal>A prompt can be talked out of a rule. A policy engine cannot.</p>
     <ul class="layers" data-reveal>
       <li><svg viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><b>Only you can withdraw</b><p>Your deposit sits in your own wallet contract. It sends funds out only when your key signs, and nothing Kastrel holds can pause that.</p></li>
-      <li><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><b>The agent's key can only swap</b><p>In pools you approve, up to daily amounts you set. What it buys stays there.</p></li>
+      <li><svg viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><b>Kastrel holds no key</b><p>It can offer a swap, never send one. You sign each swap, with the least you accept written into it, and what you buy stays in your wallet.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></svg><b>Limits are checked outside the model</b><p>Max leverage, max size, the daily loss stop and the market list are enforced by code.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg><b>One tap stops everything</b><p>The kill switch stops every agent action at once. Open positions stay yours to manage.</p></li>
     </ul>
-    <p class="sample">The wallet is live on Elysium. <a class="inl" href="/app/wallet">Open yours</a> or see <a class="inl" href="/docs/wallet">how it is built</a></p>
+    <p class="sample">The wallet is live on Elysium, with HYPE and USDC swaps inside it. <a class="inl" href="/app/wallet">Open yours</a> or see <a class="inl" href="/docs/wallet">how it is built</a></p>
   </div>
   <div class="rings" data-reveal>
     <svg class="r-spin" viewBox="0 0 500 500" aria-hidden="true"><circle cx="250" cy="250" r="230" fill="none" stroke="#f0a24c" stroke-width="1.5" stroke-dasharray="2 14"/></svg>
@@ -773,7 +772,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <div class="tree">
           <div class="col-h"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="11.5" y="2.5" width="6" height="6" rx="1.5"/><rect x="2.5" y="11.5" width="6" height="6" rx="1.5"/><path d="M14.5 11.5v6M11.5 14.5h6"/></svg>Chart tree</div>
           <ul id="tree">
-            <li data-s="0">BTC-PERP 15m</li><li data-s="1" style="--k:1">Structure</li><li data-s="2" style="--k:2" class="leaf">Support x2</li><li style="--k:2" class="leaf">CHoCH</li><li data-s="3" style="--k:1">Notes</li><li style="--k:2" class="leaf">Support, 2 touches</li><li data-s="4" style="--k:1">Order</li><li style="--k:2" class="leaf">Long 3x, stop 67,056</li><li data-s="5" style="--k:1">Journal</li><li style="--k:2" class="leaf">Waiting for your tap</li>
+            <li data-s="0">BTC-PERP 15m</li><li data-s="1" style="--k:1">Structure</li><li data-s="2" style="--k:2" class="leaf">Support x2</li><li style="--k:2" class="leaf">CHoCH</li><li data-s="3" style="--k:1">Notes</li><li style="--k:2" class="leaf">Support, 2 touches</li><li data-s="4" style="--k:1">Order</li><li style="--k:2" class="leaf">Long 20x, stop 44,435</li><li data-s="5" style="--k:1">Journal</li><li style="--k:2" class="leaf">Waiting for your tap</li>
           </ul>
         </div>
         <div>
@@ -805,7 +804,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
         <p class="said" id="said" role="status">Opens with practice money, no sign-up.</p>
       </form>
     </div>
-    <p class="risk-n">Kastrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet and live trading would use real funds and can lose money, including with an agent acting inside your limits. Token and season terms on this page are drafts.</p>
+    <p class="risk-n">Kastrel is software, not financial advice. Paper trading uses simulated positions and no funds are at risk. Swaps in your wallet use real funds and can lose money. Token and season terms on this page are drafts.</p>
     <div class="reach" id="reach">
       <div class="spark"></div>
       <div class="hand l" id="hl"><img src="assets/reach-left.webp" width="1120" height="659" alt="" fetchpriority="low" decoding="async"></div>
@@ -824,7 +823,7 @@ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const ease=k=>k<.5?4*k*k*k:1-((-2*k+2)**3)/2;
 function tween(ms,fn){return new Promise(res=>{const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/ms);fn(ease(k),k);if(k<1)requestAnimationFrame(f);else res()};requestAnimationFrame(f)})}
-function rng(s){return()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+
 
 /* word split for headings */
 function split(el){let i=0;const walk=n=>{[...n.childNodes].forEach(c=>{if(c.nodeType===3){const f=document.createDocumentFragment();c.textContent.split(/(\s+)/).forEach(p=>{if(!p)return;if(/^\s+$/.test(p)){f.append(' ');return}const w=document.createElement('span'),s=document.createElement('span');w.className='w';s.textContent=p;s.style.setProperty('--i',i++);w.append(s);f.append(w)});c.replaceWith(f)}else if(c.nodeType===1)walk(c)})};walk(el)}
@@ -857,60 +856,51 @@ const MK=['BTC','ETH','SOL','HYPE'],cells=$('#cells');
 const pxf=v=>v.toLocaleString('en-US',v>=10000?{maximumFractionDigits:0}:v>=1000?{minimumFractionDigits:1,maximumFractionDigits:1}:{minimumFractionDigits:2,maximumFractionDigits:2});
 cells.innerHTML=MK.map(m=>`<div class="cell"><small>${m}</small><b></b><span></span></div>`).join('')+'<div class="cell own"><small>KASTR</small><b>No pool yet</b><span>Opens on Elysium</span></div>';
 async function prices(){try{const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'content-type':'application/json'},body:'{"type":"metaAndAssetCtxs"}'});if(!r.ok)throw new Error('prices '+r.status);const[meta,ctx]=await r.json();
-  MK.forEach((m,i)=>{const c=ctx[meta.universe.findIndex(u=>u.name===m)],el=cells.children[i],p=+c.markPx,ch=(p/+c.prevDayPx-1)*100;el.children[1].textContent=pxf(p);el.children[2].textContent=`${ch>=0?'+':'-'}${Math.abs(ch).toFixed(2)}% today`});
+  MK.forEach((m,i)=>{const c=ctx[meta.universe.findIndex(u=>u.name===m)],el=cells.children[i],p=+c.markPx;if(!i)onBtc(p);const ch=(p/+c.prevDayPx-1)*100;el.children[1].textContent=pxf(p);el.children[2].textContent=`${ch>=0?'+':'-'}${Math.abs(ch).toFixed(2)}% today`});
   if($('#strip').hidden){$('#strip').hidden=false;measure()}}catch(e){console.warn('live prices did not load',e)}}
 prices();setInterval(()=>{if(!document.hidden&&scrollY<innerHeight*4)prices()},15000);
 
 /* week ring */
-{let s='';const sleepH=h=>h%24<7,ev=[27,51,98,122,147];for(let h=0;h<168;h++){const a=h/168*Math.PI*2-Math.PI/2,r1=72,r2=sleepH(h)?84:92,c=ev.includes(h)?'#f0a24c':sleepH(h)?'#3d3128':'#adadad';s+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+(ev.includes(h)?96:r2)*Math.cos(a)}" y2="${100+(ev.includes(h)?96:r2)*Math.sin(a)}" stroke="${c}" stroke-width="${ev.includes(h)?2.4:1.4}" stroke-linecap="round"/>`}
-s+='<text x="100" y="104" text-anchor="middle" fill="#f4efe9" font-family="Google Sans Flex,sans-serif" font-weight="380" font-size="38" letter-spacing="-1.5">168h</text><text x="100" y="126" text-anchor="middle" fill="#858585" font-family="Google Sans Flex,sans-serif" font-size="13">dim = asleep</text>';$('#week').innerHTML=s}
+{let s='';const sleepH=h=>h%24<7,ev=[14,38,62,86,110];for(let h=0;h<168;h++){const a=h/168*Math.PI*2-Math.PI/2,r1=72,r2=sleepH(h)?84:92,c=ev.includes(h)?'#f0a24c':sleepH(h)?'#3d3128':'#adadad';s+=`<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+(ev.includes(h)?96:r2)*Math.cos(a)}" y2="${100+(ev.includes(h)?96:r2)*Math.sin(a)}" stroke="${c}" stroke-width="${ev.includes(h)?2.4:1.4}" stroke-linecap="round"/>`}
+s+='<text x="100" y="104" text-anchor="middle" fill="#f4efe9" font-family="Google Sans Flex,sans-serif" font-weight="380" font-size="38" letter-spacing="-1.5">168h</text><text x="100" y="126" text-anchor="middle" fill="#858585" font-family="Google Sans Flex,sans-serif" font-size="13">dim = night</text><text x="100" y="142" text-anchor="middle" fill="#f0a24c" font-family="Google Sans Flex,sans-serif" font-size="13">New York opens</text>';$('#week').innerHTML=s}
 
 /* ---------- hero demo ---------- */
 const svg=$('#chart'),gC=$('#gC'),gD=$('#gD'),cw=$('#cw'),log=$('#log'),inp=$('#inp'),typed=$('#typed'),prop=$('#prop');
-const N=64,S=96,R=102.6,ENTRY=R+.3,STOP=R-1,TP=109.5,PADL=10,PADR=74,PADT=24,PADB=20;
-const C=(()=>{const r=rng(7),A=[[0,112],[14,98.6],[17,104],[23,96.7],[29,102.1],[35,96.8],[40,103.7],[44,106.1],[48,103.3],[51,104.4],[56,107.2],[60,106.5],[63,108.9]];
-  const at=i=>{for(let j=1;j<A.length;j++)if(i<=A[j][0]){const[a,pa]=A[j-1],[b,pb]=A[j];return pa+(pb-pa)*(i-a)/(b-a)}return A[A.length-1][1]};
-  const floor=(k,f)=>{k.l=Math.max(k.l,f);k.o=Math.max(k.o,k.l+.05);k.c=Math.max(k.c,k.l+.05);k.h=Math.max(k.h,k.o,k.c)};
-  const cap=(k,f)=>{k.h=Math.min(k.h,f);k.o=Math.min(k.o,k.h-.05);k.c=Math.min(k.c,k.h-.05);k.l=Math.min(k.l,k.o,k.c)};
-  const out=[];let prev=112.4;
-  for(let i=0;i<N;i++){const o=prev,c=at(i)+(r()-.5)*1.1,k={o,c,h:Math.max(o,c)+r()*.7+.08,l:Math.min(o,c)-r()*.7-.08};
-    if(i>=18&&i<=39&&i!==23&&i!==35)floor(k,S+.45);
-    if(i>=24&&i<=39&&i!==29)cap(k,R-.45);
-    if(i>=45&&i<=53&&i!==48)floor(k,R+.4);
-    if(i===23||i===35){k.l=S+(i===23?-.03:.03);k.o=Math.max(k.o,k.l+.3);k.c=Math.max(k.c,k.l+.3);k.h=Math.max(k.h,k.o,k.c)}
-    if(i===29){k.h=R+.02;k.o=Math.min(k.o,R-.3);k.c=Math.min(k.c,R-.4);k.l=Math.min(k.l,k.o,k.c)}
-    if(i===40&&k.c<R+.7){k.c=R+.9;k.h=Math.max(k.h,k.c+.2)}
-    if(i===48){k.l=R-.06;k.o=Math.max(k.o,R+.4);k.c=Math.max(k.c,R+.5);k.h=Math.max(k.h,k.o,k.c)}
-    out.push(k);prev=k.c}
-  return out})();
-const base=C.map(k=>({...k}));
-const lo=Math.min(...C.map(k=>k.l))-1.2,hi=Math.max(...C.map(k=>k.h))+1.6;
+/*
+ * BTC-PERP, 15 minutes, as Hyperliquid recorded it: 5 December 2026, 22:00 UTC, to the candle that reached the target.
+ * The marks, their words and the order are what the app's own reader gives at candle 50, with fees as the paper engine takes them.
+ */
+const BARS='43678,44049,43649,43719 43720,43799,43555,43795 43793,43793,43332,43462 43469,43481,42779,42896 42897,43182,42722,43016 43017,43017,42561,42646 42646,42924,42618,42860 42860,43168,42832,43095 43089,43400,43020,43224 43225,43398,43093,43292 43285,43381,43125,43354 43359,43387,43065,43129 43129,43334,42940,43260 43263,43728,43228,43481 43482,43747,43440,43456 43457,43564,43324,43542 43542,43876,43500,43671 43672,43756,43520,43633 43634,43848,43625,43747 43747,43898,43680,43749 43750,44314,43632,44080 44080,44573,44073,44464 44465,44597,44270,44299 44299,44388,44093,44158 44158,44355,44091,44113 44120,44489,44114,44379 44383,44413,43903,44142 44147,44364,44016,44044 44045,44055,43777,43945 43945,44105,43789,44040 44041,44080,43884,44006 44007,44044,43886,43974 43975,44103,43920,44017 44018,44093,43835,43963 43963,44015,43705,43757 43756,43824,43597,43616 43615,43754,43411,43754 43754,43874,43576,43658 43649,43978,43648,43939 43935,44132,43822,44014 44015,44245,43872,43933 43937,44049,43836,43935 43934,44096,43861,43974 43974,44070,43954,43969 43966,44044,43672,43994 43995,44105,43924,44034 44034,44376,43991,44244 44244,44809,44243,44628 44629,44913,44615,44798 44794,45137,44785,44837 44838,44958,44729,44812 44817,45022,44787,44952 44956,45419,44932,45093 45089,45206,44941,45089 45090,45209,44952,45157 45158,45305,44989,45000 45000,45200,44862,45169 45170,45826,45100,45803'.split(' ').map(s=>{const[o,h,l,c]=s.split(',').map(Number);return{o,h,l,c}});
+const PLAN={at:50,entry:44812,stop:44434.9,target:45566.19,margin:500,lev:20,fee:.0005};
+const N=61,PADL=10,PADR=74,PADT=24,PADB=20,lo=42350,hi=46000;
+const C=BARS.map(k=>({...k}));
+const netAt=p=>{const size=PLAN.margin*PLAN.lev,q=size/PLAN.entry;return q*(p-PLAN.entry)-(size+q*p)*PLAN.fee};
+let closed=false;
 let W=800,H=400,vis=51;const D=[];let act=[];
 const gA=$('#gA');let wk=[],bd=[],lpL,lpR,lpT;
 const X=i=>PADL+(i+.5)*(W-PADL-PADR)/N, Y=p=>PADT+(hi-p)/(hi-lo)*(H-PADT-PADB);
-const fmt=p=>Math.round(p*660).toLocaleString('en-US');
+const fmt=p=>Math.round(p).toLocaleString('en-US');
 // candles are built once per resize, then patched by attribute: re-parsing the whole SVG every frame was the jank
 function buildC(){let s='';const ax=W-PADR+6;
-  for(let k=0;k<=4;k++){const p=lo+(hi-lo)*(k+.5)/5,y=Y(p);s+=`<line class="gl" x1="0" x2="${ax}" y1="${y}" y2="${y}"/><text class="ax" x="${ax+8}" y="${y+4}">${fmt(p)}</text>`}
-  s+='<line class="wk"/><rect class="bd"/>'.repeat(N);
+  for(let p=42500;p<hi;p+=500){const y=Y(p);s+=`<line class="gl" x1="0" x2="${ax}" y1="${y}" y2="${y}"/><text class="ax" x="${ax+8}" y="${y+4}">${fmt(p)}</text>`}
+  s+='<line class="wk"/><rect class="bd"/>'.repeat(C.length);
   s+=`<line class="lp" x1="0" x2="${ax}"/><rect class="lpt" x="${ax}" width="${PADR-8}" height="22" rx="5"/><text class="lpx" x="${ax+7}"></text>`;
   gC.innerHTML=s;wk=[...gC.querySelectorAll('.wk')];bd=[...gC.querySelectorAll('.bd')];lpL=gC.querySelector('.lp');lpR=gC.querySelector('.lpt');lpT=gC.querySelector('.lpx');
-  for(let i=0;i<N;i++)paintC(i);paintLast()}
+  repaint()}
 const sa=(el,o)=>{for(const k in o)el.setAttribute(k,o[k])};
 function paintC(i){const w=wk[i],b=bd[i];if(i>=vis){w.setAttribute('visibility','hidden');b.setAttribute('visibility','hidden');return}
   const k=C[i],x=X(i),u=k.c>=k.o?'u':'d',y1=Y(Math.max(k.o,k.c)),y2=Y(Math.min(k.o,k.c)),bw=Math.max(2,(W-PADL-PADR)/N*.6);
   sa(w,{visibility:'visible',class:'wk '+u,x1:x,x2:x,y1:Y(k.h),y2:Y(k.l)});sa(b,{visibility:'visible',class:'bd '+u,x:x-bw/2,y:y1,width:bw,height:Math.max(1,y2-y1)})}
 function paintLast(){const v=C[vis-1].c,y=Y(v);sa(lpL,{y1:y,y2:y});lpR.setAttribute('y',y-11);lpT.setAttribute('y',y+4.5);lpT.textContent=fmt(v)}
 function setVis(n){const a=Math.min(vis,n),b=Math.max(vis,n);vis=n;for(let i=a;i<b;i++)paintC(i);paintLast()}
-function repaint(){for(let i=0;i<N;i++)paintC(i);paintLast()}
+function repaint(){for(let i=0;i<C.length;i++)paintC(i);paintLast()}
 const ruler=document.createElement('canvas').getContext('2d'),inkW=t=>{ruler.font='500 13px "Google Sans Flex",system-ui,sans-serif';return ruler.measureText(t).width};
 function pill(x,y,t,c){const w=inkW(t)*1.04+(t.match(/\d/g)||[]).length+18;x=Math.max(4,Math.min(x,W-PADR-w-2));return`<g transform="translate(${x},${y})"><rect class="pl ${c||''}" y="-12" width="${w}" height="24" rx="7"/><text class="plt" x="9" y="4.5">${t}</text></g>`}
 function axTag(y,t,c){const ax=W-PADR+6;return`<rect class="tg ${c||''}" x="${ax}" y="${y-11}" width="${PADR-8}" height="22" rx="5"/><text class="tgx" x="${ax+7}" y="${y+4.5}">${t}</text>`}
 function svgOf(d){let s='';const narrow=W<560;
   {const a=d.a??1;if(a<=0)return'';s+=`<g opacity="${a}">`;
-    if(d.t==='line'){const y=Y(d.p),x1=X(d.i1),x2=d.full?W-PADR+6:X(d.i2);s+=`<line class="dl ${d.c||''}" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/>`;if(d.tag)s+=axTag(y,fmt(d.p),d.c);const lb=narrow?d.sl:d.label;if(d.la&&lb)s+=`<g opacity="${d.la}">${pill(X(d.lx??d.i1),d.on?y:y-17,lb,d.c)}</g>`}
-    if(d.t==='box'){const x1=X(d.i1),x2=X(d.i2),y1=Y(Math.max(d.p1,d.p2)),y2=Y(Math.min(d.p1,d.p2));s+=`<rect class="zone" x="${Math.min(x1,x2)}" y="${y1}" width="${Math.abs(x2-x1)}" height="${Math.max(0,y2-y1)}" rx="3"/>`;if(d.la)s+=`<g opacity="${d.la}">${pill(Math.min(x1,x2),y2+18,narrow?d.sl:d.label)}</g>`}
-    if(d.t==='tag'){const x=X(d.i),y=Y(d.p);s+=`<line class="dl" x1="${x}" x2="${x}" y1="${y-4}" y2="${y-14}"/><circle cx="${x}" cy="${Y(C[d.i].c)}" r="3.5" fill="#f0a24c"/>`+pill(x-28,y-27,d.text)}
+    if(d.t==='line'){const y=Y(d.p),x1=X(d.i1),x2=d.full?W-PADR+6:X(d.i2);s+=`<line class="dl ${d.c||''}" x1="${x1}" x2="${x2}" y1="${y}" y2="${y}"/>`;if(d.tag)s+=axTag(y,fmt(d.p),d.c);const lb=narrow?d.sl:d.label;if(d.la&&lb)s+=`<g opacity="${d.la}">${pill(X(d.lx??d.i1),d.on?y:d.below?y+18:y-17,lb,d.c)}</g>`;if(d.dot&&d.la)s+=`<circle cx="${X(d.dot)}" cy="${Y(C[d.dot].c)}" r="3.5" fill="#f0a24c" opacity="${d.la}"/>`}
+    if(d.t==='box'){const x1=X(d.i1),x2=X(d.i2),y1=Y(Math.max(d.p1,d.p2)),y2=Y(Math.min(d.p1,d.p2));s+=`<rect class="zone" x="${Math.min(x1,x2)}" y="${y1}" width="${Math.abs(x2-x1)}" height="${Math.max(0,y2-y1)}" rx="3"/>`;if(d.la)s+=`<g opacity="${d.la}">${pill(X(d.lx),y2+18,narrow?d.sl:d.label)}</g>`}
     s+='</g>'}
   return s}
 // finished drawings sit in gD and only change when one is added; the one being drawn lives alone in gA
@@ -941,61 +931,68 @@ async function typeIn(text){inp.classList.add('focus');inp.classList.remove('emp
 const fadeIn=(d,key='a',ms=320)=>anim([d],ms,k=>{d[key]=k});
 const rest=()=>[demo.offsetWidth-70,demo.offsetHeight-36];
 
-function reset(){D.length=0;act=[];vis=51;C.forEach((k,i)=>Object.assign(k,base[i]));repaint();drawD();gA.innerHTML='';gD.removeAttribute('opacity');log.innerHTML='';log.style.opacity=1;prop.style.opacity=1;prop.classList.remove('show','ok');$('#pChip').textContent='Draft';['pE','pS','pT','pZ'].forEach(i=>$('#'+i).textContent='');$('#pPnl').textContent='+0.00%';typed.textContent='';inp.classList.add('empty');inp.classList.remove('focus');
-  put(A,...cp(60,hi-2.5));put(U,demo.offsetWidth*.62,demo.offsetHeight+30)}
-const lines=()=>{const sup={t:'line',p:S,i1:23,i2:23,tag:1,label:'Support '+fmt(S)+', tested twice',sl:'Support',la:0},res={t:'line',p:R,i1:29,i2:29,tag:1,label:'Resistance '+fmt(R),sl:'Resistance',la:0},ch={t:'tag',i:40,p:C[40].h,text:'CHoCH',a:0},z={t:'box',i1:44.6,i2:44.6,p1:R+.9,p2:R+.9,label:'RBS, now support',sl:'RBS',la:0};return{sup,res,ch,z}};
-const posLines=()=>[{t:'line',p:ENTRY,i1:50,full:1,c:'you',tag:1,label:'Entry',sl:'',la:1,lx:51.4,on:1,a:0},{t:'line',p:STOP,i1:50,full:1,c:'stop',tag:1,label:'Stop',sl:'',la:1,lx:56.6,on:1,a:0},{t:'line',p:TP,i1:50,full:1,c:'tp',tag:1,label:'Target',sl:'Target',la:1,lx:51.4,on:1,a:0}];
-const pnl=()=>{const v=(C[vis-1].c-ENTRY)/ENTRY*3*100;$('#pPnl').textContent=(v>=0?'+':'')+v.toFixed(2)+'%'};
+function reset(){D.length=0;act=[];vis=51;closed=false;C.forEach((k,i)=>Object.assign(k,BARS[i]));repaint();drawD();gA.innerHTML='';gD.removeAttribute('opacity');log.innerHTML='';log.style.opacity=1;prop.style.opacity=1;prop.classList.remove('show','ok');$('#pChip').textContent='Draft';['pE','pS','pT','pZ'].forEach(i=>$('#'+i).textContent='');$('#pPnl').textContent='';$('#pState').textContent='Position open';typed.textContent='';inp.classList.add('empty');inp.classList.remove('focus');
+  put(A,...cp(57,hi-500));put(U,demo.offsetWidth*.62,demo.offsetHeight+30)}
+const lines=()=>({
+  sup:{t:'line',p:43724.5,i1:28,i2:28,tag:1,label:'Support x2',sl:'Support x2',la:0,lx:51,below:1},
+  ch:{t:'line',p:44245,i1:40,i2:40,label:'CHoCH',sl:'CHoCH',la:0,lx:39.4,dot:47},
+  rbs:{t:'line',p:44623.5,i1:-.5,i2:-.5,tag:1,label:'RBS, now support',sl:'RBS',la:0,lx:24},
+  gap:{t:'box',i1:46.6,i2:46.6,p1:44615,p2:44615,label:'FVG',sl:'FVG',la:0,lx:48}});
+const posLines=()=>[{t:'line',p:PLAN.entry,i1:50,full:1,c:'you',tag:1,label:'Entry',sl:'',la:1,lx:51.4,below:1,a:0},{t:'line',p:PLAN.stop,i1:50,full:1,c:'stop',tag:1,label:'Stop',sl:'',la:1,lx:56.4,on:1,a:0},{t:'line',p:PLAN.target,i1:50,full:1,c:'tp',tag:1,label:'Target',sl:'Target',la:1,lx:51.4,on:1,a:0}];
+const usd=v=>(v<0?'-':'+')+'$'+Math.abs(v).toFixed(2);
+// the position is gone once a candle touches the target, whatever the price does after that
+const pnl=()=>{const k=C[vis-1];if(!closed&&vis>PLAN.at+1&&k.h>=PLAN.target){closed=true;$('#pState').textContent='Target reached';$('#pChip').textContent='Closed'}const v=netAt(closed?PLAN.target:k.c);$('#pPnl').textContent=`${usd(v)} (${(v/PLAN.margin*100).toFixed(1)}%)`};
+const card=[['pE',fmt(PLAN.entry)],['pS',fmt(PLAN.stop)],['pT',fmt(PLAN.target)],['pZ',`${PLAN.lev}x, $${PLAN.margin}`]];
 
 async function scene(){
   reset();await wait(600);
   A.el.classList.add('on');U.el.classList.add('on');
-  const cmd='Find me a long on BTC. Max 3x, ask before you trade.';
+  const cmd='Find me a long on BTC. Ask before you trade.';
   await move(U,ep(inp,.25,.5),1100);await click(U);await typeIn(cmd);await wait(300);
   typed.textContent='';inp.classList.add('empty');inp.classList.remove('focus');say('u',cmd);
   move(U,rest(),900);
-  await say('a','On it. Reading the 15m structure on BTC.');
-  const{sup,res,ch,z}=lines();
-  await move(A,cp(23,S),1000);await click(A);
-  await anim([sup],900,k=>{sup.i2=23+12*k;put(A,...cp(sup.i2,S))});sup.full=1;await fadeIn(sup,'la');
-  await say('a',`Equal lows at ${fmt(S)}. Buyers defended it twice.`);
-  await move(A,cp(29,R),800);await click(A);
-  await anim([res],800,k=>{res.i2=29+10*k;put(A,...cp(res.i2,R))});res.full=1;await fadeIn(res,'la');
-  await move(A,cp(40,C[40].h+.9),700);await click(A);await fadeIn(ch);
-  await say('a','15m closed above the last lower high. That is a change of character.');
-  await move(A,cp(44.6,R+.9),800);await click(A);
-  await anim([z],900,k=>{z.i2=44.6+6*k;z.p2=R+.9-1.6*k;put(A,...cp(z.i2,z.p2))});await fadeIn(z,'la');
-  await say('a','Price came back and held the flipped level. That is my entry zone.');
+  await say('a','Reading BTC-PERP on 15m, the last 500 closed candles.');
+  const{sup,ch,rbs,gap}=lines();
+  await move(A,cp(28,sup.p),1000);await click(A);
+  await anim([sup],900,k=>{sup.i2=28+16*k;put(A,...cp(sup.i2,sup.p))});sup.full=1;await fadeIn(sup,'la');
+  await say('a',`Price turned around ${fmt(sup.p)} twice. That is support.`);
+  await move(A,cp(40,ch.p),700);await click(A);
+  await anim([ch],600,k=>{ch.i2=40+7*k;put(A,...cp(ch.i2,ch.p))});await fadeIn(ch,'la');
+  await say('a',`Closed above ${fmt(ch.p)}, the last swing high. A first sign that sellers lost control, not proof of a new trend.`);
+  await move(A,cp(2,rbs.p),900);await click(A);
+  await anim([rbs],1000,k=>{rbs.i2=-.5+50.5*k;put(A,...cp(rbs.i2,rbs.p))});rbs.full=1;await fadeIn(rbs,'la');
+  await say('a',`It broke ${fmt(rbs.p)}, came back and held it. Old resistance is support now.`);
+  await move(A,cp(46.6,44615),500);await click(A);
+  await anim([gap],700,k=>{gap.i2=46.6+4*k;gap.p2=44615-239*k;put(A,...cp(gap.i2,gap.p2))});await fadeIn(gap,'la');
   prop.classList.add('show');await sleep(60);
-  for(const[id,v]of[['pE',fmt(ENTRY)],['pS',fmt(STOP)],['pT',fmt(TP)],['pZ','3x · 2% risk']]){const el=$('#'+id);await move(A,ep(el,.15,.6),420);for(const c of v){el.textContent+=c;await sleep(26)}}
+  for(const[id,v]of card){const el=$('#'+id);await move(A,ep(el,.15,.6),420);for(const c of v){el.textContent+=c;await sleep(26)}}
   await move(A,ep($('#pOk'),.5,.5),600);await wait(500);
   await move(A,[A.x-60,A.y-46],500);$('#pChip').textContent='Needs you';
-  await say('a','Long BTC, 3x on paper, risking 2% of your balance. Your call.');
+  await say('a','In our backtest this setup hit its target before its stop 33% of the time. It is a plan with a stop, not an edge. Your call.');
   await move(U,ep($('#pOk'),.5,.5),1100);await wait(350);await click(U);
-  prop.classList.add('ok');$('#pChip').textContent='Approved by you';
-  res.tag=0;const P=posLines();await anim(P,400,k=>P.forEach(d=>d.a=k));
+  prop.classList.add('ok');$('#pChip').textContent='Approved by you';pnl();
+  rbs.tag=0;const P=posLines();await anim(P,400,k=>P.forEach(d=>d.a=k));
   move(U,rest(),900);
-  await say('a',`Filled at ${fmt(ENTRY)} on paper. Stop and target are on your chart.`);
-  move(A,cp(30,hi-1.5),900);
-  for(let i=51;i<N;i++){await wait(430);const k=C[i],b=base[i];k.c=k.o;k.h=k.o;k.l=k.o;setVis(i+1);await tween(300,e=>{k.c=k.o+(b.c-k.o)*e;k.h=Math.max(k.o,k.c)+(b.h-Math.max(b.o,b.c))*e;k.l=Math.min(k.o,k.c)-(Math.min(b.o,b.c)-b.l)*e;paintC(i);paintLast();pnl()})}
+  await say('a',`Filled at ${fmt(PLAN.entry)} on paper. Stop and target are on your chart.`);
+  move(A,cp(14,hi-500),900);
+  for(let i=51;i<C.length;i++){await wait(430);const k=C[i],b=BARS[i];k.c=k.o;k.h=k.o;k.l=k.o;setVis(i+1);await tween(300,e=>{k.c=k.o+(b.c-k.o)*e;k.h=Math.max(k.o,k.c)+(b.h-Math.max(b.o,b.c))*e;k.l=Math.min(k.o,k.c)-(Math.min(b.o,b.c)-b.l)*e;paintC(i);paintLast();pnl()})}
+  await say('a',`Target reached, closed at ${fmt(PLAN.target)}. ${usd(netAt(PLAN.target))} after fees, on paper.`);
   await wait(2600);
   await tween(700,k=>{gD.setAttribute('opacity',1-k);log.style.opacity=1-k;prop.style.opacity=1-k});
   A.el.classList.remove('on');U.el.classList.remove('on');await wait(800);
 }
-function still(){reset();const{sup,res,ch,z}=lines();Object.assign(sup,{i2:35,full:1,la:1});Object.assign(res,{i2:39,full:1,la:1,tag:0});ch.a=1;Object.assign(z,{i2:50.6,p2:R-.7,la:1});D.push(sup,res,ch,z,...posLines().map(d=>({...d,a:1})));setVis(N);drawD();
-  ['Find me a long on BTC. Max 3x, ask before you trade.'].forEach(t=>say('u',t));say('a','Support held twice, CHoCH on the 15m, and price retested the flip. Long 3x on paper, approved by you.');
-  prop.classList.add('show','ok');$('#pE').textContent=fmt(ENTRY);$('#pS').textContent=fmt(STOP);$('#pT').textContent=fmt(TP);$('#pZ').textContent='3x · 2% risk';$('#pChip').textContent='Approved by you';pnl();
-  A.el.classList.add('on');put(A,...cp(30,hi-1.5))}
+function still(){reset();const{sup,ch,rbs,gap}=lines();Object.assign(sup,{full:1,la:1});Object.assign(ch,{i2:47,la:1});Object.assign(rbs,{full:1,la:1,tag:0});Object.assign(gap,{i2:50.6,p2:44376,la:1});D.push(sup,ch,rbs,gap,...posLines().map(d=>({...d,a:1})));setVis(C.length);drawD();
+  log.innerHTML='<div class="msg u">Find me a long on BTC. Ask before you trade.</div>'+[`It broke ${fmt(rbs.p)}, came back and held it. Old resistance is support now.`,'In our backtest this setup hit its target before its stop 33% of the time. It is a plan with a stop, not an edge. Your call.',`Target reached, closed at ${fmt(PLAN.target)}. ${usd(netAt(PLAN.target))} after fees, on paper.`].map(t=>`<div class="msg a">${t}</div>`).join('');
+  prop.classList.add('show','ok');for(const[id,v]of card)$('#'+id).textContent=v;pnl();
+  A.el.classList.add('on');put(A,...cp(14,hi-500))}
 const settled=()=>new Promise(r=>{const f=()=>!wide.matches||paintScroll.p>.5?r():setTimeout(f,200);f()});
 still();if(!reduce)(async()=>{if(wide.matches){await settled();await tween(500,k=>{gD.setAttribute('opacity',1-k);log.style.opacity=1-k;prop.style.opacity=1-k})}for(;;){try{await scene()}catch(e){console.error(e);await sleep(2000)}}})();
-setInterval(()=>{if(reduce||!inView||document.hidden)return;const i=vis-1,k=C[i],b=base[i];if(!b)return;k.c=b.c+(Math.random()-.5)*.3;k.h=Math.max(b.h,k.c,k.o);k.l=Math.min(b.l,k.c,k.o);paintC(i);paintLast();if(prop.classList.contains('ok'))pnl()},650);
 
 /* ---------- feature card loops ---------- */
 const FL='#f0a24c',INK='#f4efe9',MU='#adadad',DM='#858585',DN='#6a5c50',LN='rgba(255,226,196,.08)';
 const sans='450 13.5px "Google Sans Flex",system-ui,sans-serif',mono='450 13.5px "Google Sans Flex",system-ui,sans-serif';
 const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
 const seg=(t,a,b)=>cl((t-a)/(b-a));
-function mini(seed,n){const r=rng(seed),a=[];let p=50;for(let i=0;i<n;i++){const o=p;p+=(r()-.5)*3.4+(i<n*.48?-.75:.95);a.push({o,c:p,h:Math.max(o,p)+r()*1.6,l:Math.min(o,p)-r()*1.6})}return a}
 function candles(g,cs,x0,y0,w,h,upto=cs.length){const lo=Math.min(...cs.map(k=>k.l)),hi=Math.max(...cs.map(k=>k.h)),st=w/cs.length,Y=v=>y0+(hi-v)/(hi-lo)*h;
   cs.slice(0,upto).forEach((k,i)=>{const x=x0+i*st+st/2,u=k.c>=k.o;g.strokeStyle=g.fillStyle=u?INK:DN;g.lineWidth=1;g.beginPath();g.moveTo(x,Y(k.h));g.lineTo(x,Y(k.l));g.stroke();const y1=Y(Math.max(k.o,k.c)),hh=Math.max(1,Y(Math.min(k.o,k.c))-y1);if(u){g.fillStyle='#0c0a09';g.fillRect(x-st*.3,y1,st*.6,hh);g.strokeRect(x-st*.3,y1,st*.6,hh)}else g.fillRect(x-st*.3,y1,st*.6,hh)});
   return{Y,X:i=>x0+i*st+st/2}}
@@ -1003,21 +1000,31 @@ function arrow(g,x,y,c){g.save();g.translate(x,y);g.fillStyle=c;g.strokeStyle='#
 function rr(g,x,y,w,h,r){g.beginPath();g.roundRect?g.roundRect(x,y,w,h,r):g.rect(x,y,w,h)}
 function tag(g,x,y,t,bg,fg){g.font=sans;const w=g.measureText(t).width+14;rr(g,x,y-10,w,20,6);g.fillStyle=bg;g.fill();g.fillStyle=fg;g.fillText(t,x+7,y+4.5);return w}
 function wrap(g,t,mw){const ws=t.split(' '),out=[];let l='';ws.forEach(w=>{const n=l?l+' '+w:w;if(g.measureText(n).width>mw&&l){out.push(l);l=w}else l=n});out.push(l);return out}
-const C1=mini(11,34);
-const lowI=C1.reduce((m,k,i)=>k.l<C1[m].l?i:m,0);
-const resI=(()=>{let m=Math.max(0,lowI-9);for(let i=m;i<lowI;i++)if(C1[i].h>C1[m].h)m=i;return m})();
-const brkI=(()=>{for(let i=lowI;i<C1.length;i++)if(C1[i].c>C1[resI].h)return i;return C1.length-4})();
+const tagR=(g,x,y,t)=>{g.font=sans;tag(g,x-g.measureText(t).width-14,y,t,FL,'#1a0e04')};
+// the first half of the same night as the replay, before the turn
+const C1=BARS.slice(0,38);
+/* what the note card says. Without live data it explains itself in words: no made up numbers */
+const TALK={level:'I hold it against the live price and tell you which close would prove me wrong.',news:'The next US releases are marked on your chart, each with its forecast.'};
+let nextUp;
+const untilNext=()=>{if(nextUp===undefined)return;if(!nextUp){TALK.news='No more US releases of medium or high impact this week.';return}
+  const m=Math.max(0,Math.round((nextUp.at-Date.now())/6e4)),d=Math.floor(m/1440),hh=Math.floor(m%1440/60);
+  TALK.news=`${nextUp.title} in ${d?d+'d ':''}${hh}h ${m%60}m${nextUp.forecast?', forecast '+nextUp.forecast.raw:''}.${nextUp.impact==='high'?' High impact.':''}`};
+async function liveTalk(){
+  try{const end=Date.now(),r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'candleSnapshot',req:{coin:'ETH',interval:'1h',startTime:end-864e5,endTime:end}})});if(!r.ok)throw new Error('candles '+r.status);
+    const ks=await r.json(),low=Math.min(...ks.map(k=>+k.l)),px=+ks.at(-1).c;if(!(low>0&&px>0))throw new Error('candles without prices');
+    TALK.level=`Still standing. ETH is at ${pxf(px)}, ${((px/low-1)*100).toFixed(2)}% above it. A 1h close below ${pxf(low)} proves me wrong.`}catch(e){console.warn('the note card has no live price',e)}
+  try{const r=await fetch('/api/calendar');if(!r.ok)throw new Error('calendar '+r.status);
+    nextUp=(await r.json()).events.filter(e=>e.country==='USD'&&(e.impact==='high'||e.impact==='medium')&&e.at>Date.now()).sort((a,b)=>a.at-b.at)[0]??null;untilNext();setInterval(untilNext,3e4)}catch(e){console.warn('the note card has no calendar',e)}}
+new IntersectionObserver((es,o)=>{if(es.some(e=>e.isIntersecting)){o.disconnect();liveTalk()}},{rootMargin:'700px'}).observe($('#features'));
 
 const scenes=[
- (g,w,h,t)=>{const m=candles(g,C1,12,16,w-24,h-36);const fade=1-seg(t,11,12);g.globalAlpha=fade;const ys=m.Y(C1[lowI].l),yr=m.Y(C1[resI].h);
-  const k1=seg(t,1,2.4),k2=seg(t,3.2,4.4),k3=seg(t,5.4,6),k4=seg(t,7,8.4);g.strokeStyle=FL;g.lineWidth=1.6;
-  let cx=w*.8,cy=h*.2;
-  if(k1>0){const x2=lerp(m.X(lowI-6),w-12,k1);g.beginPath();g.moveTo(m.X(lowI-6),ys);g.lineTo(x2,ys);g.stroke();cx=x2;cy=ys;if(k1>=1)tag(g,m.X(lowI-6),ys-14,'Support',FL,'#1a0e04')}
-  if(k2>0){const x2=lerp(m.X(resI),w-12,k2);g.beginPath();g.moveTo(m.X(resI),yr);g.lineTo(x2,yr);g.stroke();cx=x2;cy=yr;if(k2>=1)tag(g,m.X(resI),yr-16,'Resistance',FL,'#1a0e04')}
-  if(k3>0){g.globalAlpha=fade*k3;tag(g,m.X(brkI)-24,m.Y(C1[brkI].h)-18,'CHoCH',FL,'#1a0e04');g.globalAlpha=fade;cx=m.X(brkI);cy=m.Y(C1[brkI].h)-6}
-  if(k4>0){const x1=m.X(brkI+1),x2=lerp(x1,w-14,k4);g.fillStyle='rgba(240,162,76,.14)';g.fillRect(x1,yr-10,x2-x1,20);g.strokeRect(x1,yr-10,x2-x1,20);cx=x2;cy=yr+10}
-  arrow(g,cx,cy,FL);g.globalAlpha=1},
- (g,w,h,t)=>{const B=[[.3,'u','Is this level still good?'],[1.6,'a','Still standing. Price is 3,438, 0.52% above it. A 4h close below 3,420 proves me wrong.'],[5.2,'u','Which news is coming?'],[6.6,'a','US CPI in 5h 20m, high impact. I hold new orders until it is out.']];
+ (g,w,h,t)=>{const m=candles(g,C1,12,20,w-24,h-58);const fade=1-seg(t,11,12);g.globalAlpha=fade;g.strokeStyle=FL;g.lineWidth=1.6;let cx=w*.8,cy=h*.2;
+  const draw=(k,i1,i2,p,then)=>{if(k<=0)return;const y=m.Y(p),x1=m.X(i1),x2=lerp(x1,m.X(i2),ease(k));g.strokeStyle=FL;g.lineWidth=1.6;g.beginPath();g.moveTo(x1,y);g.lineTo(x2,y);g.stroke();cx=x2;cy=y;if(k>=1)then(y)};
+  draw(seg(t,.8,2),8,13,43400,y=>tagR(g,m.X(12.4),y-15,'CHoCH'));
+  draw(seg(t,3,4.8),0,31,44221,y=>tag(g,m.X(5),y-15,'SBR, now resistance',FL,'#1a0e04'));
+  draw(seg(t,6,7.2),28,34,43777,y=>tagR(g,m.X(33),y+17,'CHoCH'));
+  g.font=sans;g.fillStyle=MU;g.fillText('BTC 15m, night of 5 December 2026',14,h-13);arrow(g,cx,cy,FL);g.globalAlpha=1},
+ (g,w,h,t)=>{const B=[[.3,'u','Is the 24h low on ETH holding?'],[1.6,'a',TALK.level],[5.2,'u','Which news is coming?'],[6.6,'a',TALK.news]];
   g.font=sans;const mw=w*.62,lh=18;let blocks=[];
   B.forEach(([at,who,txt])=>{if(t<at)return;const typing=who==='a'&&t<at+.9;const shown=who==='a'&&!typing?txt.slice(0,Math.floor((t-at-.9)*45)):txt;const ls=typing?['...']:wrap(g,shown||' ',mw);blocks.push({who,ls,k:seg(t,at,at+.35)})});
   let y=h-14;g.globalAlpha=1-seg(t,11.2,12);
@@ -1025,35 +1032,39 @@ const scenes=[
    rr(g,x,y+oy,bw,bh,12);g.fillStyle=b.who==='u'?INK:'rgba(240,162,76,.14)';g.fill();if(b.who==='a'){g.strokeStyle='rgba(240,162,76,.4)';g.lineWidth=1;g.stroke()}
    g.fillStyle=b.who==='u'?'#1b130c':INK;b.ls.forEach((l,j)=>g.fillText(l,x+11,y+oy+20+j*lh));y-=10}
   g.globalAlpha=1},
- (g,w,h,t)=>{const cw2=Math.min(w*.74,300),ch2=150,x=(w-cw2)/2,y=(h-ch2)/2-8,ok=t>6.2;g.globalAlpha=1-seg(t,11.3,12);
-  rr(g,x,y,cw2,ch2,14);g.fillStyle='#221a13';g.fill();g.strokeStyle='rgba(255,226,196,.18)';g.stroke();
-  g.font='500 15px "Google Sans Flex",sans-serif';g.fillStyle=INK;g.fillText('Short ETH-PERP',x+14,y+26);tag(g,x+cw2-(ok?96:66),y+22,ok?'Approved':'Draft',ok?INK:'rgba(255,240,226,.1)',ok?'#1b130c':MU);
-  const rows=[['Entry','3,438'],['Stop','3,482'],['Target','3,330'],['Size','2x · 1.5%']];g.font=mono;
+ (g,w,h,t)=>{const cw2=Math.min(w*.74,300),ch2=150,x=(w-cw2)/2,y=(h-ch2)/2-10,ok=t>6.2;g.globalAlpha=1-seg(t,11.3,12);
+  rr(g,x,y,cw2,ch2,14);g.fillStyle='#221a13';g.fill();g.strokeStyle='rgba(255,226,196,.18)';g.lineWidth=1;g.stroke();
+  g.font='500 15px "Google Sans Flex",sans-serif';g.fillStyle=INK;g.fillText('Long BTC-PERP',x+14,y+26);tag(g,x+cw2-(ok?96:66),y+22,ok?'Approved':'Draft',ok?INK:'rgba(255,240,226,.1)',ok?'#1b130c':MU);
+  const rows=[['Entry',fmt(PLAN.entry)],['Stop',fmt(PLAN.stop)],['Target',fmt(PLAN.target)],['Size',PLAN.lev+'x, $'+PLAN.margin]];g.font=mono;
   rows.forEach(([a,b],i)=>{const cx=x+14+(i%2)*(cw2/2),cy=y+52+Math.floor(i/2)*34;g.fillStyle=DM;g.fillText(a,cx,cy);g.fillStyle=INK;g.fillText(b.slice(0,Math.floor(seg(t,.4+i*.4,1+i*.4)*b.length)),cx,cy+17)});
-  const bx=x+14,by=y+ch2-38,bw=cw2-28;rr(g,bx,by,bw,28,8);g.fillStyle=ok?'rgba(255,240,226,.08)':INK;g.fill();g.font='500 13.5px "Google Sans Flex",sans-serif';g.fillStyle=ok?INK:'#1b130c';g.textAlign='center';g.fillText(ok?'Order placed on paper':'Approve',bx+bw/2,by+18.5);g.textAlign='start';
-  const p=seg(t,3.6,6);const ux=lerp(w-10,bx+bw/2,ease(p)),uy=lerp(h+10,by+14,ease(p));if(t>6.1&&t<6.7){g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.arc(ux,uy,6+(t-6.1)*30,0,7);g.globalAlpha*=1-(t-6.1)/.6;g.stroke();g.globalAlpha=1-seg(t,11.3,12)}arrow(g,ux,uy,INK);
-  const tk=seg(t,8.4,8.8);g.font=sans;g.fillStyle=MU;g.fillText('Act alone inside limits',x,y+ch2+30);const sx=x+cw2-40,sy=y+ch2+18;rr(g,sx,sy,40,22,11);g.fillStyle=tk>.5?FL:'rgba(255,240,226,.12)';g.fill();g.beginPath();g.arc(sx+11+tk*18,sy+11,8,0,7);g.fillStyle=INK;g.fill();g.globalAlpha=1},
- (g,w,h,t)=>{const s=.5-.5*Math.cos(t/12*Math.PI*2),lev=Math.round(2*1000**s),mm=Math.min(.005,.5/lev),dist=1-(1-1/lev)/(1-mm),mid=h*.42,ly=mid+Math.sqrt(dist/.5)*h*.5;
-  g.strokeStyle=LN;for(let i=1;i<5;i++){g.beginPath();g.moveTo(0,h*i/5);g.lineTo(w,h*i/5);g.stroke()}
-  g.fillStyle='rgba(240,162,76,.08)';g.fillRect(0,mid,w,Math.min(h,ly)-mid);
-  g.strokeStyle=INK;g.setLineDash([6,5]);g.beginPath();g.moveTo(0,mid);g.lineTo(w,mid);g.stroke();g.strokeStyle=FL;g.beginPath();g.moveTo(0,ly);g.lineTo(w,ly);g.stroke();g.setLineDash([]);
-  g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();for(let x=0;x<=w*.78;x+=3){const v=Math.sin(x*.045+t*1.3)*9+Math.sin(x*.013+t*.6)*16+Math.sin(x*.11+t*2)*3;x?g.lineTo(x,mid+v-8):g.moveTo(x,mid+v-8)}g.stroke();g.lineWidth=1;
-  g.font='420 46px "Google Sans Flex",sans-serif';g.fillStyle=FL;g.fillText(lev+'x',16,48);g.font=mono;g.fillStyle=MU;g.fillText('KASTR-PERP · paper',16,70);
-  tag(g,w-92,mid-14,'entry',INK,'#1b130c');if(ly<h-8)tag(g,w-150,ly+16,'liq '+(dist*100).toFixed(dist<.01?3:1)+'% away',FL,'#1a0e04')},
- (g,w,h,t)=>{const cx=w/2,cy=h/2+4,a=t/12*Math.PI*2;
-  [[h*.42,'rgba(255,226,196,.12)',a],[h*.3,'rgba(240,162,76,.35)',-a*1.5]].forEach(([r,c,rot])=>{g.strokeStyle=c;g.setLineDash([3,9]);g.beginPath();g.arc(cx,cy,r,rot,rot+Math.PI*2);g.stroke();g.setLineDash([]);g.fillStyle=c.includes('255')?FL:INK;g.beginPath();g.arc(cx+Math.cos(rot)*r,cy+Math.sin(rot)*r,3.5,0,7);g.fill()});
+  const bx=x+14,by=y+ch2-38,bw=cw2-28;rr(g,bx,by,bw,28,8);g.fillStyle=ok?'rgba(255,240,226,.08)':INK;g.fill();g.font='500 13.5px "Google Sans Flex",sans-serif';g.fillStyle=ok?INK:'#1b130c';g.textAlign='center';g.fillText(ok?'Order placed on paper':'Approve',bx+bw/2,by+18.5);
+  g.font=sans;g.fillStyle=MU;g.fillText(ok?'Placed because you tapped':'Waiting for your tap',x+cw2/2,y+ch2+30);g.textAlign='start';
+  const p=seg(t,3.6,6);const ux=lerp(w-10,bx+bw/2,ease(p)),uy=lerp(h+10,by+14,ease(p));if(t>6.1&&t<6.7){g.strokeStyle=INK;g.lineWidth=2;g.beginPath();g.arc(ux,uy,6+(t-6.1)*30,0,7);g.globalAlpha*=1-(t-6.1)/.6;g.stroke();g.globalAlpha=1-seg(t,11.3,12)}arrow(g,ux,uy,INK);g.globalAlpha=1},
+ // the trade from the replay on a straight price scale: only the leverage moves, and the liquidation price with it
+ (g,w,h,t)=>{const s=.5-.5*Math.cos(t/12*Math.PI*2),lev=Math.round(2*1000**s),mm=Math.min(.005,.5/lev),dist=1-(1-1/lev)/(1-mm),y=p=>14+(45900-p)/3500*(h-28),ey=y(PLAN.entry),ly=y(PLAN.entry*(1-dist));
+  g.strokeStyle=LN;g.lineWidth=1;for(let p=42500;p<45900;p+=500){g.beginPath();g.moveTo(0,y(p));g.lineTo(w,y(p));g.stroke()}
+  g.fillStyle='rgba(240,162,76,.08)';g.fillRect(0,ey,w,Math.min(h,ly)-ey);
+  g.setLineDash([6,5]);g.strokeStyle=INK;g.beginPath();g.moveTo(0,ey);g.lineTo(w,ey);g.stroke();if(ly<h){g.strokeStyle=FL;g.beginPath();g.moveTo(0,ly);g.lineTo(w,ly);g.stroke()}g.setLineDash([]);
+  g.strokeStyle=INK;g.lineWidth=1.6;g.beginPath();for(let i=20;i<BARS.length;i++){const x=(i-20)/40*w;i>20?g.lineTo(x,y(BARS[i].c)):g.moveTo(x,y(BARS[i].c))}g.stroke();g.lineWidth=1;
+  g.fillStyle=INK;g.beginPath();g.arc(30/40*w,ey,4,0,7);g.fill();
+  g.font='420 46px "Google Sans Flex",sans-serif';g.fillStyle=FL;g.fillText(lev+'x',14,h-32);g.font=mono;g.fillStyle=MU;g.fillText('BTC-PERP on paper',16,h-12);
+  tag(g,14,ey-14,'entry '+fmt(PLAN.entry),INK,'#1b130c');tagR(g,w-10,Math.min(ly+16,h-16),'liq '+(dist*100).toFixed(dist<.01?3:1)+'% away')},
+ (g,w,h,t)=>{const cx=w/2,cy=h/2-12,a=t/12*Math.PI*2;
+  [[h*.37,'rgba(255,226,196,.12)',a],[h*.26,'rgba(240,162,76,.35)',-a*1.5]].forEach(([r,c,rot])=>{g.strokeStyle=c;g.setLineDash([3,9]);g.beginPath();g.arc(cx,cy,r,rot,rot+Math.PI*2);g.stroke();g.setLineDash([]);g.fillStyle=c.includes('255')?FL:INK;g.beginPath();g.arc(cx+Math.cos(rot)*r,cy+Math.sin(rot)*r,3.5,0,7);g.fill()});
+  // the offer comes in, waits at your key, and only then goes on
+  const p=(t%6)/6,inn=seg(p,.02,.36),hold=seg(p,.36,.56),out=seg(p,.56,.92);
+  if(hold>0&&hold<1){g.strokeStyle=INK;g.globalAlpha=1-hold;g.lineWidth=2;rr(g,cx-26-hold*12,cy-26-hold*12,52+hold*24,52+hold*24,14+hold*8);g.stroke();g.globalAlpha=1}
   rr(g,cx-26,cy-26,52,52,14);g.fillStyle=FL;g.fill();g.strokeStyle='#1a0e04';g.lineWidth=4;g.beginPath();g.arc(cx-8,cy,8,0,7);g.stroke();g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+16,cy);g.moveTo(cx+11,cy);g.lineTo(cx+11,cy+7);g.stroke();g.lineWidth=1;
-  const p1=(t%4)/4,p2=((t+2)%4)/4;g.font=sans;
-  g.fillStyle=INK;g.globalAlpha=1-p1;g.beginPath();g.arc(lerp(cx-34,22,p1),cy,4,0,7);g.fill();g.globalAlpha=1;tag(g,12,cy-30,'swap  ok',INK,'#1b130c');
-  const bx=lerp(cx+34,w-60,Math.min(p2,.55));g.fillStyle=FL;g.globalAlpha=p2<.55?1:1-(p2-.55)*2.2;g.beginPath();g.arc(bx,cy,4,0,7);g.fill();g.globalAlpha=1;
-  g.strokeStyle=FL;g.lineWidth=2.4;const xx=w-52;g.beginPath();g.moveTo(xx-7,cy-7);g.lineTo(xx+7,cy+7);g.moveTo(xx+7,cy-7);g.lineTo(xx-7,cy+7);g.stroke();g.lineWidth=1;tag(g,w-120,cy-30,'withdraw  no',FL,'#1a0e04');
-  g.fillStyle=MU;g.textAlign='center';g.fillText('agent key: swap only',cx,h-14);g.textAlign='start'},
- (g,w,h,t)=>{const names=['0x3a..91','0xc7..0e','0x52..ad','0x9f..13','0x1b..7c'],k=ease(seg(t,.3,5));
-  const sc=[[.62,.9],[.8,.7],[.4,.84],[.55,.5],[.3,.42]];const vals=sc.map(([a,b])=>lerp(a,b,k));const order=vals.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
-  const bw=w*.58,x0=86;g.font=mono;g.globalAlpha=1-seg(t,11.3,12);
-  order.forEach(([v,i],r)=>{const y=22+r*((h-40)/5);g.fillStyle=r?MU:INK;g.fillText(names[i],12,y+12);rr(g,x0,y,bw,16,8);g.fillStyle='rgba(255,240,226,.06)';g.fill();rr(g,x0,y,bw*v,16,8);g.fillStyle=r?'rgba(255,240,226,.28)':FL;g.fill()});
-  const rx=w-34,ry=h/2,rad=Math.min(26,w*.06);g.strokeStyle='rgba(255,240,226,.1)';g.lineWidth=5;g.beginPath();g.arc(rx,ry,rad,0,7);g.stroke();g.strokeStyle=FL;g.beginPath();g.arc(rx,ry,rad,-Math.PI/2,-Math.PI/2+Math.PI*2*seg(t,.5,9));g.stroke();g.lineWidth=1;
-  g.font='500 15px "Google Sans Flex",sans-serif';g.fillStyle=INK;g.textAlign='center';g.fillText('2%',rx,ry+5);g.textAlign='start';g.globalAlpha=1}
+  g.font=sans;if(inn>0&&inn<1){g.fillStyle=FL;g.beginPath();g.arc(lerp(16,cx-34,ease(inn)),cy,4,0,7);g.fill()}
+  if(out>0&&out<1){g.fillStyle=INK;g.beginPath();g.arc(lerp(cx+34,w-16,ease(out)),cy,4,0,7);g.fill()}
+  tag(g,12,cy-30,'Swap offered',FL,'#1a0e04');g.globalAlpha=out>0?1:.35;g.font=sans;const sw=g.measureText('You signed').width+14;tag(g,w-12-sw,cy-30,'You signed',INK,'#1b130c');g.globalAlpha=1;
+  g.fillStyle=MU;g.textAlign='center';g.fillText('Withdrawals need your key too',cx,h-14);g.textAlign='start'},
+ // the weights of the score, as the season counts them
+ (g,w,h,t)=>{const R=[['Consistency',40],['Risk-adjusted return',35],['Discipline',25]],bw=w*.62,x0=16,st=(h-30)/3;g.globalAlpha=1-seg(t,11.3,12);
+  R.forEach(([name,v],i)=>{const k=ease(seg(t,.4+i*.5,2.4+i*.5)),y=20+i*st;g.font=mono;g.fillStyle=i?MU:INK;g.fillText(name,x0,y+12);g.textAlign='end';g.fillStyle=INK;g.fillText(Math.round(v*k)+'%',x0+bw,y+12);g.textAlign='start';
+   rr(g,x0,y+22,bw,14,7);g.fillStyle='rgba(255,240,226,.06)';g.fill();if(k>0){rr(g,x0,y+22,Math.max(14,bw*v/100*k),14,7);g.fillStyle=i?'rgba(255,240,226,.28)':FL;g.fill()}});
+  const rad=Math.min(44,w*.1),rx=w-rad-18,ry=h/2;g.strokeStyle='rgba(255,240,226,.1)';g.lineWidth=6;g.beginPath();g.arc(rx,ry,rad,0,7);g.stroke();g.strokeStyle=FL;g.lineCap='round';g.beginPath();g.arc(rx,ry,rad,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,.02*seg(t,.5,2.5)));g.stroke();g.lineCap='butt';g.lineWidth=1;
+  g.font='500 17px "Google Sans Flex",sans-serif';g.fillStyle=INK;g.textAlign='center';g.fillText('2%',rx,ry+6);g.textAlign='start';g.globalAlpha=1}
 ];
 const cards=$$('.card'),cvs=$$('canvas[data-scene]'),live=new Set();
 const ioCards=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?live.add(e.target):live.delete(e.target)),{rootMargin:'80px'});
@@ -1082,9 +1093,9 @@ const SRC=[
  [0,`${K('await')} ${F('get_candles')}({ ...view, limit: ${T(300)} })`],
  [1,`${K('await')} ${F('detect_structure')}({ ...view })`],
  [1,''],
- [2,`${K('await')} ${F('draw_on_chart')}({`],[2,`  kind: ${S('level')}, label: ${S('Support x2')},`],[2,`  points: [{ price: ${T(63360)} }],`],[2,'})'],
- [3,`${K('await')} ${F('write_note')}({`],[3,`  title: ${S('Support, 2 touches')},`],[3,`  wrong_if: { close: ${S('below')}, price: ${T(63360)} },`],[3,'})'],
- [4,`${K('await')} ${F('propose_order')}({`],[4,`  side: ${S('long')}, leverage: ${T(3)},`],[4,`  stop_loss: ${T(67056)}, take_profit: ${T(72270)},`],[4,'})'],
+ [2,`${K('await')} ${F('draw_on_chart')}({`],[2,`  kind: ${S('level')}, label: ${S('Support x2')},`],[2,`  points: [{ price: ${T(43724.5)} }],`],[2,'})'],
+ [3,`${K('await')} ${F('write_note')}({`],[3,`  title: ${S('Support, 2 touches')},`],[3,`  wrong_if: { close: ${S('below')}, price: ${T(43614.49)} },`],[3,'})'],
+ [4,`${K('await')} ${F('propose_order')}({`],[4,`  side: ${S('long')}, leverage: ${T(20)},`],[4,`  stop_loss: ${T(44434.9)}, take_profit: ${T(45566.19)},`],[4,'})'],
  [5,'<i class="c">// the policy engine holds it here until you tap</i>']];
 $('#src').innerHTML=SRC.map(([s,t])=>`<span class="r" data-s="${s}">${t||' '}</span>`).join('');
 const rows=$$('#src .r'),nodes=$$('#tree li[data-s]');let ei=0,bandSeen=false;
@@ -1100,23 +1111,49 @@ setLevel(2);
 
 /* paper perps calculator */
 // same math as packages/paper-engine/src/math.ts: maintenance is 0.5% up to 100x, half the initial margin above
-let side='long',lev=5;
+let side='long',lev=5,btc=0,entrySet=false,own=false,posOf=()=>50,gone=()=>false;
 const mE=$('#pMargin'),eE=$('#pEntry'),lE=$('#pLev'),rail=$('.rail'),mkM=$('#mkM');
-const sig=v=>String(+v.toPrecision(6)),toV=L=>Math.round(Math.log(L)/Math.log(2000)*1000);
+const sig=v=>(+v.toPrecision(6)).toLocaleString('en-US',{maximumFractionDigits:8}),toV=L=>Math.round(Math.log(L)/Math.log(2000)*1000);
 function calc(){const m=Math.max(0,+mE.value||0),e=Math.max(1e-9,+eE.value||0),L=lev,mm=Math.min(.005,.5/L);
   const liq=side==='long'?e*(1-1/L)/(1-mm):e*(1+1/L)/(1+mm),dist=Math.abs(liq-e)/e,mmS=(mm*100).toFixed(mm<.001?3:2)+'%';
   $('#levOut').textContent=L+'x';lE.style.setProperty('--p',(+lE.value/10)+'%');lE.setAttribute('aria-valuetext',L+'x');$('#degen').hidden=L<=100;
   $('#oSize').textContent='$'+(m*L).toLocaleString('en-US',{maximumFractionDigits:0});$('#oLiq').textContent=sig(liq);$('#oDist').textContent=(dist*100).toFixed(dist<.01?3:1)+'%';
-  const span=Math.max(dist*1.35,1e-6),pos=v=>cl(50+(v-e)/e/span*50,2,98);
+  const span=Math.max(dist*1.35,1e-6),pos=v=>cl(50+(v-e)/e/span*50,2,98);posOf=pos;gone=v=>side==='long'?v<=liq:v>=liq;
   $('#mkE').style.left='50%';$('#mkL').style.left=pos(liq)+'%';const a=Math.min(pos(liq),50),b=Math.max(pos(liq),50);$('#rRisk').style.left=a+'%';$('#rRisk').style.width=(b-a)+'%';
-  $('#formula').innerHTML=side==='long'?`Liquidation (long) = entry × (1 − 1/leverage) ÷ (1 − maintenance)<br>maintenance at ${L}x = ${mmS}<br><b>${e} × (1 − 1/${L}) ÷ (1 − ${mmS}) = ${sig(liq)}</b>`:`Liquidation (short) = entry × (1 + 1/leverage) ÷ (1 + maintenance)<br>maintenance at ${L}x = ${mmS}<br><b>${e} × (1 + 1/${L}) ÷ (1 + ${mmS}) = ${sig(liq)}</b>`}
-[mE,eE].forEach(el=>el.addEventListener('input',calc));
+  $('#formula').innerHTML=side==='long'?`Liquidation (long) = entry × (1 − 1/leverage) ÷ (1 − maintenance)<br>maintenance at ${L}x = ${mmS}<br><b>${sig(e)} × (1 − 1/${L}) ÷ (1 − ${mmS}) = ${sig(liq)}</b>`:`Liquidation (short) = entry × (1 + 1/leverage) ÷ (1 + maintenance)<br>maintenance at ${L}x = ${mmS}<br><b>${sig(e)} × (1 + 1/${L}) ÷ (1 + ${mmS}) = ${sig(liq)}</b>`;placeMark()}
+// the white mark is the live BTC mark price, set against the entry
+function placeMark(){if(!btc)return;mkM.hidden=false;mkM.style.transform=`translateX(${(rail.clientWidth*posOf(btc)/100).toFixed(1)}px)`;
+  $('#calcNote').textContent=(own?`The white mark is BTC now, ${pxf(btc)}.`:`The entry is BTC when you opened this page. The white mark is BTC now, ${pxf(btc)}.`)+(gone(btc)?` At ${lev}x this trade would already be liquidated.`:'')}
+function onBtc(v){if(!(v>0))return;btc=v;if(!entrySet){entrySet=true;eE.value=v;calc()}else placeMark()}
+mE.addEventListener('input',calc);eE.addEventListener('input',()=>{entrySet=own=true;calc()});
 lE.addEventListener('input',()=>{lev=Math.max(1,Math.round(2000**(+lE.value/1000)));calc()});
 $$('.presets button').forEach(b=>b.addEventListener('click',()=>{lev=+b.dataset.l;lE.value=toV(lev);calc()}));
 [['sLong','long'],['sShort','short']].forEach(([id,s])=>$('#'+id).addEventListener('click',()=>{side=s;$('#sLong').setAttribute('aria-pressed',String(s==='long'));$('#sShort').setAttribute('aria-pressed',String(s==='short'));calc()}));
-calc();
-const placeMark=pct=>{mkM.style.transform=`translateX(${(rail.clientWidth*pct/100).toFixed(1)}px)`};
-if(!reduce){let ph=0;setInterval(()=>{if(document.hidden)return;ph+=.35;placeMark(50+Math.sin(ph)*3+Math.sin(ph*.37)*2)},400)}else placeMark(50);
+calc();addEventListener('resize',placeMark);
+// one small subscription, open only while the calculator is on screen
+let sock=null,calcSeen=false;
+function feed(){const want=calcSeen&&!document.hidden;if(want===!!sock)return;if(!want){const s=sock;sock=null;s.close();return}
+  const s=sock=new WebSocket('wss://api.hyperliquid.xyz/ws');
+  s.onopen=()=>{if(sock===s)s.send('{"method":"subscribe","subscription":{"type":"activeAssetCtx","coin":"BTC"}}');else s.close()};
+  s.onmessage=e=>{if(sock!==s)return;const m=JSON.parse(e.data);if(m.channel==='activeAssetCtx')onBtc(+m.data.ctx.markPx)};
+  s.onclose=()=>{if(sock===s){sock=null;setTimeout(feed,4000)}}}
+new IntersectionObserver(es=>{calcSeen=es[0].isIntersecting;feed()}).observe($('.calc'));document.addEventListener('visibilitychange',feed);
+
+/* public history: the newest trades, one per trader, as the app shows them. Losses are in the same list */
+{const ago=t=>{const m=Math.max(1,Math.round((Date.now()-t)/6e4));return m<60?m+'m ago':m<2880?Math.round(m/60)+'h ago':Math.round(m/1440)+'d ago'};
+const short=v=>(v<0?'-$':'+$')+Math.abs(v).toLocaleString('en-US',Math.abs(v)>=1e4?{notation:'compact',maximumFractionDigits:1}:{maximumFractionDigits:0});
+const el=(tagName,cls,text)=>{const n=document.createElement(tagName);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+const row=(who,what,when,net)=>{const r=el('div','krow'),n=el('div','kname'),box=el('div'),b=el('b','',who?.name??'Trader');if(who?.x)b.append(el('span','xbadge','KOL'));
+  box.append(b,el('small','',who?.x?'@'+who.x:who?who.address.slice(0,6)+'..'+who.address.slice(-4):''));n.append(el('i'),box);
+  const p=el('div','kpos');p.append(el('b','',what),el('br'),when);r.append(n,p,el('div','kroe'+(net>0?' up':''),short(net)));return r};
+const side2=s=>s==='long'?'Long':'Short',coinOf=c=>c.split(':').pop();
+new IntersectionObserver(async(es,o)=>{if(!es.some(e=>e.isIntersecting))return;o.disconnect();const box=$('#hist');
+  try{const r=await fetch('/api/public-history');if(!r.ok)throw new Error('history '+r.status);const h=await r.json(),by=new Map(h.traders.map(t=>[t.address,t])),seen=new Set(),out=[];
+    for(const t of h.trades){if(out.length===3)break;if(seen.has(t.trader))continue;seen.add(t.trader);out.push(row(by.get(t.trader),side2(t.side)+' '+coinOf(t.coin),'closed '+ago(t.closedAt),t.net))}
+    for(const p of h.open){if(out.length===5)break;if(seen.has(p.trader))continue;seen.add(p.trader);out.push(row(by.get(p.trader),`${side2(p.side)} ${coinOf(p.coin)} ${p.leverage}x`,'open now',p.pnl))}
+    if(!out.length)throw new Error('history is empty');box.replaceChildren(...out);$('#histNote').textContent='from Hyperliquid, '+ago(h.asOf)}
+  catch(e){console.warn('public history did not load',e);box.replaceChildren(el('p','hwait','The history did not answer just now. It is also in the app.'))}
+  measure()},{rootMargin:'600px'}).observe($('#hist'))}
 
 /* supply grid */
 $('#g100').innerHTML=Array.from({length:100},(_,i)=>`<i class="${i===44||i===45?'f':''}"></i>`).join('');
