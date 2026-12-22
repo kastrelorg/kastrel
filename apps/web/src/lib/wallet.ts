@@ -279,7 +279,7 @@ export const moveFunds = (m: Me, kind: 'deposit' | 'withdraw', token: Token, amo
 const MANAGER = POOL_MANAGERS[0]
 const PRICE_AGE = 30_000
 
-export interface Quote { sell: Token; amount: bigint; gets: bigint; atLeast: bigint; cost: number }
+export interface Quote { sell: Token; amount: bigint; gets: bigint; atLeast: bigint; cost: number; slippageBps: number }
 
 export const buys = (sell: Token): Token => (sell === 'HYPE' ? 'USDC' : 'HYPE')
 export const whole = (x: bigint, t: Token) => Number(formatUnits(x, TOKENS[t].decimals))
@@ -303,18 +303,20 @@ export async function quote(m: Me, sell: Token, amount: bigint, slippageBps = SL
   // a pool can be pushed off the market for a moment, and only a second price shows that
   const usd = hypePrice()
   if (!usd) throw new Error('There is no live HYPE price to check the pool against. Try again in a moment.')
-  return { sell, amount, gets, atLeast: minOut(gets, slippageBps), cost: costOf(sell, amount, gets, usd) }
+  return { sell, amount, gets, atLeast: minOut(gets, slippageBps), cost: costOf(sell, amount, gets, usd), slippageBps }
 }
 
 /** unsure: it was sent, and what became of it is not known */
 export type Swapped = { got: bigint } | { why: string; unsure: boolean }
 
 async function signSwap(m: Me, q: Quote): Promise<bigint> {
-  const now = await quote(m, q.sell, q.amount)
+  const now = await quote(m, q.sell, q.amount, q.slippageBps)
   if (now.gets < q.atLeast) throw new Error('The price moved since that quote. Nothing was sent.')
   const dear = tooDear(now.cost)
   if (dear) throw new Error(dear)
-  const logs = await send(m, { to: m.wallet!, data: swapCall(MANAGER, HYPE_USDC, TOKENS[q.sell].address, q.amount, q.atLeast) })
+  // the price may have gone their way since, and then the old minimum gives that away
+  const least = now.atLeast > q.atLeast ? now.atLeast : q.atLeast
+  const logs = await send(m, { to: m.wallet!, data: swapCall(MANAGER, HYPE_USDC, TOKENS[q.sell].address, q.amount, least) })
   const done = logs.filter(l => l.address.toLowerCase() === m.wallet!.toLowerCase()).map(decodeWalletLog).find(e => e?.name === 'Swapped')
   if (done?.name !== 'Swapped') throw new Unsure('The swap went through, but its result could not be read. Look at your balances.')
   return done.amountOut
