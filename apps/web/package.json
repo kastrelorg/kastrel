@@ -12,12 +12,14 @@
   "dependencies": {
     "@kastrel/agent": "workspace:*",
     "@kastrel/campaign": "workspace:*",
+    "@kastrel/chain": "workspace:*",
     "@kastrel/market": "workspace:*",
     "@kastrel/paper-engine": "workspace:*",
     "lightweight-charts": "^5.4.0",
     "next": "^16.5.3",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "viem": "^2.58.14"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",

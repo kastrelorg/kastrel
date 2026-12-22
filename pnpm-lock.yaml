@@ -23,6 +23,9 @@ importers:
       '@kastrel/campaign':
         specifier: workspace:*
         version: link:../../packages/campaign
+      '@kastrel/chain':
+        specifier: workspace:*
+        version: link:../../packages/chain
       '@kastrel/market':
         specifier: workspace:*
         version: link:../../packages/market
@@ -41,6 +44,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      viem:
+        specifier: ^2.58.14
+        version: 2.58.14(typescript@6.0.3)
     devDependencies:
       '@types/react':
         specifier: ^19.3.4

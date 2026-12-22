@@ -1,23 +1,22 @@
 import type { Metadata } from 'next'
+import { FACTORY } from '@kastrel/chain'
+import { WalletView } from '../../../components/WalletView.tsx'
 
 export const metadata: Metadata = { title: 'Wallet' }
 
-// No address appears on this page on purpose: the contract is not deployed, and anything that looks
-// like a deposit address would sooner or later receive real money.
 export default function Wallet() {
   return (
     <main className="page narrow">
-      <header className="page-head"><h1>Wallet</h1><p>Deposits are not open yet. Do not send anything to an address that claims to be Kastrel.</p></header>
-      <section className="card lit">
-        <h2>What has to happen first</h2>
-        <ol className="steps">
-          <li><b>The wallet contract is written, not deployed.</b> Its tests have not been run yet, and it needs an outside review before it holds money.</li>
-          <li><b>Sign-in.</b> Your wallet belongs to your own key, so there has to be a way to connect it.</li>
-          <li><b>Deployment on Elysium.</b> Only then will this page show an address, and you will be able to check it against the published source.</li>
-        </ol>
-      </section>
+      <header className="page-head"><h1>Wallet</h1><p>A wallet of your own on Elysium, that only you can empty.</p></header>
+      {/* without a factory there is no address to show, and nothing here may look like one */}
+      {FACTORY ? <WalletView /> : (
+        <section className="card lit">
+          <h2>Deposits open when the wallet goes live on Elysium</h2>
+          <p className="mute">You will connect your own key, create your wallet in one transaction, and find its deposit address on this page and nowhere else.</p>
+        </section>
+      )}
       <section className="card">
-        <h2>How it is built to work</h2>
+        <h2>Who can do what</h2>
         <table className="data rights">
           <thead><tr><th>Action</th><th>You</th><th>Kastrel</th><th>The platform</th></tr></thead>
           <tbody>
@@ -26,7 +25,7 @@ export default function Wallet() {
             <tr><td>Stop Kastrel</td><td className="up">Any time</td><td className="down">No</td><td className="caution">Can pause every agent, cannot move funds</td></tr>
           </tbody>
         </table>
-        <p className="mute">What Kastrel buys stays in the same wallet. There is no function in the contract that lets it send money out.</p>
+        <p className="mute">What Kastrel buys stays in the same wallet. There is no function in the contract that lets it send money out. <a className="go" href="/docs/wallet">How it is built</a></p>
       </section>
     </main>
   )
