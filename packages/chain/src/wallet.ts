@@ -35,7 +35,7 @@ const POOL_KEY = [{
   ],
 }] as const
 
-/** keccak256(abi.encode(key)): v4's PoolId, and the key of the wallet's pool allowlist. */
+/** keccak256(abi.encode(key)): v4's PoolId. The wallet's allowlist is keyed by pool manager, then by this. */
 export function poolId(key: PoolKey): Hex {
   return keccak256(encodeAbiParameters(POOL_KEY, [key]))
 }
@@ -66,8 +66,8 @@ export function minOut(quoted: bigint, slippageBps: number): bigint {
   return min
 }
 
-export function swapCall(key: PoolKey, sell: Address, amountIn: bigint, min: bigint): Hex {
-  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [key, sellsZero(key, sell), amountIn, min] })
+export function swapCall(manager: Address, key: PoolKey, sell: Address, amountIn: bigint, min: bigint): Hex {
+  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [manager, key, sellsZero(key, sell), amountIn, min] })
 }
 
 export function withdrawCall(currency: Address, to: Address, amount: bigint): Hex {

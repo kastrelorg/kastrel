@@ -22,7 +22,7 @@ interface IWalletFactory {
  * Three roles:
  * - owner, the user's own key: everything. Withdraw anywhere at any time, approve pools, set the
  *   agent's daily caps, set or remove the agent. Nothing can pause the owner.
- * - operator, the agent's signer: swap only, through the Uniswap v4 PoolManager fixed at
+ * - operator, the agent's signer: swap only, through the two Uniswap v4 PoolManagers fixed at
  *   deployment, in pools the owner approved, inside per-currency daily caps the owner set (zero
  *   until set). The swap is built here rather than passed in, so its output can only be taken back
  *   to this wallet. No operator path sends anything out.
@@ -34,7 +34,9 @@ interface IWalletFactory {
 contract KastrelWallet is IUnlockCallback {
     address public immutable owner;
     address public immutable factory;
+    // Elysium has two busy v4 deployments: one holds HYPE/USDC, the other the launchpad tokens
     IPoolManager public immutable poolManager;
+    IPoolManager public immutable launchPoolManager;
 
     // v4's price bounds, one step inside: "no price limit" for an exact-input swap
     uint160 internal constant MIN_SQRT_PRICE_LIMIT = 4295128739 + 1;
@@ -54,16 +56,17 @@ contract KastrelWallet is IUnlockCallback {
 
     address public operator;
     uint256 public nonce;
-    mapping(bytes32 poolId => bool) public poolAllowed;
+    mapping(address manager => mapping(bytes32 poolId => bool)) public poolAllowed;
     mapping(address currency => Cap) public caps;
 
     uint256 private _lock = 1;
-    bool private _swapping;
+    /// the pool manager being unlocked right now, zero outside a swap
+    address private _unlocking;
 
     event NativeReceived(address indexed from, uint256 amount);
     event Withdrawn(address indexed currency, address indexed to, uint256 amount);
     event OperatorSet(address indexed operator);
-    event PoolSet(bytes32 indexed poolId, address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks, bool allowed);
+    event PoolSet(address indexed manager, bytes32 indexed poolId, address currency0, address currency1, uint24 fee, int24 tickSpacing, address hooks, bool allowed);
     event CapSet(address indexed currency, uint128 perDay);
     event Swapped(address indexed by, address indexed currencyIn, address indexed currencyOut, uint256 amountIn, uint256 amountOut);
     event Relayed(uint256 nonce);
@@ -71,6 +74,7 @@ contract KastrelWallet is IUnlockCallback {
     error NotOwner();
     error NotOperator();
     error NotPoolManager();
+    error UnknownPoolManager();
     error OperatorsPaused();
     error PoolNotAllowed();
     error ZeroAmount();
@@ -96,16 +100,17 @@ contract KastrelWallet is IUnlockCallback {
         _lock = 1;
     }
 
-    constructor(address owner_, IPoolManager poolManager_) {
+    constructor(address owner_, IPoolManager poolManager_, IPoolManager launchPoolManager_) {
         owner = owner_;
         factory = msg.sender;
         poolManager = poolManager_;
+        launchPoolManager = launchPoolManager_;
     }
 
     /// Native HYPE deposits. Reads no storage, so it stays inside the 2300 gas a `transfer` forwards.
-    /// Swap proceeds from the pool manager and the wallet's own sends are not deposits.
+    /// Swap proceeds from a pool manager and the wallet's own sends are not deposits.
     receive() external payable {
-        if (msg.sender != address(poolManager) && msg.sender != address(this)) emit NativeReceived(msg.sender, msg.value);
+        if (!_isManager(msg.sender) && msg.sender != address(this)) emit NativeReceived(msg.sender, msg.value);
     }
 
     // ---- owner
@@ -123,10 +128,11 @@ contract KastrelWallet is IUnlockCallback {
         emit OperatorSet(operator_);
     }
 
-    function setPool(PoolKey calldata key, bool allowed) external onlyOwner {
+    function setPool(address manager, PoolKey calldata key, bool allowed) external onlyOwner {
+        if (!_isManager(manager)) revert UnknownPoolManager();
         bytes32 id = keccak256(abi.encode(key));
-        poolAllowed[id] = allowed;
-        emit PoolSet(id, key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks, allowed);
+        poolAllowed[manager][id] = allowed;
+        emit PoolSet(manager, id, key.currency0, key.currency1, key.fee, key.tickSpacing, key.hooks, allowed);
     }
 
     /// What the operator may sell of `currency` per UTC day, in its base units. Zero stops it.
@@ -142,27 +148,28 @@ contract KastrelWallet is IUnlockCallback {
      * an approved pool, inside the cap, and never while the guardian has paused operators.
      * Checked after the fact against real balances: at most `amountIn` left, at least `minOut` came in.
      */
-    function swap(PoolKey calldata key, bool zeroForOne, uint128 amountIn, uint128 minOut)
+    function swap(address manager, PoolKey calldata key, bool zeroForOne, uint128 amountIn, uint128 minOut)
         external
         nonReentrant
         returns (uint256 amountOut)
     {
+        if (!_isManager(manager)) revert UnknownPoolManager();
         bool byOwner = msg.sender == owner || msg.sender == address(this);
         address cIn = zeroForOne ? key.currency0 : key.currency1;
         address cOut = zeroForOne ? key.currency1 : key.currency0;
         if (!byOwner) {
             if (msg.sender != operator) revert NotOperator();
             if (IWalletFactory(factory).paused()) revert OperatorsPaused();
-            if (!poolAllowed[keccak256(abi.encode(key))]) revert PoolNotAllowed();
+            if (!poolAllowed[manager][keccak256(abi.encode(key))]) revert PoolNotAllowed();
         }
         if (amountIn == 0 || minOut == 0) revert ZeroAmount();
         if (!byOwner) _spend(cIn, amountIn);
 
         uint256 inBefore = _balance(cIn);
         uint256 outBefore = _balance(cOut);
-        _swapping = true;
-        poolManager.unlock(abi.encode(key, zeroForOne, amountIn));
-        _swapping = false;
+        _unlocking = manager;
+        IPoolManager(manager).unlock(abi.encode(key, zeroForOne, amountIn));
+        _unlocking = address(0);
 
         uint256 spent = _fall(inBefore, _balance(cIn));
         if (spent > amountIn) revert SpentTooMuch(spent, amountIn);
@@ -172,9 +179,11 @@ contract KastrelWallet is IUnlockCallback {
     }
 
     function unlockCallback(bytes calldata data) external returns (bytes memory) {
-        if (msg.sender != address(poolManager) || !_swapping) revert NotPoolManager();
+        // zero outside a swap, and nobody calls from the zero address
+        if (msg.sender != _unlocking) revert NotPoolManager();
         (PoolKey memory key, bool zeroForOne, uint128 amountIn) = abi.decode(data, (PoolKey, bool, uint128));
-        int256 delta = poolManager.swap(
+        IPoolManager manager = IPoolManager(msg.sender);
+        int256 delta = manager.swap(
             key,
             SwapParams({
                 zeroForOne: zeroForOne,
@@ -184,8 +193,8 @@ contract KastrelWallet is IUnlockCallback {
             ""
         );
         // a hook can move either side, so both are squared whatever their sign
-        _clear(key.currency0, int128(delta >> 128));
-        _clear(key.currency1, int128(delta));
+        _clear(manager, key.currency0, int128(delta >> 128));
+        _clear(manager, key.currency1, int128(delta));
         return "";
     }
 
@@ -237,19 +246,23 @@ contract KastrelWallet is IUnlockCallback {
     }
 
     /// Negative: the wallet owes the pool manager, so pay it. Positive: take what is owed, to here.
-    function _clear(address currency, int128 amount) internal {
+    function _clear(IPoolManager manager, address currency, int128 amount) internal {
         if (amount < 0) {
             uint256 owed = uint256(uint128(-amount));
             if (currency == address(0)) {
-                poolManager.settle{value: owed}();
+                manager.settle{value: owed}();
             } else {
-                poolManager.sync(currency);
-                _pay(currency, address(poolManager), owed);
-                poolManager.settle();
+                manager.sync(currency);
+                _pay(currency, address(manager), owed);
+                manager.settle();
             }
         } else if (amount > 0) {
-            poolManager.take(currency, address(this), uint256(uint128(amount)));
+            manager.take(currency, address(this), uint256(uint128(amount)));
         }
+    }
+
+    function _isManager(address a) internal view returns (bool) {
+        return a == address(poolManager) || a == address(launchPoolManager);
     }
 
     /// a - b, or zero when b is larger

@@ -33,7 +33,8 @@ Uniswap v4 on Elysium, found from swap logs on 2026-12-19 (head block 27,288,007
 |---|---|
 | PoolManager candidates | `0x5c54a7293d96b11a29a0256ee8dfdbc3059637da`, about 26,000 swaps in the last 30,000 blocks; `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`, about 6,500. Both carry 24,009 bytes of code and answer v4's `unlock`, `swap`, `sync`, `settle`, `take`, `extsload`, `initialize` and `protocolFeeController`; `owner()` returns zero on both |
 | Recent pools | native HYPE (currency0 = zero address) against new tokens, fee 0, tick spacing 200, hooks `0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC`, most likely a launchpad's |
-| For us | The wallet contract takes its PoolManager at deployment (`POOL_MANAGER`), so the choice is made once per factory. **Verify** which one KASTR's pool lives on, and fork-test a swap through it, before deploying |
+| Rechecked 2026-12-22 | `0xe2e1…` holds the busiest HYPE/USDC pool (no hook, fee 3000, tick spacing 60, USDC `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65`); `0x5c54…` holds the launchpad tokens. A wallet needs both |
+| For us | The factory is fixed to both managers at deployment (`POOL_MANAGERS` in `packages/chain/src/elysium.ts`), and an owner approves pools per manager. `pnpm --filter @kastrel/chain simulate` swaps through each of them on live state |
 
 Watch out: there are unrelated chains also called "Elysium" (chain 1338, 1339, an Avalanche L1 on 5782), and viem's `elysiumTestnet` export points at the unrelated one, so define the chain by hand. Elysium itself has no native token; anything selling an "Elysium token" is a scam per several sources.
 

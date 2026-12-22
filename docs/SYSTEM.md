@@ -249,7 +249,7 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 | Role | Who | Can |
 |---|---|---|
 | owner | the user's sign-in wallet | Everything: withdraw any token anywhere at any time, approve pools, set the agent's daily allowance per token, enable or remove the agent. Nothing can pause the owner. |
-| operator | the agent's signer, once the owner sets it | `swap` only: exact input, through the Uniswap v4 PoolManager fixed at deployment, in a pool the owner approved, within the owner's daily allowance for the token sold (zero until set). The wallet builds the swap itself and takes the output back to itself. No operator path sends anything out. |
+| operator | the agent's signer, once the owner sets it | `swap` only: exact input, through one of the two Uniswap v4 PoolManagers fixed at deployment, in a pool the owner approved, within the owner's daily allowance for the token sold (zero until set). The wallet builds the swap itself and takes the output back to itself. No operator path sends anything out. |
 | guardian | the platform, on the factory | Stop every operator at once (`setPaused`). It cannot touch funds or settings. |
 
 **Why a full contract per user, not a proxy.** A proxy's delegatecall costs more than the 2300 gas a Solidity `transfer` forwards, so HYPE sent that way from an exchange or a contract would bounce. The wallet's `receive()` reads no storage and fits.
@@ -279,7 +279,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or HYPE that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
 
-**Not yet verified.** The Solidity has a Foundry test suite against a mock pool manager (`contracts/test`), but it has not been compiled or run yet, and nothing has run against Elysium's real PoolManager. Both come before any deploy, and an external audit comes before real deposits.
+**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is not deployed yet: the owner signs that from their own browser wallet with `deploy:factory`. An external audit still comes before real deposits.
 
 ## 7. Campaign
 
@@ -404,7 +404,7 @@ Settled: equal $100,000 start with no refills; $10M minimum eligible volume; los
 
 To verify before building on it:
 
-- The wallet contracts: run the Foundry suite, then fork-test a swap against Elysium's live PoolManager (two were found, section 2 of [RESEARCH.md](RESEARCH.md)), then an external audit.
+- The wallet contracts: an external audit. The suite and the mainnet simulation pass.
 - The KASTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KASTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
 - X API access tier and cost for OAuth sign-in with `users.read`.
 - Hyperliquid agent wallets being trade-only, before any live trading.

@@ -9,7 +9,7 @@ Each account gets one `KastrelWallet`, deployed by `KastrelWalletFactory` at an 
 | Role | Who | Can |
 |---|---|---|
 | owner | the user's own sign-in wallet | withdraw anything anywhere, approve pools, set the agent's daily allowance per token, enable or remove the agent |
-| operator | the agent's signer | `swap` only: exact input, through the Uniswap v4 PoolManager fixed at deployment, in pools the owner approved, inside the owner's daily allowance (zero until set); the output always lands back in the wallet |
+| operator | the agent's signer | `swap` only: exact input, through one of the two Uniswap v4 PoolManagers fixed at deployment, in pools the owner approved, inside the owner's daily allowance (zero until set); the output always lands back in the wallet |
 | guardian | the platform, on the factory | pause every operator at once; nothing else |
 
 Owner actions can also be relayed: the owner signs an EIP-712 `Relay(bytes data,uint256 nonce,uint256 deadline)` and anyone may submit it, so a user with no HYPE for gas can still withdraw.
@@ -28,16 +28,30 @@ What it guards against:
 | `contracts/KastrelWallet.sol` | the wallet |
 | `contracts/KastrelWalletFactory.sol` | CREATE2 deployment, `predict`, the guardian pause |
 | `contracts/IPoolManager.sol` | the slice of Uniswap v4 the wallet calls |
-| `contracts/test/` | Foundry tests against a mock pool manager that keeps v4's delta accounting |
-| `src/abi.ts` | the ABIs, checked by a test against the functions, events and errors the Solidity declares |
+| `contracts/test/` | Solidity tests against a mock pool manager that keeps v4's delta accounting, and the mainnet probe |
+| `scripts/solidity.ts` | compiles with the official compiler's JavaScript build, same settings as `foundry.toml` |
+| `scripts/simulate.ts` | the life of a wallet against Elysium's live pools, inside one `eth_call` |
+| `scripts/deploy.ts` | deploys the factory from your browser wallet, checks the code on chain, writes `deployments/elysium.json` |
+| `src/abi.ts` | the ABIs, checked by a test against the compiler's own output |
 | `src/wallet.ts` | pool keys and ids, swap direction, spot quote and minimum output, swap and withdraw calldata, relay typed data, event decoding for the indexer |
 | `src/elysium.ts` | the chain definition for viem (viem's own `elysiumTestnet` is an unrelated chain) |
 
 ## Tests
 
 ```
-pnpm test             # TypeScript side
-pnpm test:contracts   # forge test, needs Foundry
+pnpm test             # TypeScript and Solidity, needs only Node
+pnpm simulate         # factory, deposit, agent swaps and withdrawal on Elysium's live state; sends nothing
 ```
 
-The Foundry suite has not been run yet. Before any deploy: run it, fork-test a real swap against Elysium's PoolManager (see `docs/RESEARCH.md`, section 1), and have the contracts audited.
+`test/solidity.test.ts` runs the Foundry tests in a JavaScript EVM with the few cheatcodes they use, so they also run with `forge test` where Foundry is installed.
+
+## Deploy
+
+```
+pnpm simulate         # must end with four "ok"
+pnpm deploy:factory   # opens a page on localhost:4010, your wallet signs one transaction (about 0.002 HYPE)
+```
+
+The account that signs becomes the guardian. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/elysium.json` afterwards: the app opens its wallet page once a factory is named there.
+
+Status: tested here and simulated against mainnet, not reviewed by anyone outside. Get an external audit before inviting real deposits.

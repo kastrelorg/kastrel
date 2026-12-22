@@ -14,6 +14,7 @@ import {KastrelWallet} from "./KastrelWallet.sol";
  */
 contract KastrelWalletFactory {
     IPoolManager public immutable poolManager;
+    IPoolManager public immutable launchPoolManager;
     address public guardian;
     bool public paused;
     mapping(address owner => address wallet) public walletOf;
@@ -26,9 +27,10 @@ contract KastrelWalletFactory {
     error ZeroAddress();
     error AlreadyCreated();
 
-    constructor(IPoolManager poolManager_, address guardian_) {
-        if (address(poolManager_) == address(0) || guardian_ == address(0)) revert ZeroAddress();
+    constructor(IPoolManager poolManager_, IPoolManager launchPoolManager_, address guardian_) {
+        if (address(poolManager_) == address(0) || address(launchPoolManager_) == address(0) || guardian_ == address(0)) revert ZeroAddress();
         poolManager = poolManager_;
+        launchPoolManager = launchPoolManager_;
         guardian = guardian_;
         emit GuardianSet(guardian_);
     }
@@ -37,13 +39,13 @@ contract KastrelWalletFactory {
     function create(address owner) external returns (address wallet) {
         if (owner == address(0)) revert ZeroAddress();
         if (walletOf[owner] != address(0)) revert AlreadyCreated();
-        wallet = address(new KastrelWallet{salt: _salt(owner)}(owner, poolManager));
+        wallet = address(new KastrelWallet{salt: _salt(owner)}(owner, poolManager, launchPoolManager));
         walletOf[owner] = wallet;
         emit WalletCreated(owner, wallet);
     }
 
     function predict(address owner) external view returns (address) {
-        bytes32 codeHash = keccak256(abi.encodePacked(type(KastrelWallet).creationCode, abi.encode(owner, poolManager)));
+        bytes32 codeHash = keccak256(abi.encodePacked(type(KastrelWallet).creationCode, abi.encode(owner, poolManager, launchPoolManager)));
         return address(uint160(uint256(keccak256(abi.encodePacked(bytes1(0xff), address(this), _salt(owner), codeHash)))));
     }
 

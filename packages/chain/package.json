@@ -5,9 +5,18 @@
   "exports": "./src/index.ts",
   "scripts": {
     "test": "node --test \"test/*.test.ts\"",
-    "test:contracts": "forge test"
+    "test:contracts": "node --test test/solidity.test.ts",
+    "simulate": "node scripts/simulate.ts",
+    "deploy:factory": "node scripts/deploy.ts"
   },
   "dependencies": {
     "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "@ethereumjs/common": "^10.2.0",
+    "@ethereumjs/evm": "^10.2.0",
+    "@ethereumjs/statemanager": "^10.2.0",
+    "@ethereumjs/util": "^10.2.0",
+    "solc": "0.8.28"
   }
 }

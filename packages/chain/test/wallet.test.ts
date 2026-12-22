@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import {
   concat, decodeFunctionData, encodeAbiParameters, encodeEventTopics, hashTypedData, keccak256, padHex,
-  recoverTypedDataAddress, toEventSelector, toFunctionSelector, toHex, type Address, type Hex,
+  recoverTypedDataAddress, toHex, type Address, type Hex,
 } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
+import { build } from '../scripts/solidity.ts'
 import { FACTORY_ABI, WALLET_ABI } from '../src/abi.ts'
+import { POOL_MANAGERS } from '../src/elysium.ts'
 import {
   decodeWalletLog, minOut, NATIVE, poolId, poolKey, relayTypedData, sellsZero, spotOut, swapCall, WALLET_TOPICS,
 } from '../src/wallet.ts'
@@ -15,43 +16,18 @@ const KASTR = '0x00000000000000000000000000000000000000a1' as Address
 const HOOKS = '0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC' as Address
 const WALLET = '0x00000000000000000000000000000000000000c3' as Address
 
-/** Canonical signatures of the external functions, events and errors one contract declares. */
-function declared(file: string, contract: string) {
-  const src = readFileSync(new URL(`../contracts/${file}`, import.meta.url), 'utf8')
-  const body = src.slice(src.indexOf(`contract ${contract} `))
-  const canon = (params: string) =>
-    params.split(',').map(p => p.trim()).filter(Boolean)
-      .map(p => (p.split(/\s+/)[0] === 'PoolKey' ? '(address,address,uint24,int24,address)' : p.split(/\s+/)[0]))
-      .join(',')
-  const out = { functions: [] as string[], events: [] as string[], errors: [] as string[] }
-  for (const m of body.matchAll(/function\s+(\w+)\(([^)]*)\)([^{;]*)[{;]/g)) {
-    if (/\b(external|public)\b/.test(m[3])) out.functions.push(`${m[1]}(${canon(m[2])})`)
-  }
-  for (const m of body.matchAll(/event\s+(\w+)\(([^)]*)\);/g)) out.events.push(`${m[1]}(${canon(m[2].replace(/\bindexed\b/g, ''))})`)
-  for (const m of body.matchAll(/error\s+(\w+)\(([^)]*)\);/g)) out.errors.push(`${m[1]}(${canon(m[2])})`)
-  return out
-}
+/** Type, name and types of every entry; parameter names and state mutability are not part of the ABI on the wire. */
+const shape = (abi: readonly unknown[]) =>
+  (abi as { type: string; name?: string; inputs?: { type: string; indexed?: boolean; components?: { type: string }[] }[]; outputs?: { type: string }[] }[])
+    .filter(i => i.name)
+    .map(i => `${i.type} ${i.name}(${(i.inputs ?? []).map(p => `${p.components ? `(${p.components.map(c => c.type)})` : p.type}${p.indexed ? ' indexed' : ''}`)}) ${(i.outputs ?? []).map(o => o.type)}`)
+    .sort()
 
-function assertMirrors(abi: readonly unknown[], file: string, contract: string) {
-  const d = declared(file, contract)
-  const items = abi as { type: string; name: string }[]
-  const have = (type: string, selector: (x: never) => string) =>
-    new Set(items.filter(i => i.type === type).map(i => selector(i as never)))
-  const fns = have('function', toFunctionSelector)
-  const events = have('event', toEventSelector)
-  const errors = have('error', toFunctionSelector)
-  // a regex that stopped matching would otherwise pass by checking nothing
-  assert.ok(d.functions.length >= 4 && d.events.length >= 3 && d.errors.length >= 3, `parsed too little from ${file}`)
-  for (const f of d.functions) assert.ok(fns.has(toFunctionSelector(f)), `${contract}.${f} missing from the TS ABI`)
-  for (const e of d.events) assert.ok(events.has(toEventSelector(e)), `${contract} event ${e} differs in the TS ABI`)
-  for (const e of d.errors) assert.ok(errors.has(toFunctionSelector(e)), `${contract} error ${e} differs in the TS ABI`)
-}
-
-test('the TS ABIs match the functions, events and errors the Solidity declares', () => {
-  assertMirrors(WALLET_ABI, 'KastrelWallet.sol', 'KastrelWallet')
-  assertMirrors(FACTORY_ABI, 'KastrelWalletFactory.sol', 'KastrelWalletFactory')
+test('the TS ABIs are what the compiler says the contracts have', () => {
+  const { contracts } = build()
+  assert.deepEqual(shape(WALLET_ABI), shape(contracts.KastrelWallet.abi))
+  assert.deepEqual(shape(FACTORY_ABI), shape(contracts.KastrelWalletFactory.abi))
 })
-
 test('a pool key orders its currencies, so native HYPE is always currency0', () => {
   const a = poolKey(KASTR, NATIVE, 0, 200, HOOKS)
   const b = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
@@ -116,9 +92,9 @@ test('the minimum output is the quote less slippage, and never zero', () => {
 
 test('swap calldata sells the named currency', () => {
   const key = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
-  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(key, KASTR, 5n, 4n) })
+  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(POOL_MANAGERS[1], key, KASTR, 5n, 4n) })
   assert.equal(sellKastr.functionName, 'swap')
-  assert.deepEqual(sellKastr.args.slice(1), [false, 5n, 4n])
+  assert.deepEqual([sellKastr.args[0].toLowerCase(), ...sellKastr.args.slice(2)], [POOL_MANAGERS[1], false, 5n, 4n])
 })
 
 test('wallet logs decode into the three events the indexer reads, and nothing else', () => {

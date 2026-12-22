@@ -2,6 +2,7 @@
 pragma solidity 0.8.28;
 
 import {IUnlockCallback, PoolKey, SwapParams} from "../IPoolManager.sol";
+import {KastrelWallet} from "../KastrelWallet.sol";
 
 contract MockERC20 {
     mapping(address => uint256) public balanceOf;
@@ -13,7 +14,7 @@ contract MockERC20 {
         emit Transfer(address(0), to, amount);
     }
 
-    function transfer(address to, uint256 amount) external returns (bool) {
+    function transfer(address to, uint256 amount) public virtual returns (bool) {
         balanceOf[msg.sender] -= amount;
         balanceOf[to] += amount;
         emit Transfer(msg.sender, to, amount);
@@ -29,6 +30,7 @@ contract MockERC20 {
 contract MockPoolManager {
     uint256 public rate = 1e18;
     uint256 public skim;
+    uint256 public extra;
     address public locker;
     address public synced;
     uint256 public syncedBalance;
@@ -41,6 +43,11 @@ contract MockPoolManager {
 
     function setSkim(uint256 s) external {
         skim = s;
+    }
+
+    /// a hook that charges more than the amount asked for
+    function setExtra(uint256 e) external {
+        extra = e;
     }
 
     function unlock(bytes calldata data) external returns (bytes memory result) {
@@ -58,6 +65,7 @@ contract MockPoolManager {
         uint256 amountIn = uint256(-p.amountSpecified);
         uint256 out = (amountIn * rate) / 1e18;
         out -= (out * skim) / 1e18;
+        amountIn += extra;
         int128 a0 = p.zeroForOne ? -int128(int256(amountIn)) : int128(int256(out));
         int128 a1 = p.zeroForOne ? int128(int256(out)) : -int128(int256(amountIn));
         _account(key.currency0, a0);
@@ -105,5 +113,45 @@ contract MockPoolManager {
 contract StipendSender {
     function pay(address payable to) external payable {
         to.transfer(msg.value);
+    }
+}
+
+/// A token that calls the wallet back in the middle of its own transfer.
+contract EvilToken is MockERC20 {
+    KastrelWallet internal target;
+    address internal manager;
+    PoolKey internal key;
+    bool public tried;
+    bytes4 public why;
+
+    function arm(KastrelWallet wallet, address manager_, PoolKey calldata pool) external {
+        target = wallet;
+        manager = manager_;
+        key = pool;
+    }
+
+    function transfer(address to, uint256 amount) public override returns (bool) {
+        if (address(target) != address(0) && !tried) {
+            tried = true;
+            try target.swap(manager, key, false, 1 ether, 1) {}
+            catch (bytes memory reason) {
+                why = bytes4(reason);
+            }
+        }
+        return super.transfer(to, amount);
+    }
+}
+
+/// A multisig in miniature: valid when one named key signed.
+contract ContractOwner {
+    address internal immutable signer;
+
+    constructor(address signer_) {
+        signer = signer_;
+    }
+
+    function isValidSignature(bytes32 digest, bytes calldata sig) external view returns (bytes4) {
+        address who = ecrecover(digest, uint8(sig[64]), bytes32(sig[0:32]), bytes32(sig[32:64]));
+        return who == signer ? this.isValidSignature.selector : bytes4(0xffffffff);
     }
 }
