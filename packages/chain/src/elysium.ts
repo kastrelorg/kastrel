@@ -21,6 +21,8 @@ export const USDC = '0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65'
 
 /** Written by scripts/deploy.ts. Null until the factory is on chain, and nothing may show a deposit address before that. */
 export const FACTORY = deployed.factory as Address | null
+/** No wallet is older than this, so nobody has to search the chain from its first block. */
+export const FACTORY_BLOCK = BigInt(deployed.block ?? 0)
 
 /** The busiest HYPE/USDC pool: no hook, 0.3% fee, on the first manager. */
 export const HYPE_USDC: PoolKey = { currency0: zeroAddress, currency1: USDC, fee: 3000, tickSpacing: 60, hooks: zeroAddress }

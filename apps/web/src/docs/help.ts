@@ -35,11 +35,11 @@ export const helpPages: DocPage[] = [
     body: `
 ## Is this real money?
 
-No. Prices are real, the money is practice money. You can lose the practice balance and nothing else.
+The chart and the order ticket trade with practice money, on real prices. The [Wallet page](/app/wallet) is real: what you deposit and swap there is your own HYPE and USDC.
 
 ## Do I need a wallet or an account?
 
-No. Open [the chart](/app) and start.
+Not for the chart: [open it](/app) and start. You need a browser wallet, such as MetaMask or Rabby, only for swaps with [your own wallet](/docs/wallet).
 
 ## Is Kastrel an AI?
 
@@ -51,7 +51,7 @@ Do not count on it. [Our own test](/docs/backtest) found no setup that beats a c
 
 ## Can it trade by itself?
 
-No. It can suggest an order, and you approve every single one.
+No. It can suggest an order or a swap, and you approve every single one. A swap also needs your signature in your own wallet app.
 
 ## When does $KASTR launch?
 

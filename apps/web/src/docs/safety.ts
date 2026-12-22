@@ -1,42 +1,59 @@
 import { DEFAULT_GUARDS } from '@kastrel/paper-engine'
 import { pct } from '../lib/format.ts'
+import { MAX_COST } from '../lib/swap-rules.ts'
 import type { DocPage } from './page.ts'
 
 export const safetyPages: DocPage[] = [
   {
     slug: 'wallet',
     title: 'Wallet and security',
-    lead: 'A wallet that only you can empty, and an agent that can trade in it but never take.',
+    lead: 'A wallet that only you can empty. Kastrel can offer you a trade in it, and nothing happens until you sign.',
     body: `
 ## The idea
 
-Every user gets a wallet contract of their own on Elysium. It belongs to the key you connect. We hold no key to it. Today you can deposit and withdraw. Kastrel trading from it comes next, and only if you turn that on.
+Every user gets a wallet contract of their own on Elysium. It belongs to the key you connect, and we hold no key to it. You can deposit, swap between HYPE and USDC, and withdraw. This is real money, apart from the practice account.
 
 ## Using it
 
 1. **Connect** your browser wallet on the [Wallet page](/app/wallet), for example MetaMask or Rabby. The page adds the Elysium network for you.
 2. **Create** your wallet. That is one transaction, and you pay only the network fee, in HYPE.
 3. **Deposit** HYPE or USDC, from the page or by sending it to your address on the Elysium network. The address is shown on that page and nowhere else.
-4. **Withdraw** whenever you want. The page sends it back to the account that owns the wallet.
+4. **Swap** between HYPE and USDC. What you buy lands in the same wallet.
+5. **Withdraw** whenever you want. The page sends it back to the account that owns the wallet.
+
+Every deposit, swap and withdrawal is listed under **Activity**, read from the chain itself.
+
+## Before you sign a swap
+
+| Line | What it means |
+| **You get about** | The same swap, tried on the chain a moment ago without sending it. The pool's fee of 0.3% is in it. |
+| **At least** | Half a percent below that. If the price moves further, the contract cancels the swap and you keep what you had. |
+| **Cost against Hyperliquid** | What you lose compared with the live HYPE price there, with fee and price impact in it. Above ${pct(MAX_COST, 0)} the app refuses. |
+
+The pool is still small. A swap of a few hundred dollars barely moves it, a large one does, and the cost line shows it.
+
+## Asking Kastrel for a swap
+
+Once your wallet is connected, you can write "sell 0.5 of my HYPE for USDC" in the chat. Kastrel looks at the wallet, works out the same three lines and shows you a card. **Approve** opens your own wallet app, and only your signature there sends anything. It never offers a swap by itself.
 
 ## Who can do what
 
 | Action | You | Kastrel | The platform |
 | Withdraw | Always | Never | Never |
-| Swap one token for another | Yes | In pools you approve, up to a daily amount you set | Never |
-| Change limits and pools | Yes | Never | Never |
-| Stop the agent | Any time | No | Can pause every agent, cannot move funds |
+| Swap one token for another | Yes | Can offer one, you sign it | Never |
+| Give an agent a key of its own | Only you, and it is off | No | Never |
+| Stop Kastrel | Any time | No | Can pause agent keys, cannot move funds |
 
 ## Why the agent cannot take your money
 
-- Its key can call one function: swap. Nothing it can call sends anything out.
-- It can only use pools you approved, and what it buys goes back into the same wallet.
-- The daily amount is zero until you set one.
-- The contract compares the balances before and after, and cancels the swap if you got less than agreed.
+- It has no key to your wallet. Your own wallet app signs everything.
+- It has no tool that withdraws or sends. The only thing it can prepare is a swap inside your wallet.
+- What you buy goes back into the same wallet. The contract compares the balances before and after, and cancels the swap if you got less than agreed.
+- The contract also knows an agent key, for later. It is switched off. If you ever turn one on, it can only swap, in pools you approve, up to a daily amount you set.
 
 ## If something goes wrong
 
-**Kastrel's key leaks.** Whoever has it can only swap, in your approved pools, up to that day's amount. They could do that at a bad price, so the daily amount is the most you can lose per token per day. Set it low.
+**Kastrel is wrong, or somebody tricks it.** The worst it can do is show you a card for a swap you did not want. Read the card, and press **Decline**.
 
 **Your own key leaks.** Whoever has it owns the wallet, as with any wallet you hold yourself. We cannot reverse that.
 
@@ -76,12 +93,12 @@ We keep no copy of it. The other side of that: we cannot restore it. Clearing th
 | Hyperliquid | Prices, candles, the order book and trades. They see your IP address, as with any website. |
 | Our own server | The economic calendar, the big accounts and the public history. It gets no information about your account for those. |
 | Claude, through our server | Only when you use the chat. See below. |
-| Elysium | Only on the Wallet page: the balances of the account you connect. |
+| Elysium | On the Wallet page, and when you ask the chat about your wallet: balances, quotes and activity of the account you connect. |
 | Google Fonts | The typeface on the landing page only. |
 
 ## When you use the chat
 
-Your question goes through our server to Claude, by Anthropic, together with what Claude looks up to answer it: the chart you have open, and your practice positions, orders and recent trades. Anthropic handles it under its own terms and keeps it for a limited time.
+Your question goes through our server to Claude, by Anthropic, together with what Claude looks up to answer it: the chart you have open, and your practice positions, orders and recent trades. When you ask about your wallet, its HYPE and USDC balances go along too, never the address. Anthropic handles it under its own terms and keeps it for a limited time.
 
 Our server does not store the conversation. It is handed back to your browser and is gone when you close the page. To hold everyone to a fair share, the server counts questions per IP address, in memory only.
 
@@ -123,6 +140,10 @@ It says so itself, under its notes. Its setups do not beat a coin flip after fee
 
 - The price feed can stop. Orders wait then, and a price older than ${DEFAULT_GUARDS.maxQuoteAgeMs / 1000} seconds is not traded on.
 - The news calendar is a free source and can be late or missing.
+
+## Your wallet is real money
+
+Swaps there are final. HYPE can fall while you hold it, a small pool gives a worse price on a big swap, and a contract can have a mistake nobody found yet. Put in what you can afford to lose.
 
 ## Three habits that help
 

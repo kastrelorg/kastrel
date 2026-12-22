@@ -6,7 +6,7 @@ import rates from '../../../../docs/backtest/base-rates.json'
 import evidence from '../../../../docs/backtest/filter-evidence.json'
 import { account, cancelOrder, closePosition, equityNow, markOf, setStops, type Result } from './account.ts'
 import { addAlert } from './alerts.ts'
-import { askUser, buildOrder, cursor, decide, drawMark, limits, pinNote, placeForAgent, wait, type Outcome } from './agent.ts'
+import { askUser, buildOrder, cursor, decide, drawMark, limits, pinNote, placeForAgent, wait, walletSeen, type Outcome } from './agent.ts'
 import { INDICATORS, type IndicatorId } from './chart/indicators.ts'
 import { coinOf, price, reasonText } from './format.ts'
 import { calendar, ctxs, isCoin, rest, type Coin } from './live.ts'
@@ -68,6 +68,61 @@ function accountReport() {
 
 const notHere = async () => { throw new Error('not in this app') }
 
+const POOL_ID = 'HYPE-USDC'
+/** The wallet code brings viem along, so the chart only loads it when somebody asks about the wallet. */
+const walletCode = () => import('./wallet.ts')
+
+async function walletReport() {
+  const w = await walletCode()
+  const m = await w.recall()
+  if (!m?.wallet) {
+    walletSeen.set(undefined)
+    // a wallet that could not be read is not the same as no wallet
+    if (!m && w.trouble.get()) throw new Error(`the wallet could not be read: ${w.trouble.get()}`)
+    return { connected: !!m, wallet: 'none', next: m ? 'The user has to create a wallet on the Wallet page first.' : 'The user has to connect on the Wallet page first.' }
+  }
+  const usd = w.hypePrice()
+  const holds = { HYPE: w.whole(m.inside.HYPE, 'HYPE'), USDC: w.whole(m.inside.USDC, 'USDC') }
+  walletSeen.set({ ownerSigns: true, agentEnabled: false, paused: false, pools: [{ id: POOL_ID, tokens: ['HYPE', 'USDC'] }], balances: holds, capLeft: {} })
+  return {
+    connected: true, realMoney: true, holds, worthUsd: usd === null ? 'unknown, no live HYPE price' : +(holds.HYPE * usd + holds.USDC).toFixed(2),
+    pools: [{ id: POOL_ID, tokens: ['HYPE', 'USDC'], feePercent: 0.3, hyperliquidPrice: usd }],
+    signing: 'The user signs every swap in their own wallet app.',
+  }
+}
+
+const TOKEN_NAMES = ['HYPE', 'USDC'] as const
+async function offerSwap(input: Record<string, unknown>): Promise<Outcome> {
+  const w = await walletCode()
+  const m = w.me.get()
+  if (!m?.wallet) return { ok: false, text: 'There is no wallet connected.' }
+  const sell = TOKEN_NAMES.find(t => t === input.sell)
+  if (!sell) return { ok: false, text: 'Only HYPE and USDC can be swapped here.' }
+  const a = w.amountOf(String(input.amount), sell, w.most(m, 'swap', sell))
+  if ('why' in a) return { ok: false, text: a.why }
+  let q: Awaited<ReturnType<typeof w.quote>>
+  try {
+    q = await w.quote(m, sell, a.amount, Math.min(input.max_slippage_bps as number, 100))
+  } catch (e) {
+    return { ok: false, text: `No price for that swap: ${w.plainly(e)}` }
+  }
+  const dear = w.tooDear(q.cost)
+  if (dear) return { ok: false, text: dear }
+  const buy = w.buys(sell)
+  const what = `${w.show(q.amount, sell)} ${sell}`
+  return askUser({
+    tool: 'wallet_swap', input, title: `Swap ${what} for ${buy}`, text: input.reason as string, reason: 'owner_signs',
+    facts: [['You get about', `${w.show(q.gets, buy)} ${buy}`], ['At least', `${w.show(q.atLeast, buy)} ${buy}`], ['Cost against Hyperliquid', `${(q.cost * 100).toFixed(2)}%`]],
+    async go() {
+      const now = w.me.get()
+      if (now?.wallet !== m.wallet) return { ok: false, text: 'Another account is connected now, so I dropped that swap.' }
+      const r = await w.swap(now, q)
+      if ('got' in r) return { ok: true, text: `Swapped ${what} for ${w.show(r.got, buy)} ${buy} in your wallet.` }
+      return { ok: false, text: r.why, ...(r.unsure && { told: `It was sent, and it is not known yet whether it went through. The app told the user: ${r.why} Do not offer it again before get_wallet shows what happened.` }) }
+    },
+  })
+}
+
 const reads = makeServerTools({
   async candles(market, interval, limit) {
     const key = keyOf({ coin: coin(market), interval })
@@ -88,7 +143,7 @@ const reads = makeServerTools({
     }
   },
   account: async () => accountReport(),
-  wallet: notHere,
+  wallet: walletReport,
   kolFeed: notHere,
   positioning: bigAccounts,
   async setAlert(_, a) {
@@ -200,6 +255,7 @@ async function change(name: string, input: Record<string, unknown>, ask: string 
     if (!here()) return { ok: false, text: 'The user stopped this.' }
     return ask === null ? placeForAgent(o) : askUser({ tool: name, input: o, order: o, title: '', text: o.thesis, reason: ask, go: () => placeForAgent(o) })
   }
+  if (name === 'wallet_swap') return offerSwap(input)
   const why = input.reason as string
   const plan = (title: string, go: () => Outcome): Promise<Outcome> | Outcome => (ask === null ? go() : askUser({ tool: name, input, title, text: why, reason: ask, go }))
   if (name === 'cancel_order') {
@@ -224,5 +280,5 @@ async function change(name: string, input: Record<string, unknown>, ask: string 
 /** What the panel says while a read runs. */
 export const DOING: Record<string, string> = {
   get_market: 'Checking the market', get_candles: 'Loading candles', get_orderbook: 'Reading the order book', detect_structure: 'Looking for structure', get_indicators: 'Checking the indicators',
-  get_calendar: 'Checking the news', get_account: 'Looking at your account', get_positioning: 'Checking the big accounts', set_alert: 'Setting an alert', switch_view: 'Opening the chart', set_indicators: 'Changing the indicators',
+  get_calendar: 'Checking the news', get_account: 'Looking at your account', get_wallet: 'Looking at your wallet', wallet_swap: 'Getting a price', get_positioning: 'Checking the big accounts', set_alert: 'Setting an alert', switch_view: 'Opening the chart', set_indicators: 'Changing the indicators',
 }

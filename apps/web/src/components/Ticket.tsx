@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { BIG_CAPS, liquidationPrice, tierFor, worstOf } from '@kastrel/paper-engine'
 import { access, account, equityNow, openPosition, placeOrder, say } from '../lib/account.ts'
 import { placedByHand } from '../lib/agent.ts'
+import { decimal } from '../lib/amount.ts'
 import { num, price, reasonText, signedUsd, usd } from '../lib/format.ts'
 import { ctxs } from '../lib/live.ts'
 import { marginForRisk, outcome } from '../lib/sizing.ts'
@@ -19,8 +20,8 @@ const fromSlide = (s: number) => {
   return x < 20 ? Math.round(x) : x < 200 ? Math.round(x / 5) * 5 : Math.round(x / 50) * 50
 }
 const read = (s: string): number | undefined => {
-  const x = Number(s.replaceAll(',', '').trim())
-  return s.trim() && Number.isFinite(x) ? x : undefined
+  const x = decimal(s)
+  return x === null ? undefined : Number(x)
 }
 
 export function Ticket() {

@@ -4,6 +4,7 @@ import { memo, useState } from 'react'
 import { equity as equityOf, liquidationPrice, MARKETS, type Position } from '@kastrel/paper-engine'
 import { account, cancelOrder, closePosition, say, setStops, type Result } from '../lib/account.ts'
 import { alerts, removeAlert } from '../lib/alerts.ts'
+import { decimal } from '../lib/amount.ts'
 import { coinOf, num, pct, price, reasonText, signedPct, signedUsd, usd, when } from '../lib/format.ts'
 import { ctxs, type Coin } from '../lib/live.ts'
 import { sharing } from '../lib/share-card.ts'
@@ -79,7 +80,7 @@ const PositionRow = memo(function PositionRow({ p, open, toggle }: { p: Position
 })
 
 const text = (x: number | undefined) => (x === undefined ? '' : String(+x.toPrecision(7)))
-const read = (s: string) => (s.trim() ? Number(s.replaceAll(',', '')) : undefined)
+const read = (s: string) => (s.trim() ? Number(decimal(s) ?? NaN) : undefined)
 
 /** Everything a position can have done to it, in one line under it. */
 function Manage({ p, mark, pnl, done }: { p: Position; mark?: number; pnl: number | null; done(): void }) {

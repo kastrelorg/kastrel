@@ -21,11 +21,11 @@ export default function Wallet() {
           <thead><tr><th>Action</th><th>You</th><th>Kastrel</th><th>The platform</th></tr></thead>
           <tbody>
             <tr><td>Withdraw</td><td className="up">Always</td><td className="down">Never</td><td className="down">Never</td></tr>
-            <tr><td>Swap between tokens</td><td className="up">Yes</td><td className="caution">In pools you approve, up to a daily cap you set</td><td className="down">Never</td></tr>
+            <tr><td>Swap between tokens</td><td className="up">Yes</td><td className="caution">Can offer one, you sign it</td><td className="down">Never</td></tr>
             <tr><td>Stop Kastrel</td><td className="up">Any time</td><td className="down">No</td><td className="caution">Can pause every agent, cannot move funds</td></tr>
           </tbody>
         </table>
-        <p className="mute">What Kastrel buys stays in the same wallet. There is no function in the contract that lets it send money out. <a className="go" href="/docs/wallet">How it is built</a></p>
+        <p className="mute">What you buy stays in the same wallet. Only your key can send anything out of it. <a className="go" href="/docs/wallet">How it is built</a></p>
       </section>
     </main>
   )

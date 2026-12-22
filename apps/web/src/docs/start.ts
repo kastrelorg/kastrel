@@ -21,14 +21,13 @@ export const startPages: DocPage[] = [
 - **Trade with practice money.** You start with ${start}, and can go long or short with up to 2000x leverage. Size a trade from what you are willing to lose, drag stops on the chart, and set price alerts.
 - **Look back.** Your closed trades are listed with fees and funding taken off, day by day on a calendar, next to the public history of real Hyperliquid accounts.
 - **See the crowd.** [Stats](/app/stats) shows which side the big accounts are on, and where they get liquidated.
-- **Open a wallet of your own.** A contract on Elysium that takes HYPE and USDC, and that only you can withdraw from. [How it works](/docs/wallet)
+- **Trade from a wallet of your own.** A contract on Elysium that holds HYPE and USDC, swaps between them, and that only you can withdraw from. [How it works](/docs/wallet)
 
 The chart needs no account and no wallet. [Open it](/app) and it works.
 
 ## What comes next
 
 | Part | What it brings |
-| Kastrel in your wallet | Swaps from [your own wallet](/docs/wallet), in pools you approve and up to a daily amount you set. |
 | Seasons and rewards | The [rules](/docs/season) are there to read. The start date follows. |
 | $KASTR | Its contract address will be listed on [its own page](/docs/token) first. |
 | Sign-in | Your account on every device. Until then it is kept in your browser. |

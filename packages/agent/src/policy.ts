@@ -41,6 +41,11 @@ export interface AccountView {
  * refusal comes back as a reason the agent can explain, not as a reverted transaction.
  */
 export interface WalletView {
+  /**
+   * There is no agent signer: the owner signs every swap in their own wallet app. The contract puts no
+   * caps on its owner, so what holds here is that nothing goes through without them.
+   */
+  ownerSigns?: boolean
   /** the agent's signer is the wallet's operator */
   agentEnabled: boolean
   /** the platform's guardian has stopped every operator */
@@ -103,8 +108,8 @@ export function authorize(tool: ToolDef, input: Record<string, unknown>, limits:
     case 'wallet_swap': {
       const w = account.wallet
       if (!w) return deny('no_wallet')
-      if (w.paused) return deny('operators_paused')
-      if (!w.agentEnabled) return deny('agent_not_enabled')
+      if (!w.ownerSigns && w.paused) return deny('operators_paused')
+      if (!w.ownerSigns && !w.agentEnabled) return deny('agent_not_enabled')
       const pool = w.pools.find(p => p.id === input.pool)
       if (!pool) return deny('pool_not_allowed')
       const sell = input.sell as string
@@ -112,6 +117,7 @@ export function authorize(tool: ToolDef, input: Record<string, unknown>, limits:
       if (!pool.tokens.includes(sell)) return deny('token_not_in_pool')
       if (!(amount > 0)) return deny('zero_amount')
       if (amount > (w.balances[sell] ?? 0)) return deny('over_balance')
+      if (w.ownerSigns) return ask('owner_signs')
       if (amount > (w.capLeft[sell] ?? 0)) return deny('over_daily_cap')
       // the owner's allowance is the delegation: inside it, level 3 needs no tap
       return delegated ? allow : ask('needs_approval')

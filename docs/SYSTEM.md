@@ -9,7 +9,7 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 | Season rules and scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built, 21 tests |
 | Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 33 tests |
 | Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, 9 tests, results in [BACKTEST.md](BACKTEST.md) |
-| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | contracts written with a Foundry suite that has not been run yet; TypeScript side built, 8 tests |
+| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | built, on Elysium mainnet, 36 tests plus a simulation on live state |
 | Worker: market feed, single writer, KASTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
 | Web app | `apps/web` | preview built, 29 tests: chart, notes, practice account, public history, user docs. No sign-in, database, worker or Claude behind it yet, see "The preview" |
@@ -38,7 +38,7 @@ What `apps/web` runs today, until sign-in, the database and a hosted worker exis
 - **Prices** come from Hyperliquid straight into each browser (`src/lib/live.ts`), one socket per visitor.
 - **The practice account** runs the real venue from `packages/paper-engine` in the browser and is kept in localStorage. One tab holds it at a time. When it opens again, the candles it missed are replayed, so closing the tab never dodges a liquidation. Nothing in it counts for a season.
 - **The agent** is the rule-based read in `src/lib/read-chart.ts`: the same tool calls as the Claude loop, built from `detectStructure`, each one through `validate` and `authorize` and into the journal. Free chat needs `/api/agent`, which needs sign-in and a token budget per user first.
-- **Deposits are closed.** The wallet page shows no address at all.
+- **The wallet is live.** The page creates a wallet, deposits, swaps HYPE and USDC, and withdraws, each signed by the owner in their own wallet app. The chat can offer a swap (`wallet_swap`); the browser runs it, so the server never sees a signature or an address.
 - **The user docs** at `/docs` are text in `src/docs/*.ts`. Limits, fees, leverage steps, indicator names and backtest results are read from the packages when the site is built, so a page cannot keep an old number. `test/docs.test.ts` checks the links, the figures, and that the chat understands every phrase the docs promise. The search runs in the browser on `/docs/search.json`.
 - **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/wallet`, `GET /api/calendar`, `GET /api/public-history`.
 
@@ -279,7 +279,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or HYPE that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
 
-**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is on Elysium since 2026-12-22 (`packages/chain/deployments/elysium.json`), and the Wallet page creates wallets, deposits and withdraws. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
+**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is on Elysium since 2026-12-22 (`packages/chain/deployments/elysium.json`), and the Wallet page creates wallets, deposits, swaps and withdraws. Every swap is quoted by running it on the chain without sending it, carries a minimum 0.5% below that quote, and is refused when it costs more than 2% against Hyperliquid's HYPE price. No operator is set on any wallet, so the agent path of the contract is unused. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
 
 ## 7. Campaign
 

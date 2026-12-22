@@ -1,4 +1,4 @@
-import { authorize, DEFAULT_LIMITS, type AccountView, type Decision, type Limits } from '@kastrel/agent/policy'
+import { authorize, DEFAULT_LIMITS, type AccountView, type Decision, type Limits, type WalletView } from '@kastrel/agent/policy'
 import { toolByName } from '@kastrel/agent/tools'
 import { validate } from '@kastrel/agent/validate'
 import { DEFAULT_RULES } from '@kastrel/campaign'
@@ -34,10 +34,12 @@ export interface Approval {
   order?: OrderInput
   /** what is about to happen, for anything that is not a new order */
   title: string
+  /** the app's own numbers about it, never the model's */
+  facts?: [name: string, value: string][]
   text: string
   /** why it has to ask */
   reason: string
-  go(): Outcome
+  go(): Outcome | Promise<Outcome>
   madeAt: number
 }
 
@@ -52,6 +54,8 @@ export const busy = signal(false)
 export const doing = signal<string | null>(null)
 export const helpOpen = signal(false)
 export const approval = signal<Approval | null>(null)
+/** the user's wallet as last read from the chain; the code that reads it loads only when it is needed */
+export const walletSeen = signal<WalletView | undefined>(undefined)
 /** where the agent's cursor is: a chart point, or a part of the screen tagged data-agent-target */
 export const cursor = signal<{ target: string; at?: Point; say?: string } | null>(null)
 
@@ -141,6 +145,7 @@ function accountView(): AccountView {
     realizedToday: s.history.reduce((a, t) => (Math.floor(t.closedAt / 86_400_000) === today ? a + t.net : a), 0),
     // with no calendar there is no way to know a release is near, so act as if one is
     eventGuard: near ? { release: near.title, at: near.at } : cal.state === 'ready' ? undefined : { release: 'unknown, the calendar did not load', at: Date.now() },
+    wallet: walletSeen.get(),
   }
 }
 
@@ -154,6 +159,9 @@ const WHY: Record<string, string> = {
   margin_over_limit: 'That is over my margin limit.',
   too_many_positions: 'Three open positions is my limit.',
   daily_loss_stop: 'The account lost enough today that I stop opening trades.',
+  owner_signs: 'Real money, from your own wallet. After you approve, your wallet app asks you to sign.',
+  no_wallet: 'There is no wallet connected. Open the Wallet page first.',
+  over_balance: 'That is more than your wallet holds.',
 }
 const whyText = (code: string) => WHY[code] ?? reasonText(code)
 const plain = (input: object) => JSON.parse(JSON.stringify(input)) as Record<string, unknown>
@@ -189,7 +197,7 @@ export function askUser(a: Omit<Approval, 'madeAt'>): Promise<Outcome> {
   })
 }
 
-export function answerApproval(yes: boolean) {
+export async function answerApproval(yes: boolean) {
   const a = approval.get()
   if (!a) return
   const input = JSON.stringify(plain(a.input))
@@ -202,9 +210,26 @@ export function answerApproval(yes: boolean) {
   const again = authorize(toolByName.get(a.tool)!, plain(a.input), limits.get(), accountView())
   if (again.kind === 'deny') return settle({ ok: false, text: `I cannot do it any more. ${whyText(again.reason)}`, told: `Denied after approval: ${again.reason}.` })
   journal({ tool: a.tool, input, decision: 'approved', why: 'user' })
-  const o = a.go()
+  // off the screen before it starts: a second tap must not start it twice, and nothing may answer for it
+  const done = waiting
+  waiting = null
+  approval.set(null)
+  let o: Outcome
+  try {
+    const going = a.go()
+    if (going instanceof Promise) doing.set('Waiting for your wallet')
+    o = await going
+  } catch (e) {
+    console.error(e)
+    o = { ok: false, text: 'That did not work, and I cannot tell how far it got. Check before you try again.', told: 'It broke off halfway, and it is not known how far it got. The app told the user to check first.' }
+  }
+  // said here and not by the asker: real money may have moved after the user stopped listening
   if (o.ok) row('act', o.text)
-  settle(o)
+  else if (a.tool === 'wallet_swap') {
+    row('say', o.text)
+    o = { ...o, told: o.told ?? `It did not happen. The app already told the user why: ${o.text}` }
+  }
+  done?.(o)
 }
 
 /** The plan is already in the ticket, so an order sent from there settles it: approving it as well would open it twice. */

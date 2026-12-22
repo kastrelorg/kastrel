@@ -84,6 +84,7 @@ Before it answers it looks things up, and the line under the chat says what it i
 - the economic calendar
 - which side the [big accounts](/docs/stats#long-or-short) are on, and where they get liquidated
 - your practice account: positions, orders and closed trades
+- the balances of [your wallet](/docs/wallet), once you connected it
 
 ## What it can do for you
 
@@ -93,6 +94,7 @@ Before it answers it looks things up, and the line under the chat says what it i
 | Another chart or an indicator | It opens or shows it. |
 | An order | It fills in the ticket and shows you the plan. Nothing opens until you press **Approve**. |
 | Moving a stop, closing a part, cancelling an order | The same: it asks first, and says why. |
+| A swap in your wallet | It shows what you get, at least how much, and the cost. After **Approve** you sign it in your own wallet app. Real money. |
 
 An approval waits for two minutes. After that price has moved, and it has to look again.
 
@@ -167,6 +169,7 @@ Everything Kastrel tries to do is written to **Agent journal**, under the chart:
 ## What it can never do
 
 - Withdraw, send or transfer anything. There is no such tool, and a test fails if somebody adds one.
+- Swap in your wallet without your signature. It holds no key to it.
 - Change its own limits. A prompt can be talked out of a rule. These checks run outside it.
 - Turn itself back on after you stopped it.
 `,

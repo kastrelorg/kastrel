@@ -88,6 +88,15 @@ test('a wallet swap is refused, with a reason, for everything the contract would
   assert.equal(reason({ ...swap, sell: 'KASTR', amount: 1 }, wallet), 'over_daily_cap', 'no allowance set means none')
 })
 
+test('where the owner signs, a swap always asks, at every level and without an allowance', () => {
+  const own = { ...view, wallet: { ...wallet, ownerSigns: true, agentEnabled: false, paused: true, capLeft: {} } }
+  for (const level of [2, 3] as const) assert.deepEqual(authorize(t('wallet_swap'), swap, at(level), own), { kind: 'ask', reason: 'owner_signs' })
+  assert.deepEqual(authorize(t('wallet_swap'), { ...swap, amount: 11 }, at(3), own), { kind: 'deny', reason: 'over_balance' })
+  assert.deepEqual(authorize(t('wallet_swap'), { ...swap, pool: '0xother' }, at(3), own), { kind: 'deny', reason: 'pool_not_allowed' })
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(1), own), { kind: 'deny', reason: 'needs_level_2' })
+  assert.deepEqual(authorize(t('wallet_swap'), swap, at(3, { killSwitch: true }), own), { kind: 'deny', reason: 'kill_switch' })
+})
+
 test('trailing a stop is delegated, loosening it never is', () => {
   assert.deepEqual(authorize(t('set_stop'), { position_id: 'p1', stop_loss: 61000 }, at(3), view), { kind: 'allow' })
   assert.deepEqual(authorize(t('set_stop'), { position_id: 'p1', stop_loss: 59000 }, at(3), view), { kind: 'ask', reason: 'loosens_stop' })

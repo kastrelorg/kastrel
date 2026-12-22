@@ -77,10 +77,10 @@ function Log() {
                 <div><dt>Chance it gives itself</dt><dd>{Math.round(o.confidence * 100)}%</dd></div>
               </dl>
             </>
-          ) : <header><b>{plan.title}</b></header>}
+          ) : <><header><b>{plan.title}</b></header>{plan.facts && <dl>{plan.facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}</>}
           <p>{plan.text}</p>
           <small>{plan.reason}</small>
-          <div className="two"><button className="btn" onClick={() => answerApproval(false)}>Decline</button><button className="btn primary" onClick={() => answerApproval(true)}>Approve</button></div>
+          <div className="two"><button className="btn" onClick={() => void answerApproval(false)}>Decline</button><button className="btn primary" onClick={() => void answerApproval(true)}>Approve</button></div>
         </div>
       )}
       {now && !plan && <p className="row doing">{now}</p>}

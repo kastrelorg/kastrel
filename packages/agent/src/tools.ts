@@ -216,9 +216,13 @@ export const TOOLS: ToolDef[] = [
   },
 ]
 
-/** The practice app in the browser has no wallet and no followed traders yet, so it does not offer them. */
-const NOT_ON_WEB = ['get_wallet', 'get_kol_feed', 'wallet_swap']
-export const WEB_TOOLS = TOOLS.filter(t => !NOT_ON_WEB.includes(t.name))
+/** In the browser the user signs every swap themselves, so there is no allowance to talk about. */
+const WEB_WORDS: Record<string, string> = {
+  get_wallet: "The user's own Kastrel wallet on Elysium, real money and separate from the practice account: whether one is connected, how much HYPE and USDC is in it with the USD value, and the pool you can offer a swap in, with its price.",
+  wallet_swap: "Offer a swap between HYPE and USDC inside the user's Kastrel wallet. This is real money. The app checks the pool against the Hyperliquid price, shows the user what they get at least, and then they sign it in their own wallet app or decline. Call get_wallet first. Only when the user asked for a swap.",
+}
+/** Nobody can follow traders in the browser app yet, so it does not offer that feed. */
+export const WEB_TOOLS = TOOLS.filter(t => t.name !== 'get_kol_feed').map(t => ({ ...t, description: WEB_WORDS[t.name] ?? t.description }))
 
 export const toolByName = new Map(TOOLS.map(t => [t.name, t]))
 

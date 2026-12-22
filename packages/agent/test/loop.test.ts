@@ -116,7 +116,7 @@ test('with the account in the browser, every valid call goes there and nothing i
   const results = h.requests[1].messages.at(-1)!.content as { tool_use_id: string; is_error?: boolean }[]
   assert.deepEqual(results.map(r => [r.tool_use_id, !!r.is_error]), [['a', false], ['b', true], ['c', true]])
   const names = (h.requests[0] as unknown as { tools: { name: string }[] }).tools.map(t => t.name)
-  assert.ok(names.includes('get_positioning') && !names.some(n => n.includes('wallet')))
+  assert.ok(names.includes('get_positioning') && names.includes('wallet_swap') && !names.includes('get_kol_feed'))
 })
 
 test('a new message while calls are waiting closes them as not done', async () => {
