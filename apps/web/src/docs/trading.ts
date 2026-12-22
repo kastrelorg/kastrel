@@ -1,5 +1,6 @@
 import { BIG_CAPS, DEFAULT_GUARDS, liquidationPrice, tierFor } from '@kastrel/paper-engine'
 import { num, pct, REASONS, usd } from '../lib/format.ts'
+import { BIG_ACCOUNTS } from '../lib/positioning.ts'
 import { rows, type DocPage } from './page.ts'
 
 const m = BIG_CAPS.BTC
@@ -168,6 +169,51 @@ The public list is not a ranking and not advice. A week is short, and a large ac
 ## Not built yet
 
 Share cards for X and Telegram, alerts when someone you follow trades, and copying a trade as a suggestion for your own account.
+`,
+  },
+  {
+    slug: 'stats',
+    title: 'Stats',
+    lead: 'The whole Hyperliquid market on one page, and how your own trading adds up.',
+    body: `
+## Market
+
+[Stats](/app/stats) reads every perp on Hyperliquid's main market. Prices, volume and funding refresh every 30 seconds while the page is open.
+
+| Number | What it means |
+| Volume, 24h | Dollars traded across every market in the last 24 hours. |
+| Open interest | Dollars held in open positions right now, at the mark price. |
+| Big accounts, long | The share of what the big accounts hold that is long. See below. |
+| Funding, per year | The hourly funding of every market, weighted by open interest and shown per year. Above zero, longs pay shorts. |
+
+## Long or short
+
+Every long on an exchange has a short on the other side, so the market as a whole is always half long and half short. What does tell you something is **which side the big accounts chose**.
+
+The page reads the ${BIG_ACCOUNTS} largest accounts that traded on Hyperliquid in the last 30 days and adds up their positions. You see the split overall and per coin, how many accounts are on each side, their leverage weighted by size, and their open profit or loss. The server reads them again every 5 minutes.
+
+- The very largest accounts on Hyperliquid are bridges and treasuries that never trade. Only accounts with volume in the last 30 days count.
+- Hyperliquid's own vault, HLP, is left out. Its job is to take the other side of trades, so it would only mirror everyone else.
+- Some big accounts hedge coins they hold elsewhere. A short is not always a bet on a fall.
+- If some accounts could not be read, the page says how many. The split then covers only the ones that answered.
+
+## Volume by market
+
+Every market, biggest volume first, with price, the move over 24 hours, volume, open interest, funding and the highest leverage Hyperliquid allows. Click a column name to sort by it, and again to turn the order around. **Chart** opens the coins Kastrel charts. The bar shows volume against the busiest market, and the number next to it is that market's share of all volume.
+
+## Moves and funding
+
+- **Biggest moves** lists the five markets up most and down most over 24 hours. Markets with less than $1M of volume are left out, because a thin market jumps on nothing.
+- **Funding** lists where longs pay the most and where shorts pay the most, on markets with at least $1M open. A side that pays a lot is crowded. About +11% a year is the resting rate on all three exchanges: what longs pay when neither side is crowded.
+- The Binance and Bybit columns are the next rate on those exchanges as Hyperliquid reports it. They charge every 8 hours and Hyperliquid every hour, so every rate is shown per year to compare. **Not listed** means that exchange does not trade the coin.
+
+## Yours
+
+The Yours tab adds up the practice trades kept in this browser: volume, trades, the share you won, and your net. Then the same split long against short, trades you opened against trades the agent opened, and per market. At the bottom are the average win and loss, the profit factor (money won for every dollar lost), your leverage weighted by margin, fees and funding, and your best and worst trade.
+
+Volume counts opening and closing, the way a [season](/docs/season) measures it.
+
+> None of these numbers say where price goes next. They tell you where the crowd stands, and the crowd is often wrong.
 `,
   },
 ]

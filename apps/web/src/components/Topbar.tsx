@@ -8,7 +8,7 @@ import { useSignal } from '../lib/signal.ts'
 import { useEquity } from '../lib/use-equity.ts'
 import { Logo } from './icons.tsx'
 
-const PAGES = [['/app', 'Trade'], ['/app/history', 'History'], ['/app/season', 'Season'], ['/app/wallet', 'Wallet']] as const
+const PAGES = [['/app', 'Trade'], ['/app/stats', 'Stats'], ['/app/history', 'History'], ['/app/season', 'Season'], ['/app/wallet', 'Wallet']] as const
 const LINK = { connecting: 'Connecting', live: 'Live', down: 'Reconnecting' }
 
 export function Topbar() {

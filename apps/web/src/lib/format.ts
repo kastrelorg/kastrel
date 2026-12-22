@@ -22,6 +22,7 @@ const minus = '\u2212'
 export const usd = (x: number, d = 2) => `${x < 0 ? minus : ''}$${nf(d).format(Math.abs(x))}`
 export const usdCompact = (x: number) => `${x < 0 ? minus : ''}$${compact(Math.abs(x))}`
 export const signedUsd = (x: number) => `${x > 0 ? '+' : ''}${usd(x)}`
+export const signedUsdCompact = (x: number) => `${x > 0 ? '+' : ''}${usdCompact(x)}`
 export const pct = (x: number, d = 2) => `${x < 0 ? minus : ''}${nf(d).format(Math.abs(x) * 100)}%`
 export const signedPct = (x: number, d = 2) => `${x > 0 ? '+' : ''}${pct(x, d)}`
 

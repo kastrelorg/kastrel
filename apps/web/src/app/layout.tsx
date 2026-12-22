@@ -5,6 +5,7 @@ import '../styles/base.css'
 import '../styles/chart.css'
 import '../styles/trade.css'
 import '../styles/pages.css'
+import '../styles/stats.css'
 
 const sans = Google_Sans_Flex({ subsets: ['latin'], axes: ['opsz'], variable: '--font-sans' })
 
