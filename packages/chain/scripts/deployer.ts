@@ -5,13 +5,15 @@ import { join } from 'node:path'
 import { formatEther, getAddress, isAddress, keccak256, parseEther, type Address, type Hex } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { ELYSIUM, FACTORY } from '../src/elysium.ts'
+import { bridge, hyperEvm } from './bridge.ts'
 import { client, initCode, verify } from './factory.ts'
 
 /*
  * A throwaway account for the one transaction that deploys the factory. Windows only.
  *
  *   node scripts/deployer.ts create                      makes the key once, prints the address to fund
- *   node scripts/deployer.ts status                      address, balance, what the deployment costs now
+ *   node scripts/deployer.ts status                      address, balances, what the deployment costs now
+ *   node scripts/deployer.ts bridge [0.01]               HYPE from HyperEVM to Elysium, same address
  *   node scripts/deployer.ts deploy [--guardian 0x...]   sends it and checks the result
  *
  * The key lives outside the repo, encrypted by Windows for this user on this computer (DPAPI), and is
@@ -62,8 +64,8 @@ async function plan(from: Address, guardian: Address) {
 
 async function status() {
   const { address } = account()
-  const p = await plan(address, address)
-  console.log(`Address  ${address}\nBalance  ${formatEther(p.balance)} HYPE\nCosts    ${formatEther(p.most)} HYPE at most\n${p.balance >= p.most ? 'Enough to deploy.' : 'Not enough yet.'}`)
+  const [p, waiting] = await Promise.all([plan(address, address), hyperEvm.getBalance({ address })])
+  console.log(`Address  ${address}\nHyperEVM ${formatEther(waiting)} HYPE\nElysium  ${formatEther(p.balance)} HYPE\nCosts    ${formatEther(p.most)} HYPE at most\n${p.balance >= p.most ? 'Enough to deploy.' : 'Not enough yet.'}`)
 }
 
 async function deploy(guardian?: string) {
@@ -96,8 +98,9 @@ const [what, flag, value] = process.argv.slice(2)
 try {
   if (what === 'create') create()
   else if (what === 'status') await status()
+  else if (what === 'bridge' && /^(0?\.\d{1,18}|[1-9]\d{0,2}(\.\d{1,18})?)$/.test(flag ?? '0.01')) await bridge(account(), parseEther(flag ?? '0.01'))
   else if (what === 'deploy' && (flag === undefined || (flag === '--guardian' && value))) await deploy(value)
-  else throw new Error('Use: create, status, or deploy [--guardian 0x...]')
+  else throw new Error('Use: create, status, bridge [amount], or deploy [--guardian 0x...]')
 } catch (e) {
   console.error((e as { shortMessage?: string }).shortMessage ?? (e as Error).message)
   process.exitCode = 1

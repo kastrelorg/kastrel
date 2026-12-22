@@ -33,6 +33,7 @@ What it guards against:
 | `scripts/simulate.ts` | the life of a wallet against Elysium's live pools, inside one `eth_call` |
 | `scripts/factory.ts` | the deployment itself: init code, the byte for byte check of what landed, writing `deployments/elysium.json` |
 | `scripts/deploy.ts` | deploys the factory from your browser wallet |
+| `scripts/bridge.ts` | HYPE from HyperEVM to Elysium through the chain's own bridge |
 | `scripts/deployer.ts` | the same from a throwaway account kept outside the repo, encrypted by Windows |
 | `src/abi.ts` | the ABIs, checked by a test against the compiler's own output |
 | `src/wallet.ts` | pool keys and ids, swap direction, spot quote and minimum output, swap and withdraw calldata, relay typed data, event decoding for the indexer |
@@ -58,7 +59,8 @@ Without a browser wallet at hand, on Windows:
 
 ```
 pnpm run deployer create    # makes a throwaway account, prints the address to fund
-pnpm run deployer status    # balance and cost
+pnpm run deployer status    # balances and cost
+pnpm run deployer bridge    # when the HYPE came in on HyperEVM: moves 0.01 to Elysium
 pnpm run deployer deploy --guardian 0x...
 ```
 
