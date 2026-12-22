@@ -24,6 +24,31 @@ export interface MyStats {
 /** Opening and closing both count, the way the season measures volume. */
 export const volumeOf = (t: ClosedTrade) => t.qty * (t.entry + t.exit)
 
+export interface Day { net: number; trades: number }
+
+/** Net result per UTC day a trade closed on, keyed like 2026-12-22. */
+export function byDay(history: ClosedTrade[]): Map<string, Day> {
+  const out = new Map<string, Day>()
+  for (const t of history) {
+    const key = new Date(t.closedAt).toISOString().slice(0, 10)
+    const d = out.get(key) ?? { net: 0, trades: 0 }
+    out.set(key, { net: d.net + t.net, trades: d.trades + 1 })
+  }
+  return out
+}
+
+/** The days of a month in weeks that start on Monday, with null where another month's days would be. */
+export function monthGrid(year: number, month: number): (string | null)[] {
+  const lead = (new Date(Date.UTC(year, month, 1)).getUTCDay() + 6) % 7
+  const days = new Date(Date.UTC(year, month + 1, 0)).getUTCDate()
+  const cells: (string | null)[] = [
+    ...Array.from({ length: lead }, () => null),
+    ...Array.from({ length: days }, (_, i) => new Date(Date.UTC(year, month, i + 1)).toISOString().slice(0, 10)),
+  ]
+  while (cells.length % 7) cells.push(null)
+  return cells
+}
+
 function slice(rows: ClosedTrade[]): Slice {
   const n = rows.length
   const sum = (f: (t: ClosedTrade) => number) => rows.reduce((a, t) => a + f(t), 0)

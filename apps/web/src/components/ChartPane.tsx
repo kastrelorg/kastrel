@@ -2,8 +2,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { INTERVAL_MS, chartMarkers, type Candle } from '@kastrel/market'
 import { liquidationPrice } from '@kastrel/paper-engine'
-import { access, account } from '../lib/account.ts'
-import { approval, greet, stopRun } from '../lib/agent.ts'
+import { access, account, say } from '../lib/account.ts'
+import { approval, greet, stopRead } from '../lib/agent.ts'
+import { addAlert, alerts } from '../lib/alerts.ts'
+import { drop, dragText } from '../lib/chart-orders.ts'
 import type { Project } from '../lib/chart/drawings.ts'
 import { GROUPS, INDICATORS, PERCENT, type IndicatorId } from '../lib/chart/indicators.ts'
 import { Stage, type Hover, type PriceLine } from '../lib/chart/stage.ts'
@@ -14,12 +16,13 @@ import { calendar, INTERVALS, watchCandles, type CandleFeed } from '../lib/live.
 import { addMark, board, checkNotes, clearAll, openNote, removeItem, selected, visible, type Mark } from '../lib/marks.ts'
 import type { Point } from '../lib/read-chart.ts'
 import { useSignal } from '../lib/signal.ts'
-import { indicators, keyOf, marketId, now, showMarks, showNews, view } from '../lib/view.ts'
+import { indicators, keyOf, marketId, now, showMarks, showNews, tool as toolSignal, view, type Tool } from '../lib/view.ts'
+import { keysOpen } from './Hotkeys.tsx'
 import { Icon } from './icons.tsx'
 import { placeNotes, NoteLayer } from './NoteLayer.tsx'
 import { NewsLayer, placeNews } from './NewsLayer.tsx'
 
-type Tool = 'cursor' | 'trendline' | 'level' | 'zone' | 'fib' | 'note'
+
 const TOOLS: { id: Tool; name: string; icon: React.ReactNode; hint: string }[] = [
   { id: 'cursor', name: 'Select', icon: Icon.cursor, hint: '' },
   { id: 'trendline', name: 'Trend line', icon: Icon.trend, hint: 'Click where the line starts, then where it ends.' },
@@ -27,6 +30,7 @@ const TOOLS: { id: Tool; name: string; icon: React.ReactNode; hint: string }[] =
   { id: 'zone', name: 'Zone', icon: Icon.zone, hint: 'Click one corner of the zone, then the other.' },
   { id: 'fib', name: 'Fib retracement', icon: Icon.fib, hint: 'Click where the move starts, then where it ends.' },
   { id: 'note', name: 'Note', icon: Icon.note, hint: 'Click the candle your note is about.' },
+  { id: 'alert', name: 'Price alert', icon: Icon.bell, hint: 'Click the price you want to hear about.' },
 ]
 const label = (i: string) => i.replace('d', 'D')
 
@@ -49,7 +53,8 @@ export function ChartPane() {
   const layer = useRef<HTMLDivElement>(null)
   const stage = useRef<Stage | null>(null)
   const legend = useRef<HTMLDivElement>(null)
-  const [tool, setTool] = useState<Tool>('cursor')
+  const tool = useSignal(toolSignal)
+  const waiting = useSignal(alerts)
   const [fold, setFold] = useState<boolean | null>(null)
   const [composer, setComposer] = useState<Point | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
@@ -90,12 +95,13 @@ export function ChartPane() {
     stage.current?.setMarks(marksRef.current, selected.get(), m)
   }, [])
 
-  const pick = useCallback((t: Tool) => {
+  // a tool picked here, by a key or by nothing at all starts clean
+  useEffect(() => {
     draft.current = null
     setComposer(null)
-    setTool(t)
     drawDraft()
-  }, [drawDraft])
+    if (stage.current) stage.current.canDrag = tool === 'cursor'
+  }, [tool, drawDraft, key])
 
   // one chart and one candle feed per market and interval
   useEffect(() => {
@@ -107,11 +113,13 @@ export function ChartPane() {
     let lastBar = 0
     setState('loading')
     setFirstCandle(0)
-    stopRun()
+    stopRead()
 
     const st = new Stage(el, decimalsOf(market), barMs, {
       hover: h => writeLegend(legend.current, market, h),
       frame: place,
+      dragging: dragText,
+      dropped: drop,
       needOlder: () => void feed?.older().then(more => !more && st.noOlder()),
       move(p) {
         if (!p || !draft.current) return
@@ -126,13 +134,18 @@ export function ChartPane() {
           return
         }
         if (t === 'note') return setComposer(p)
+        if (t === 'alert') {
+          const r = addAlert({ market, price: +p.price.toFixed(decimalsOf(market)), by: 'user' })
+          say(r.ok ? `Alert set at ${price(market, r.alert.price)}. It rings while Kastrel is open.` : r.why, r.ok ? 'plain' : 'bad')
+          return toolSignal.set('cursor')
+        }
         if (t === 'level') addMark('user', market, v.interval, { kind: 'level', points: [p], label: '', tone: 'neutral', basis: 'manual' })
         else if (!draft.current) {
           draft.current = { from: p, to: p }
           return
         } else addMark('user', market, v.interval, { kind: t, points: [draft.current.from, p], label: '', tone: 'neutral', basis: 'manual' })
         draft.current = null
-        setTool('cursor')
+        toolSignal.set('cursor')
       },
     })
     stage.current = now.stage = st
@@ -199,25 +212,28 @@ export function ChartPane() {
   const lines = useMemo(() => {
     const out: PriceLine[] = []
     for (const p of s.positions.filter(p => p.market === market).slice(-3)) {
-      out.push({ id: `${p.id}e`, price: p.entry, color: C.ink, title: `${p.side === 'long' ? 'Long' : 'Short'} ${num(p.leverage, 0)}x` })
-      if (p.stopLoss !== undefined) out.push({ id: `${p.id}s`, price: p.stopLoss, color: C.down, title: 'Stop', dashed: true })
-      if (p.takeProfit !== undefined) out.push({ id: `${p.id}t`, price: p.takeProfit, color: C.up, title: 'Target', dashed: true })
+      out.push({ id: `e:${p.id}`, price: p.entry, color: C.ink, title: `${p.side === 'long' ? 'Long' : 'Short'} ${num(p.leverage, 0)}x`, drag: true })
+      if (p.stopLoss !== undefined) out.push({ id: `s:${p.id}`, price: +p.stopLoss.toPrecision(7), color: C.down, title: p.trail === undefined ? 'Stop' : 'Trailing stop', dashed: true, drag: true })
+      if (p.takeProfit !== undefined) out.push({ id: `t:${p.id}`, price: p.takeProfit, color: C.up, title: 'Target', dashed: true, drag: true })
       const liq = liquidationPrice(p.side, p.entry, p.qty, p.margin, p.leverage)
-      if (liq > 0) out.push({ id: `${p.id}l`, price: +liq.toPrecision(7), color: C.warn, title: 'Liq.', dashed: true })
+      if (liq > 0) out.push({ id: `l:${p.id}`, price: +liq.toPrecision(7), color: C.warn, title: 'Liq.', dashed: true })
     }
-    for (const o of s.orders.filter(o => o.market === market).slice(-5)) out.push({ id: o.id, price: o.trigger, color: C.mute, title: `${o.kind === 'limit' ? 'Limit' : 'Stop'} ${o.side}`, dashed: true })
-    if (plan?.input.market === market) {
-      out.push({ id: 'plan-s', price: plan.input.stop_loss, color: C.down, title: 'Plan stop', dashed: true })
-      out.push({ id: 'plan-t', price: plan.input.take_profit, color: C.up, title: 'Plan target', dashed: true })
+    for (const o of s.orders.filter(o => o.market === market).slice(-5)) out.push({ id: `o:${o.id}`, price: o.trigger, color: C.mute, title: `${o.kind === 'limit' ? 'Limit' : 'Stop'} ${o.side}`, dashed: true, drag: true })
+    for (const a of waiting.filter(a => a.market === market && !a.firedAt).slice(0, 8)) out.push({ id: `a:${a.id}`, price: a.price, color: C.faint, title: 'Alert', dashed: true, drag: true })
+    const o = plan?.order
+    if (o?.market === market) {
+      if (o.price !== undefined) out.push({ id: 'plan-e', price: o.price, color: C.ink, title: 'Plan entry', dashed: true })
+      out.push({ id: 'plan-s', price: o.stop_loss, color: C.down, title: 'Plan stop', dashed: true })
+      if (o.take_profit !== undefined) out.push({ id: 'plan-t', price: o.take_profit, color: C.up, title: 'Plan target', dashed: true })
     }
     return out
-  }, [s.positions, s.orders, plan, market])
+  }, [s.positions, s.orders, waiting, plan, market])
   useEffect(() => stage.current?.setPriceLines(lines), [lines, key, attempt])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        pick('cursor')
+        toolSignal.set('cursor')
         openNote.set(null)
         selected.set(null)
       } else if ((e.target as HTMLElement).closest('input, textarea')) return
@@ -225,7 +241,7 @@ export function ChartPane() {
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
-  }, [pick])
+  }, [])
 
   const pane = useRef<HTMLElement>(null)
   const hint = TOOLS.find(t => t.id === tool)!.hint
@@ -241,12 +257,13 @@ export function ChartPane() {
         <button className="bar-btn" aria-pressed={news} title="Economic releases on the time axis" onClick={() => showNews.set(!news)}>{Icon.globe}<span>News</span></button>
         <i className="grow" />
         <Utc />
+        <button className="bar-btn keys-btn" title="Keyboard shortcuts" aria-label="Keyboard shortcuts" onClick={() => keysOpen.set(true)}>{Icon.keys}</button>
         <button className="bar-btn" title="Reset the view" aria-label="Reset the view" onClick={() => stage.current?.reset()}>{Icon.reset}</button>
         <button className="bar-btn" title="Full screen" aria-label="Full screen" onClick={() => void (document.fullscreenElement ? document.exitFullscreen() : pane.current?.requestFullscreen())}>{Icon.full}</button>
       </div>
 
       <div className="rail" role="toolbar" aria-label="Drawing tools" aria-orientation="vertical">
-        {TOOLS.map(t => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={tool === t.id} onClick={() => pick(t.id)}>{t.icon}</button>)}
+        {TOOLS.map(t => <button key={t.id} title={t.name} aria-label={t.name} aria-pressed={tool === t.id} onClick={() => toolSignal.set(t.id)}>{t.icon}</button>)}
         <i className="sep" />
         <button title={marksOn ? 'Hide drawings and notes' : 'Show drawings and notes'} aria-label="Show drawings and notes" aria-pressed={!marksOn} onClick={() => showMarks.set(!marksOn)}>{marksOn ? Icon.eye : Icon.eyeOff}</button>
         <RemoveButton market={market} sel={sel} count={marks.length + notes.length} />
@@ -263,7 +280,7 @@ export function ChartPane() {
         <div className="layer" ref={layer}>
           <NewsLayer markers={markers} onPlace={place} />
           <NoteLayer notes={notes} market={market} interval={v.interval} composer={composer} onPlace={place}
-            onDone={() => { setComposer(null); setTool('cursor') }} />
+            onDone={() => { setComposer(null); toolSignal.set('cursor') }} />
         </div>
         {hint && !composer && <div className="hint-pill">{hint} <kbd>Esc</kbd> to stop.</div>}
         {state === 'loading' && <div className="cover"><span className="loader">Loading candles</span></div>}

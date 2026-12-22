@@ -1,7 +1,8 @@
 'use client'
 import { useEffect } from 'react'
 import { access, behind, startAccount, toast } from '../lib/account.ts'
-import { loadLimits } from '../lib/agent.ts'
+import { loadLimits, row } from '../lib/agent.ts'
+import { lineOf, startAlerts } from '../lib/alerts.ts'
 import { link, loadCalendar, startLive } from '../lib/live.ts'
 import { boardError, loadBoard } from '../lib/marks.ts'
 import { useSignal } from '../lib/signal.ts'
@@ -16,6 +17,7 @@ export function boot() {
   loadLimits()
   startLive()
   startAccount()
+  startAlerts(a => row('say', `Your alert rang: ${lineOf(a)}.`))
   void loadCalendar()
 }
 

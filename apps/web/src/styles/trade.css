@@ -93,6 +93,7 @@
 .log::before { content: ''; position: sticky; z-index: 1; top: -12px; flex: none; height: 20px; margin: -12px 0 -16px; background: linear-gradient(var(--panel), transparent); pointer-events: none; }
 .log .row { font-size: 13px; line-height: 1.46; color: var(--soft); animation: show .25s ease-out; }
 .log .user { align-self: flex-end; padding: 5px 12px; border-radius: 12px; background: #f4efe9; color: #1b130c; }
+.log .say { white-space: pre-wrap; overflow-wrap: anywhere; } .log .doing { color: var(--mute); font-size: 12px; animation: breathe 1s ease-in-out infinite alternate; }
 .log .act { color: var(--mute); font-size: 12px; } .log .stop { color: var(--down); }
 .row.note { display: flex; gap: 8px; text-align: left; color: var(--ink); } .row.note svg { flex: none; width: 15px; height: 15px; margin-top: 2px; color: var(--accent); } .row.note:hover span { text-decoration: underline; text-underline-offset: 3px; }
 .approve { flex: none; padding: 13px; border-radius: 13px; background: linear-gradient(180deg, #33241a, #1c1611 64px); box-shadow: inset 0 1px 0 rgb(255 220 174 / .5), inset 0 0 0 1px var(--line-2); animation: rise .25s var(--out); }
@@ -122,9 +123,16 @@ table.data { width: 100%; border-collapse: collapse; white-space: nowrap; }
 .data .clip { max-width: 360px; overflow: hidden; text-overflow: ellipsis; color: var(--faint); text-align: left; }
 .positions td:last-child { position: sticky; right: 0; background: linear-gradient(90deg, transparent, var(--panel) 14px); }
 .positions .by { display: inline-block; margin-left: 5px; vertical-align: -2px; }
-@container bottom (max-width: 860px) { .positions th, .positions td { padding-inline: 6px; } .positions .away { display: none; } }
+@container bottom (max-width: 860px) { .positions th, .positions td { padding-inline: 6px; } .positions .away, .positions :is(th, td):nth-child(4) { display: none; } }
 .go { font: inherit; transition: color .12s; } .go:hover { color: var(--accent); }
-.stops { display: flex; gap: 4px; } .stops input { width: 84px; padding: 2px 8px; border: 0; border-radius: 7px; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-2); }
+.acts { display: inline-flex; gap: 4px; }
+.manage td { padding: 0; border-top: 0; text-align: left; } .manage td:first-child { padding: 0 16px 10px; position: static; background: none; }
+.manage-in { position: sticky; left: 16px; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; max-width: calc(100cqw - 32px); padding: 8px 12px; border-radius: 10px; background: rgb(240 162 76 / .07); animation: show .16s ease-out; }
+.manage form, .parts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; } .parts { gap: 4px; } .parts .mute { margin-right: 4px; }
+.manage label { display: flex; align-items: center; gap: 6px; color: var(--mute); }
+.manage input { width: 74px; padding: 2px 8px; border: 0; border-radius: 7px; outline: 0; background: var(--well); box-shadow: inset 0 0 0 1px var(--line-2); color: var(--ink); } .manage input:focus { box-shadow: inset 0 0 0 1px rgb(240 162 76 / .6); } .manage .narrow-in { width: 56px; }
+.icon-btn { display: inline-grid; place-items: center; width: 24px; height: 20px; color: var(--faint); vertical-align: middle; transition: color .12s; } .icon-btn svg { width: 14px; height: 14px; } .icon-btn:hover { color: var(--accent); }
+.risk { display: flex; align-items: center; gap: 4px; margin: 9px 2px 0; color: var(--mute); font-size: 12px; } .risk span { margin-right: auto; } .risk .mini { padding: 2px 9px; }
 
 @media (max-width: 1380px) { .stats div:nth-child(2), .stats div:nth-child(4) { display: none; } }
 @media (min-width: 1181px) and (max-width: 1320px) { .trade { grid-template-columns: 276px minmax(0, 1fr) 268px; } }
@@ -138,5 +146,5 @@ table.data { width: 100%; border-collapse: collapse; white-space: nowrap; }
 @media (max-width: 720px) {
   .side { grid-template-columns: 1fr; } .tabs { overflow-x: auto; scrollbar-width: none; } .tabs > * { flex: none; white-space: nowrap; }
   .tabs button[aria-selected=true]::after { bottom: 0; }
-  .field input, .chatbox input { font-size: 16px; } .tabs .more { display: none; }
+  .field input, .chatbox input, .manage input { font-size: 16px; } .tabs .more { display: none; }
 }

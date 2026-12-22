@@ -8,6 +8,7 @@ import { loadPositioning } from '../lib/positioning.ts'
 import { usePoll } from '../lib/use-poll.ts'
 import { view } from '../lib/view.ts'
 import { CrowdCard } from './CrowdCard.tsx'
+import { LiqCard } from './LiqCard.tsx'
 
 /** A move or a funding rate on a market this thin says nothing about the market. */
 const MIN_VOLUME = 1_000_000
@@ -62,6 +63,7 @@ export function MarketStats() {
         {m.failed && <span className="warn"> The last refresh failed; these numbers are from then.</span>}
       </p>
       <CrowdCard p={p} />
+      {p.data && <LiqCard data={p.data} rows={rows} />}
       <VolumeTable rows={rows} total={t.volume} funding={f.data} />
       <div className="split">
         <Movers rows={rows} />

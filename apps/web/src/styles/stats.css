@@ -25,6 +25,11 @@
 .split-bar b { padding: 0 10px; color: #0d0d0d; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .split-cell { display: flex; align-items: center; gap: 10px; min-width: 170px; } .split-cell .split-bar { width: 96px; flex: none; } .split-cell span { color: var(--mute); }
 
+.liq { width: 100%; min-width: 440px; border-collapse: collapse; white-space: nowrap; font-size: 12.5px; }
+.liq th { width: 1%; padding: 3px 18px 3px 0; color: var(--soft); font-weight: 400; text-align: left; } .liq td { padding: 3px 0; font-variant-numeric: tabular-nums; } .liq td:nth-child(2) { width: 1%; padding-right: 18px; } .liq td:last-child { width: 1%; min-width: 64px; padding-left: 14px; text-align: right; }
+.liq-bar i { display: block; height: 14px; border-radius: 0 4px 4px 0; transform-origin: 0 50%; transition: transform .35s var(--out); } .liq-bar .long { background: var(--up); } .liq-bar .short { background: var(--down); }
+.liq-now th, .liq .liq-now td { padding: 7px 0; border-block: 1px solid var(--line-2); color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; }
+
 .crowd-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .crowd-sides div { display: grid; gap: 2px; }
 .crowd-sides dt { display: flex; align-items: center; gap: 8px; color: var(--soft); }
@@ -46,7 +51,16 @@
 .stats-page .card > .mute { margin-top: -6px; }
 .stats-page .card .split-bar.tall { margin: 16px 0 6px; }
 
+.cal-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 12px; } .cal-head h2 { margin: 0; } .cal-head > span { font-size: 15px; font-variant-numeric: tabular-nums; }
+.cal-nav { display: flex; align-items: center; gap: 8px; margin-left: auto; } .cal-nav b { min-width: 118px; font-weight: 450; text-align: center; } .cal-nav button { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--mute); transition: color .12s; } .cal-nav button:hover:not(:disabled) { color: var(--ink); } .cal-nav svg { width: 13px; height: 13px; transform: rotate(90deg); } .cal-nav button:last-child svg { transform: rotate(-90deg); }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } .cal-day { padding: 0 2px 2px; color: var(--faint); font-size: 11.5px; }
+.cell { display: grid; align-content: space-between; min-height: 74px; padding: 7px 9px; border-radius: 9px; background: rgb(255 236 216 / .035); overflow: hidden; } .cell.off { background: none; }
+.cell small { color: var(--faint); font-size: 11px; line-height: 1; } .cell b { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; } .cell span { color: var(--mute); font-size: 11px; line-height: 1.2; }
+.cell.gain { background: color-mix(in srgb, var(--up) var(--deep), transparent); } .cell.loss { background: color-mix(in srgb, var(--down) var(--deep), transparent); } .cell.gain small, .cell.loss small { color: var(--soft); } .cell.gain b, .cell.loss b { color: var(--ink); } .cell.gain span, .cell.loss span { color: var(--soft); }
+.cal + .fine { margin-top: 12px; }
+
 @media (max-width: 560px) {
+  .cell { min-height: 52px; padding: 5px; } .cell span { display: none; } .cell b { font-size: 11px; } .cal-head { flex-wrap: wrap; }
   .pair, .crowd-sides { grid-template-columns: 1fr; }
   .stats-page .card-bar { flex-wrap: wrap; gap: 10px; } .find { width: 100%; }
 }

@@ -17,13 +17,16 @@ import { alpha, C, FONT } from './theme.ts'
  */
 
 export interface Hover { candle: Candle; prev?: Candle; values: Partial<Record<IndicatorId, number[]>> }
-export interface PriceLine { id: string; price: number; color: string; title: string; dashed?: boolean }
+export interface PriceLine { id: string; price: number; color: string; title: string; dashed?: boolean; /** the user can move it */ drag?: boolean }
 
 export interface StageEvents {
   hover(h: Hover): void
   move(p: Point | null): void
   click(p: Point, hit: string | null): void
   frame(p: Project): void
+  /** what a line says while it is being moved, for example what a stop there would cost */
+  dragging(id: string, price: number): { title: string; color: string }
+  dropped(id: string, price: number): void
   needOlder(): void
 }
 
@@ -95,6 +98,7 @@ export class Stage {
     this.chart.subscribeCrosshairMove(p => this.moved(p))
     el.addEventListener('pointerdown', this.pressed)
     el.addEventListener('pointerup', this.released)
+    el.addEventListener('pointermove', this.passed)
     this.chart.timeScale().subscribeVisibleLogicalRangeChange(r => {
       if (r && r.from < 40 && this.list.length && !this.asking) {
         this.asking = true
@@ -108,6 +112,8 @@ export class Stage {
     clearInterval(this.tick)
     this.box.removeEventListener('pointerdown', this.pressed)
     this.box.removeEventListener('pointerup', this.released)
+    this.box.removeEventListener('pointermove', this.passed)
+    this.letGo()
     this.chart.remove()
   }
 
@@ -303,6 +309,7 @@ export class Stage {
   }
 
   setPriceLines(lines: PriceLine[]) {
+    this.lines = lines
     const keep = new Set(lines.map(l => l.id))
     for (const [id, { line }] of this.priceLines) if (!keep.has(id)) {
       this.candles.removePriceLine(line)
@@ -318,6 +325,72 @@ export class Stage {
         had.key = key
       }
     }
+  }
+
+  // Moving a line by hand. The chart must not scroll meanwhile, so its own handling is off until the release.
+
+  private lines: PriceLine[] = []
+  private held: { id: string; from: number; price: number | null; ghost: IPriceLine | null } | null = null
+  /** off while a drawing tool is picked: a click there starts a drawing */
+  canDrag = true
+
+  private lineAt(x: number, y: number, reach: number): PriceLine | undefined {
+    if (!this.canDrag || x < 0 || y < 0 || y > this.mainHeight || x > this.box.clientWidth) return undefined
+    let best: PriceLine | undefined
+    let gap = reach
+    for (const l of this.lines) {
+      const at = l.drag ? this.candles.priceToCoordinate(l.price) : null
+      if (at !== null && Math.abs(at - y) <= gap) {
+        best = l
+        gap = Math.abs(at - y)
+      }
+    }
+    return best
+  }
+
+  private grab(l: PriceLine, y: number) {
+    this.held = { id: l.id, from: y, price: null, ghost: null }
+    this.chart.applyOptions({ handleScroll: false, handleScale: false })
+    addEventListener('pointermove', this.pulled)
+    addEventListener('pointerup', this.dropped)
+    addEventListener('pointercancel', this.letGo)
+  }
+
+  private pulled = (e: PointerEvent) => {
+    const h = this.held
+    if (!h) return
+    const y = Math.max(0, Math.min(this.mainHeight, e.clientY - this.box.getBoundingClientRect().top))
+    if (!h.ghost && Math.abs(y - h.from) < 4) return
+    const raw = this.candles.coordinateToPrice(y)
+    if (raw === null) return
+    h.price = +raw.toFixed(this.decimals)
+    const opts = { price: h.price, ...this.on.dragging(h.id, h.price), lineWidth: 2 as const, lineStyle: LineStyle.Solid, axisLabelVisible: true }
+    if (h.ghost) h.ghost.applyOptions(opts)
+    else h.ghost = this.candles.createPriceLine(opts)
+  }
+
+  private dropped = () => {
+    const h = this.held
+    this.letGo()
+    if (h && h.price !== null && h.price > 0) this.on.dropped(h.id, h.price)
+  }
+
+  private letGo = () => {
+    removeEventListener('pointermove', this.pulled)
+    removeEventListener('pointerup', this.dropped)
+    removeEventListener('pointercancel', this.letGo)
+    if (!this.held) return
+    if (this.held.ghost) this.candles.removePriceLine(this.held.ghost)
+    this.held = null
+    this.chart.applyOptions({ handleScroll: true, handleScale: true })
+  }
+
+  private over = false
+  private passed = (e: PointerEvent) => {
+    if (e.pointerType !== 'mouse' || this.held) return
+    const r = this.box.getBoundingClientRect()
+    const over = !!this.lineAt(e.clientX - r.left, e.clientY - r.top, 5)
+    if (over !== this.over) this.box.classList.toggle('grab', (this.over = over))
   }
 
   // ---- where things are
@@ -382,6 +455,10 @@ export class Stage {
   private press: { x: number; y: number } | null = null
   private pressed = (e: PointerEvent) => {
     this.press = e.button === 0 ? { x: e.clientX, y: e.clientY } : null
+    if (!this.press) return
+    const r = this.box.getBoundingClientRect()
+    const line = this.lineAt(e.clientX - r.left, e.clientY - r.top, e.pointerType === 'mouse' ? 5 : 14)
+    if (line) this.grab(line, e.clientY - r.top)
   }
   private released = (e: PointerEvent) => {
     const from = this.press

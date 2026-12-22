@@ -1,8 +1,8 @@
 import { INTERVAL_MS, type Interval } from '@kastrel/market'
 import { DEFAULT_RULES, watchRisk } from '@kastrel/campaign'
 import {
-  applyFunding, BIG_CAPS, liquidationPrice, onQuote, submitCancel, submitClose, submitOpen, submitPlace,
-  type Ctx, type EngineEvent, type Order, type Side, type Venue,
+  applyFunding, BIG_CAPS, newState, onQuote, open, place, submitCancel, submitClose, submitMove, submitOpen, submitPlace, submitStops,
+  type Ctx, type EngineEvent, type Order, type Side, type StopChange, type Venue,
 } from '@kastrel/paper-engine'
 import { accountEquity, closedTrade, freshSnapshot, ME, replay, venueFrom, type JournalRow, type Snapshot } from './ledger.ts'
 import { coinOf } from './format.ts'
@@ -194,6 +194,17 @@ function ready(market: string): { ctx: Ctx } | { fail: Result } {
 
 export interface Ticket { market: string; side: Side; margin: number; leverage: number; stopLoss?: number; takeProfit?: number; by: 'user' | 'agent' }
 
+/** Tries the order on a copy of the balance. Says why it would be refused, or null when it would go through. */
+export function refusal(t: Ticket & { kind?: 'limit' | 'stop'; trigger?: number }): string | null {
+  const r = ready(t.market)
+  if ('fail' in r) return r.fail.ok ? null : r.fail.reason
+  const s = newState()
+  s.balances.set(ME, account.get().balance)
+  const { by, kind, trigger, ...o } = t
+  const e = kind ? place(s, { account: ME, ...o, kind, trigger: trigger ?? 0, placedBy: by }, r.ctx) : open(s, { account: ME, ...o, by }, r.ctx)
+  return 'type' in e && e.type === 'rejected' ? e.reason : null
+}
+
 export function openPosition(t: Ticket): Result {
   const r = ready(t.market)
   if ('fail' in r) return r.fail
@@ -213,12 +224,12 @@ export function placeOrder(t: Ticket & { kind: 'limit' | 'stop'; trigger: number
   return { ok: true }
 }
 
-export function closePosition(positionId: string, by: 'user' | 'agent' = 'user'): Result {
+export function closePosition(positionId: string, by: 'user' | 'agent' = 'user', fraction = 1): Result {
   const p = account.get().positions.find(x => x.id === positionId)
   if (!p) return no('unknown_position')
   const r = ready(p.market)
   if ('fail' in r) return r.fail
-  const e = submitClose(venue, ME, positionId, by, r.ctx)
+  const e = submitClose(venue, ME, positionId, by, r.ctx, undefined, fraction)
   if (e.type === 'rejected') return no(e.reason)
   book([e])
   publish()
@@ -232,24 +243,26 @@ export function cancelOrder(o: Order): Result {
   return { ok: true }
 }
 
-export function setStops(positionId: string, stopLoss?: number, takeProfit?: number): Result {
-  if (access.get() !== 'ready') return no('other_tab')
-  const p = venue.state.positions.get(positionId)
-  const mark = p && markOf(p.market)
-  if (!p || !mark) return no('no_price')
-  const long = p.side === 'long'
-  if (stopLoss !== undefined) {
-    if (long ? stopLoss >= mark : stopLoss <= mark) return no('bad_stop_loss')
-    const liq = liquidationPrice(p.side, p.entry, p.qty, p.margin, p.leverage)
-    if (long ? stopLoss <= liq : stopLoss >= liq) return no('stop_beyond_liquidation')
-  }
-  if (takeProfit !== undefined && (long ? takeProfit <= mark : takeProfit >= mark)) return no('bad_take_profit')
-  p.stopLoss = stopLoss
-  p.takeProfit = takeProfit
+/** Replaces the stop, the target and the trail together: what is left out is removed. */
+export function setStops(positionId: string, change: StopChange): Result {
+  const p = account.get().positions.find(x => x.id === positionId)
+  if (!p) return no('unknown_position')
+  const r = ready(p.market)
+  if ('fail' in r) return r.fail
+  const bad = submitStops(venue, ME, positionId, change, r.ctx)
+  if (bad) return no(bad)
   publish()
   return { ok: true }
 }
 
+export function moveOrder(o: Order, trigger: number): Result {
+  const r = ready(o.market)
+  if ('fail' in r) return r.fail
+  const bad = submitMove(venue, ME, o.id, trigger, r.ctx)
+  if (bad) return no(bad)
+  publish()
+  return { ok: true }
+}
 export function startOver(): Result {
   if (access.get() !== 'ready') return no('other_tab')
   const s = freshSnapshot(DEFAULT_RULES.startBalanceUsd, Date.now())

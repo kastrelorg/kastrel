@@ -12,6 +12,11 @@ export const indicators = signal<IndicatorId[]>(['ema50', 'ema200', 'volume'])
 export const showNews = signal(true)
 export const showMarks = signal(true)
 
+export type Tool = 'cursor' | 'trendline' | 'level' | 'zone' | 'fib' | 'note' | 'alert'
+export const tool = signal<Tool>('cursor')
+export type BottomTab = 'positions' | 'orders' | 'alerts' | 'history' | 'journal'
+export const bottomTab = signal<BottomTab>('positions')
+
 /** The live chart and its candles. Not signals: they change many times a second. */
 export const now: { stage: Stage | null; candles: Candle[]; key: string } = { stage: null, candles: [], key: '' }
 export const keyOf = (v: { coin: string; interval: string }) => `${v.coin}:${v.interval}`

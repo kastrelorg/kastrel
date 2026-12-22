@@ -3,6 +3,7 @@ import { account } from '../lib/account.ts'
 import { coinOf, duration, num, pct, signedPct, signedUsd, usd, usdCompact, when } from '../lib/format.ts'
 import { myStats, type Slice } from '../lib/my-stats.ts'
 import { useSignal } from '../lib/signal.ts'
+import { DayCalendar } from './DayCalendar.tsx'
 import { SplitBar } from './SplitBar.tsx'
 
 const won = (s: Slice) => (s.trades ? pct(s.wins / s.trades, 0) : 'None')
@@ -33,6 +34,7 @@ export function MyStats() {
         <div><dt>Won</dt><dd>{won(s.all)} <span className="mute">of {s.all.trades}</span></dd></div>
         <div><dt>Net</dt><dd className={s.all.net >= 0 ? 'up' : 'down'}>{signedUsd(s.all.net)}</dd></div>
       </dl>
+      <DayCalendar history={history} />
       <div className="split">
         <section className="card">
           <h2>Long or short</h2>

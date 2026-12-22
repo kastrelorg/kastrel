@@ -4,6 +4,7 @@ import { AgentPanel } from '../../components/AgentPanel.tsx'
 import { BookPanel } from '../../components/BookPanel.tsx'
 import { BottomTabs } from '../../components/BottomTabs.tsx'
 import { ChartPane } from '../../components/ChartPane.tsx'
+import { Hotkeys } from '../../components/Hotkeys.tsx'
 import { MarketBar } from '../../components/MarketBar.tsx'
 import { Ticket } from '../../components/Ticket.tsx'
 
@@ -21,6 +22,7 @@ export default function Trade() {
       </aside>
       <BottomTabs />
       <AgentCursor />
+      <Hotkeys />
     </main>
   )
 }

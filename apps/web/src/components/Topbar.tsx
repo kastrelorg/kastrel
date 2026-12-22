@@ -17,6 +17,7 @@ export function Topbar() {
   const ready = useSignal(access) !== 'loading'
   const s = useSignal(account)
   const equity = useEquity()
+  const [whole, cents] = equity === null ? [] : usd(equity).split('.')
   return (
     <header className="topbar">
       {/* the landing page is a static file outside the app router */}
@@ -30,7 +31,7 @@ export function Topbar() {
         <span className={`link ${state}`} title="Prices from Hyperliquid"><i />{LINK[state]}</span>
         <div className="equity" title="Practice money. It lives in this browser and cannot be withdrawn.">
           <small>Practice equity</small>
-          <b>{!ready ? '...' : equity === null ? 'Waiting for prices' : usd(equity)}</b>
+          <b>{!ready ? '...' : whole === undefined ? <>Waiting<span> for prices</span></> : <>{whole}<span>.{cents}</span></>}</b>
         </div>
         {s.breach && <Link className="tag bad" href="/app/season">Run over</Link>}
       </div>
