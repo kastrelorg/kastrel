@@ -35,8 +35,16 @@ export const tradingPages: DocPage[] = [
 | Leverage | How many times bigger than the margin the position is. |
 | Target | Closes the position in profit. Optional. |
 | Stop | Closes the position at a loss you chose. Optional, but [use one](/docs/risks#three-habits-that-help). |
+| Risk | Fills in the margin for you. [How it works](#size-from-what-you-can-lose) |
 | Size | Margin times leverage, and the most you may open at this leverage. |
 | Liquidation | The price where the margin is used up. |
+| If the stop is hit, If the target is hit | What the trade would do to your balance, both fees included, and how many times the win is bigger than the loss. |
+
+## Size from what you can lose
+
+Most people pick a size first and find out later what it can cost. The **Risk** buttons turn that around: set a stop, press 1%, and the margin is filled in so that a hit on that stop costs 1% of your equity, fees included.
+
+A stop further away gives a smaller position, a closer one a bigger position. The loss stays the same. If your free balance or the size limit is reached first, the app says so.
 
 ## Order types
 
@@ -59,7 +67,15 @@ Your order never reaches Hyperliquid. It is filled on paper against live prices.
 
 ## Closing
 
-Under **Positions**, click the target or stop to change it, or press **Close** to close the whole position now. Closing in parts is not possible yet.
+Under **Positions**, press **Close** to close the whole position now. **Manage** opens everything else:
+
+| Control | What it does |
+| Target, Stop | Type a new price, or clear the field to remove it. |
+| Trail | The stop follows the best price at this distance, in percent. It moves with you and never moves back. |
+| Break even | Moves the stop to the price where a close pays back both fees. Possible once the position is that far in profit. |
+| Close 25%, 50%, 75% | Closes a part. It goes to your history as a trade of its own, and the rest stays open with the same target and stop. |
+
+You can also drag the lines [on the chart](/docs/chart#your-trades-on-the-chart).
 
 Stops, targets and liquidations watch the **mark price**, not the last trade. On every update the liquidation is checked first, then the stop, then the target. A stop is filled at the market, so in a fast move it can end a little worse than the price you set.
 `,
@@ -148,6 +164,7 @@ ${['stale_price', 'price_divergence', 'rate_limited', 'daily_action_cap', 'coold
 - **Net** is after all fees and funding. It is what the trade did to your balance.
 - The percentage next to it is the result against your margin.
 - **Download CSV** saves everything as a file for a spreadsheet.
+- The share button makes a picture of the trade. See below.
 
 It is kept in your browser, up to 2,000 trades.
 
@@ -162,13 +179,15 @@ The Public tab shows real accounts on Hyperliquid. Every trade is rebuilt from t
 
 ## What the KOL badge means
 
-The owner of that account put an X handle in their own account name. **We have not checked that the handle is theirs.** Anybody can type any name. Linking an X account through a real sign-in is planned.
+The owner of that account put an X handle in their own account name. It is shown the way they wrote it, and anybody can write any name.
 
 The public list is not a ranking and not advice. A week is short, and a large account can lose money for months and still look good for seven days.
 
-## Not built yet
+## Share a trade
 
-Share cards for X and Telegram, alerts when someone you follow trades, and copying a trade as a suggestion for your own account.
+The share button next to a closed trade, or under **Manage** for an open one, makes a picture with the market, the side, the leverage, the entry and the result after fees. You can leave the dollar amount off.
+
+Copy the picture and paste it into your post, or save it as a file. It always says that the trade was made on a practice account.
 `,
   },
   {
@@ -197,6 +216,12 @@ The page reads the ${BIG_ACCOUNTS} largest accounts that traded on Hyperliquid i
 - Some big accounts hedge coins they hold elsewhere. A short is not always a bet on a fall.
 - If some accounts could not be read, the page says how many. The split then covers only the ones that answered.
 
+## Where big accounts get liquidated
+
+The ladder under it takes the same accounts and adds up what would be closed by force at each distance from the price: shorts above it, longs below. Pick a coin on the right.
+
+A move that reaches a big step gets extra fuel, because every liquidation is a forced order in the same direction. It does not mean that price is drawn there. An account can add margin at any moment, and the thousands of smaller accounts are not in it.
+
 ## Volume by market
 
 Every market, biggest volume first, with price, the move over 24 hours, volume, open interest, funding and the highest leverage Hyperliquid allows. Click a column name to sort by it, and again to turn the order around. **Chart** opens the coins Kastrel charts. The bar shows volume against the busiest market, and the number next to it is that market's share of all volume.
@@ -209,7 +234,7 @@ Every market, biggest volume first, with price, the move over 24 hours, volume, 
 
 ## Yours
 
-The Yours tab adds up the practice trades kept in this browser: volume, trades, the share you won, and your net. Then the same split long against short, trades you opened against trades the agent opened, and per market. At the bottom are the average win and loss, the profit factor (money won for every dollar lost), your leverage weighted by margin, fees and funding, and your best and worst trade.
+The Yours tab adds up the practice trades kept in this browser: volume, trades, the share you won, and your net. A calendar shows the result of every day. Then the same split long against short, trades you opened against trades the agent opened, and per market. At the bottom are the average win and loss, the profit factor (money won for every dollar lost), your leverage weighted by margin, fees and funding, and your best and worst trade.
 
 Volume counts opening and closing, the way a [season](/docs/season) measures it.
 

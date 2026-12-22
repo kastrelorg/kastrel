@@ -134,7 +134,7 @@ function Public() {
             : trades.length ? <TradeTable rows={trades.slice(0, 250)} by={by} who={who} /> : <p className="empty">{nothing}</p>}
         </div>
       </section>
-      <p className="fine wide">Rebuilt from public fills on Hyperliquid, so nobody here chose which trades to show. The KOL badge means the owner put an X handle in their own account name. Kastrel has not checked that the handle is theirs. Nothing here is advice. Linking your own X account comes with sign-in, which is not open yet.</p>
+      <p className="fine wide">Rebuilt from public fills on Hyperliquid, so nobody here chose which trades to show. The KOL badge means the owner put an X handle in their own account name. Nothing here is advice.</p>
     </>
   )
 }
@@ -145,7 +145,7 @@ function Who({ t, on, toggle, pick }: { t: Trader; on: boolean; toggle(): void; 
     <span className="who">
       <button className={`star ${on ? 'on' : ''}`} aria-pressed={on} aria-label={on ? `Unfollow ${name}` : `Follow ${name}`} onClick={toggle}>{Icon.star}</button>
       <button className="go" onClick={pick}>{name}</button>
-      {t.x && <a className="kol" href={`https://x.com/${t.x}`} target="_blank" rel="noopener noreferrer nofollow" title={`Opens x.com/${t.x}. Self-declared, not checked by Kastrel.`}>KOL</a>}
+      {t.x && <a className="kol" href={`https://x.com/${t.x}`} target="_blank" rel="noopener noreferrer nofollow" title={`Opens x.com/${t.x}. The owner of this account wrote this handle in its name.`}>KOL</a>}
     </span>
   )
 }

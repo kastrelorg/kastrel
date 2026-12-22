@@ -13,9 +13,9 @@ export const seasonPages: DocPage[] = [
   {
     slug: 'season',
     title: 'Season rules',
-    lead: 'A season is a contest on practice money, with rewards in $KASTR for steady trading. These are the draft rules. No season is running yet.',
+    lead: 'A season is a contest on practice money, with rewards in $KASTR for steady trading. The start date of the first one follows.',
     body: `
-! These rules can still change. The final version will be published before a season opens.
+The final version of these rules is published here before a season opens.
 
 ## Taking part
 
@@ -69,7 +69,7 @@ We tested the rules on 64 made-up traders and 17 days of real prices. Careful tr
   {
     slug: 'referral',
     title: 'Inviting friends',
-    lead: 'The draft plan for invites during a season. It is not in the app yet.',
+    lead: 'The plan for invites. They start together with the first season.',
     body: `
 ## How it is meant to work
 
@@ -92,9 +92,9 @@ They have to meet the [season rules](/docs/season) themselves, stay inside the l
   {
     slug: 'token',
     title: '$KASTR and Elysium',
-    lead: 'What is planned for the token, and what is not decided. Nothing has launched.',
+    lead: 'What is planned for the token, and what is still open.',
     body: `
-! $KASTR does not exist yet. There is no contract address, no presale and no airdrop. If you see one, it is not ours.
+$KASTR has not launched. Its contract address will be on this page first. There is no presale.
 
 ## What is planned
 
@@ -106,7 +106,7 @@ They have to meet the [season rules](/docs/season) themselves, stay inside the l
 | Season rewards | ${pool} of supply |
 | KASTR market in the app | Opens when a pool exists. Until then the KASTR tab says "No pool yet". |
 
-## What is not decided
+## What is still open
 
 The final name and ticker, the total supply, how it launches, the date, and how rewards unlock. They will be listed here when they are, and not before.
 

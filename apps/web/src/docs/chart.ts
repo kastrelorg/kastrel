@@ -60,6 +60,7 @@ The tools are in the column on the left of the chart.
 | Zone | Click one corner, then the other. |
 | Fib retracement | Click where the move starts, then where it ends. |
 | Note | Click the candle it is about, then write. |
+| Price alert | Click the price you want to hear about. |
 
 - **Escape** drops the tool you are holding.
 - **Delete** removes the selected drawing.
@@ -78,7 +79,28 @@ Your drawings and notes show on every time frame of that market. Kastrel's only 
 
 ## Your trades on the chart
 
-An open position draws its entry, stop, target and liquidation price. Resting orders draw a dashed line. When Kastrel suggests an order, its planned stop and target show up too, until you answer.
+An open position draws its entry, stop, target and liquidation price. Resting orders and alerts draw a dashed line. When Kastrel suggests an order, its planned stop and target show up too, until you answer.
+
+**Drag a line to move it.** While you drag a stop or a target, the line shows what the trade would end at. Pull the entry line to make a new stop or target, depending on which side of the price you let go. The liquidation price cannot be dragged.
+
+## Price alerts
+
+Pick the bell and click a price, or tell Kastrel in the chat, for example "tell me when BTC moves 2%". An alert rings once, with a sound and a message, and stays under **Alerts** with the time it rang.
+
+Alerts are watched by the open page. Keep Kastrel open in a tab; it may be in the background. There you can also allow notifications, so an alert reaches you while you look at something else.
+
+## Keyboard shortcuts
+
+| Key | What it does |
+| 1 to 6 | Time frame, from 1m to 1D |
+| T, H, Z, F, N, A | Trend line, horizontal line, zone, Fib, note, alert |
+| B, S | Long or short in the ticket |
+| M, L | Jump to the margin or the stop |
+| R | Read this chart |
+| / | Write in the chat |
+| ? | Show this list in the app |
+
+No key sends an order.
 `,
   },
   {
@@ -109,7 +131,7 @@ There are three ways to get one:
 
 We ran nine common filters over thousands of past setups: the 200 EMA, ADX, RSI, VWAP, MACD, a liquidity sweep, trading sessions, discount and premium, and relative volume. **None of them improved the results after fees.** The numbers are in [the backtest](/docs/backtest#do-indicators-help).
 
-Supertrend, stochastic, the Ichimoku cloud, pivot points and Fib levels have not been tested at all. Many traders watch them, and that is the only claim we make.
+Supertrend, stochastic, the Ichimoku cloud, pivot points and Fib levels were not part of that test. They are in the menu because many traders watch them.
 
 > More is not better here. Two or three you understand beat sixteen you do not. Above six lines over the candles, their names fold away to keep the chart readable.
 `,

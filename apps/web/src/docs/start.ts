@@ -17,22 +17,20 @@ export const startPages: DocPage[] = [
 
 - **Watch live prices** for BTC, ETH, SOL and HYPE, straight from Hyperliquid.
 - **Let Kastrel read the chart.** It draws levels and pins short notes on the candles, each with the price that would prove it wrong.
-- **Trade with practice money.** You start with ${start}, and can go long or short with up to 2000x leverage. Nothing real is at risk.
-- **Look back.** Your closed trades are listed with fees and funding taken off, next to the public history of real Hyperliquid accounts.
+- **Ask it anything.** The chat runs on Claude and knows your chart, the news, the order book and your practice account. It answers in your language.
+- **Trade with practice money.** You start with ${start}, and can go long or short with up to 2000x leverage. Size a trade from what you are willing to lose, drag stops on the chart, and set price alerts.
+- **Look back.** Your closed trades are listed with fees and funding taken off, day by day on a calendar, next to the public history of real Hyperliquid accounts.
+- **See the crowd.** [Stats](/app/stats) shows which side the big accounts are on, and where they get liquidated.
 
 You need no account and no wallet. [Open the chart](/app) and it works.
 
-## What is not open yet
+## What comes next
 
-| Part | Where it stands |
-| Sign-in | Not open. What you do is kept in your browser, so it does not follow you to another device. |
-| Deposits and withdrawals | Closed. The wallet contract is written, but its tests have not been run, and it is not reviewed or deployed. |
-| Free chat with Claude | Not connected. Today Kastrel follows fixed rules. [What it understands](/docs/chat) |
-| Seasons and rewards | The rules are drafted, there is no start date. [Season rules](/docs/season) |
-| $KASTR | Not launched. There is no contract, no pool and no sale. |
-| Share cards, linking X, price alerts, invites | Planned, not built into the app. |
-
-! There is no $KASTR token and no deposit address today. If someone offers you either one, it is a scam.
+| Part | What it brings |
+| Your own wallet | Deposits open when the wallet goes live on Elysium. Your address appears on the [Wallet page](/app/wallet) and nowhere else. [How it works](/docs/wallet) |
+| Seasons and rewards | The [rules](/docs/season) are there to read. The start date follows. |
+| $KASTR | Its contract address will be listed on [its own page](/docs/token) first. |
+| Sign-in | Your account on every device. Until then it is kept in your browser. |
 
 ## Where to go next
 
@@ -54,7 +52,7 @@ You need no account and no wallet. [Open the chart](/app) and it works.
 3. **Pick a market and a time frame.** Markets are above the chart. The buttons from 1m to 1D set how much time one candle covers. Then press **Read this chart** again.
 4. **Fill in the ticket.** Choose Long if you think price goes up, Short if you think it goes down. Set the margin and the leverage. The margin, with the fees, is the most this trade can lose. 5x to 10x is plenty to learn with.
 5. **Set a stop, then send it.** The stop is the price where you admit the idea was wrong. The position closes there by itself.
-6. **Follow it under Positions.** Click the target or the stop to change it. Press Close when you are done. The result moves to History.
+6. **Follow it under Positions.** Drag the stop or the target on the chart, or press **Manage** to close a part of it. Press **Close** when you are done. The result moves to History.
 
 > Kastrel may fill in the ticket for you when it finds a fresh setup. It is still only a suggestion: nothing opens until you press Approve.
 
@@ -66,7 +64,7 @@ You need no account and no wallet. [Open the chart](/app) and it works.
 | Chart | Candles, your drawings, Kastrel's drawings and notes, indicators and news. |
 | Order ticket | Build and send an order. The lines under it show the size, the liquidation price and the fee before you send. |
 | Order book and trades | Live orders waiting on Hyperliquid, and the trades going through. Click a price in the book to use it in the ticket. |
-| Bottom tabs | Your positions, resting orders, closed trades, and the journal of everything Kastrel tried to do. |
+| Bottom tabs | Your positions, resting orders, alerts, closed trades, and the journal of everything Kastrel tried to do. |
 
 On a phone the same parts are stacked, with the chart on top.
 

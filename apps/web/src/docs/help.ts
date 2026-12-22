@@ -35,15 +35,15 @@ export const helpPages: DocPage[] = [
     body: `
 ## Is this real money?
 
-No. Prices are real, the money is not. You cannot deposit, withdraw or lose anything today.
+No. Prices are real, the money is practice money. You can lose the practice balance and nothing else.
 
 ## Do I need a wallet or an account?
 
-No. Open [the chart](/app) and start. Sign-in comes later.
+No. Open [the chart](/app) and start.
 
 ## Is Kastrel an AI?
 
-Not yet in the sense you probably mean. Today it follows fixed rules to read a chart. The plan is for Claude to do the reasoning once there is sign-in. [How it reads a chart](/docs/agent)
+Yes. The chat runs on Claude, by Anthropic, with tools to look at the market and your practice account. Only the quick read behind **Read this chart** follows fixed rules. [How it reads a chart](/docs/agent)
 
 ## Will it make me money?
 
@@ -55,7 +55,7 @@ No. It can suggest an order, and you approve every single one.
 
 ## When does $KASTR launch?
 
-There is no date. There is no token today either, so be careful with anyone who sells one.
+There is no date yet. Its contract address will be on the [token page](/docs/token) first.
 
 ## My account is gone
 
@@ -75,7 +75,15 @@ A stop, a target or the liquidation price was reached. It is under History with 
 
 ## Kastrel does not suggest an order
 
-That is normal. It only does while a setup is fresh, and only on 15m, 1h and 4h. Also check that it is on "Suggest orders" under Help, and that it is not stopped.
+That is normal. After a read it only does while a setup is fresh, and only on 15m, 1h and 4h. You can also ask for one in the chat, with your own stop and size. Check that it is on "Suggest orders" under Help, and that it is not stopped.
+
+## The chat says its budget is used up
+
+It has a budget per day, for everyone together and for each visitor. The short commands, such as "read ETH on 1h" or "draw a fib", keep working. [All of them](/docs/chat#short-commands)
+
+## My alert did not ring
+
+Alerts are watched by the open page. If every tab with Kastrel was closed, or the computer slept, nobody was watching. The sound also needs one click on the page first; browsers ask for that.
 
 ## My order is refused
 
