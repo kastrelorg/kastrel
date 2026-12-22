@@ -2,7 +2,7 @@
 
 An agentic trading chart. A Claude agent watches the big caps and $KASTR, draws structure on your chart with its own cursor, explains what it sees, and trades only inside limits you sign.
 
-Live at [kastrel.org](https://kastrel.org): live prices, a practice account kept in your browser, and a chat that runs on Claude. The wallet contracts have tests and a simulation against Elysium mainnet, and no outside audit.
+Live at [kastrel.org](https://kastrel.org): live prices, a practice account kept in your browser, and a chat that runs on Claude. The wallet factory is on Elysium mainnet. Its contracts have tests and a simulation against the live chain, and no outside audit.
 
 ## Layout
 
@@ -45,7 +45,7 @@ pnpm --filter @kastrel/worker start   # live feed into the paper engine, in memo
 
 The web app starts without keys. It reads public Hyperliquid data and a public economic calendar. The chat needs `ANTHROPIC_API_KEY` in `apps/web/.env.local`; without it the short commands still work.
 
-The Wallet page opens once `packages/chain/deployments/elysium.json` holds a factory address. `pnpm --filter @kastrel/chain deploy:factory` deploys it from your own browser wallet.
+The Wallet page uses the factory named in `packages/chain/deployments/elysium.json`. How it got there: [packages/chain](packages/chain/README.md#deploy).
 
 ## Security
 

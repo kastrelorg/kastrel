@@ -1,3 +1,7 @@
 {
-  "factory": null
+  "factory": "0x10454D9D03916b18EEe04527775445958Fb7e186",
+  "guardian": "0xE13D4205001973211fFCE9b019a3fbE0e1dcF173",
+  "tx": "0xf87c6150aaf689b0d70311beef1734ddc5c047dee0c569d6ba068dc2dcf2e3b3",
+  "block": 29455988,
+  "solc": "0.8.28+commit.7893614a.Emscripten.clang"
 }

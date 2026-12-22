@@ -10,7 +10,7 @@ export const safetyPages: DocPage[] = [
     body: `
 ## The idea
 
-Every user gets a wallet contract of their own on Elysium. It belongs to the key you connect. We hold no key to it. Deposits open when the wallet goes live on Elysium.
+Every user gets a wallet contract of their own on Elysium. It belongs to the key you connect. We hold no key to it. Today you can deposit and withdraw. Kastrel trading from it comes next, and only if you turn that on.
 
 ## Using it
 

@@ -66,4 +66,4 @@ pnpm run deployer deploy --guardian 0x...
 
 The account that signs becomes the guardian, unless `--guardian` names another. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/elysium.json` afterwards: the app opens its wallet page once a factory is named there.
 
-Status: tested here and simulated against mainnet, not reviewed by anyone outside. Get an external audit before inviting real deposits.
+Status: deployed on 2026-12-22 at `0x10454D9D03916b18EEe04527775445958Fb7e186` (the factory, never a deposit address). The guardian is still the throwaway account that deployed it. Tested here and simulated against mainnet, not reviewed by anyone outside. Get an external audit before inviting real deposits.

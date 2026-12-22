@@ -279,7 +279,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or HYPE that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
 
-**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is not deployed yet: the owner signs that from their own browser wallet with `deploy:factory`. An external audit still comes before real deposits.
+**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is on Elysium since 2026-12-22 (`packages/chain/deployments/elysium.json`), and the Wallet page creates wallets, deposits and withdraws. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
 
 ## 7. Campaign
 
