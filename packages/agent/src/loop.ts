@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import type { BetaMessage, BetaMessageParam, BetaToolResultBlockParam, BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages'
 import { authorize, type AccountView, type Decision, type Limits } from './policy.ts'
 import { SYSTEM_PROMPT, stateMessage, type TurnState } from './prompt.ts'
-import { toApiTools, toolByName } from './tools.ts'
+import { toApiTools, toolByName, type ToolDef } from './tools.ts'
 import { validate } from './validate.ts'
 
 /*
@@ -14,9 +14,18 @@ import { validate } from './validate.ts'
  * a fill), never on a timer. That keeps cost proportional to what actually happens.
  */
 
-export const MODEL = 'claude-opus-5-5'
+export const MODEL = 'claude-opus-5-6'
 const MAX_STEPS = 12
-const API_TOOLS = toApiTools()
+
+/** What sits in the cached prefix. It must stay the same for the whole life of a session. */
+export interface Setup {
+  system: string
+  tools: ReturnType<typeof toApiTools>
+  effort: 'low' | 'medium' | 'high'
+}
+
+export const setup = (system: string, tools?: ToolDef[], effort: Setup['effort'] = 'medium'): Setup => ({ system, tools: toApiTools(tools), effort })
+const FULL = setup(SYSTEM_PROMPT)
 
 export interface PendingCall {
   id: string
@@ -38,6 +47,8 @@ export interface Session {
 
 export type AgentEvent =
   | { type: 'text'; delta: string }
+  /** a short note on what it is doing, written between tool calls */
+  | { type: 'progress'; text: string }
   | { type: 'client_call'; id: string; name: string; input: unknown }
   | { type: 'approval'; id: string; name: string; input: unknown; reason: string }
   | { type: 'notice'; message: string }
@@ -55,6 +66,17 @@ export interface JournalEntry {
 
 export interface Deps {
   client: Anthropic
+  /** the full agent unless given */
+  setup?: Setup
+  /**
+   * The account lives in the browser, as in the practice app: every tool runs there, after the same
+   * policy check, and the server only validates the input and passes the call on.
+   */
+  inBrowser?: boolean
+  /** aborts the model call, for a browser that went away */
+  signal?: AbortSignal
+  /** tokens of each model call, for the budget */
+  spent?(usage: BetaMessage['usage']): void
   limits(account: string): Promise<Limits>
   view(account: string): Promise<AccountView>
   /** read-only tools: market data, structure scan, account, wallet, KOL feed, alerts */
@@ -70,6 +92,9 @@ export interface Deps {
   save(s: Session): Promise<void>
 }
 
+/** The SDK's type does not list every reason the API can send. */
+const stopOf = (m: BetaMessage): string | null => m.stop_reason
+
 const result = (id: string, content: unknown, isError = false): BetaToolResultBlockParam => ({
   type: 'tool_result',
   tool_use_id: id,
@@ -79,30 +104,49 @@ const result = (id: string, content: unknown, isError = false): BetaToolResultBl
 
 /** Start a turn from a user message or an event. The state rides in a system message, so the cached prefix stays intact. */
 export async function begin(s: Session, deps: Deps, text: string | null, state: TurnState): Promise<'done' | 'waiting'> {
+  if (s.pending.length) {
+    // the user wrote something else instead of answering, or stopped the turn: every call still needs a result
+    for (const p of s.pending) s.done[p.id] = result(p.id, 'Not done: the user stopped this or moved on.', true)
+    flush(s)
+  }
   s.messages.push({ role: 'user', content: text ?? '(No message. You were woken by the event below.)' })
   s.messages.push({ role: 'system', content: stateMessage(state) })
   return run(s, deps)
 }
 
+/** Counted from the history, because a turn that waits on the browser is spread over many requests. */
+function stepsTaken(s: Session): number {
+  const from = s.messages.findLastIndex(m => m.role === 'user' && typeof m.content === 'string')
+  return s.messages.slice(from + 1).filter(m => m.role === 'assistant').length
+}
+
 export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
+  const { system, tools, effort } = deps.setup ?? FULL
   let retries = 0
-  for (let step = 0; step < MAX_STEPS; step++) {
+  for (let step = stepsTaken(s); step < MAX_STEPS; step++) {
     const stream = deps.client.beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
+      betas: ['server-side-fallback-2026-07-01', 'thinking-display-updates-2026-08-18'],
       fallbacks: 'default',
-      output_config: { effort: 'medium' },
+      thinking: { type: 'adaptive', display: 'updates' },
+      output_config: { effort },
       cache_control: { type: 'ephemeral' },
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      tools: API_TOOLS,
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+      tools,
       messages: s.messages,
-    })
+    }, { signal: deps.signal })
     stream.on('text', delta => deps.emit({ type: 'text', delta }))
+    stream.on('contentBlock', b => {
+      if (b.type === 'thinking' && b.thinking.trim()) deps.emit({ type: 'progress', text: b.thinking.trim() })
+    })
 
     let msg: BetaMessage
     try {
       msg = await stream.finalMessage()
+      deps.spent?.(msg.usage)
+      // the reply never matched a tool's schema: nothing in it may run, and asking again can work
+      if (stopOf(msg) === 'schema_enforcement_failed' && retries++ < 2) continue
       retries = 0
     } catch (err) {
       // unparseable tool input or a dropped connection: re-issue; API errors are real and go up
@@ -110,12 +154,13 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
       continue
     }
 
-    if (msg.stop_reason === 'refusal') {
+    const stop = stopOf(msg)
+    if (stop === 'refusal' || stop === 'schema_enforcement_failed') {
       // a refused turn can end mid tool call, so none of it is kept or run. A system message must be
       // followed by an assistant turn, so the state message of this turn goes too; the next turn sends a fresh one.
       while (s.messages.at(-1)?.role === 'system') s.messages.pop()
-      deps.emit({ type: 'notice', message: 'Kastrel declined this request.' })
-      deps.emit({ type: 'done', stop: 'refusal' })
+      deps.emit({ type: 'notice', message: stop === 'refusal' ? 'I cannot help with that one.' : 'I could not finish that answer. Ask me again.' })
+      deps.emit({ type: 'done', stop })
       await deps.save(s)
       return 'done'
     }
@@ -130,8 +175,8 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
       await deps.save(s)
       return 'done'
     }
-    if (msg.stop_reason === 'max_tokens') {
-      // the last tool input may be cut short and still parse; never act on it
+    if (msg.stop_reason !== 'tool_use') {
+      // cut off, or left over from a fallback: the last input can be cut short and still parse, so never act on it
       s.messages.push({ role: 'user', content: calls.map(c => result(c.id, 'Output was cut off before this call finished. Nothing was run.', true)) })
       continue
     }
@@ -139,7 +184,7 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
     s.order = calls.map(c => c.id)
     s.done = {}
     s.pending = []
-    const [limits, view] = await Promise.all([deps.limits(s.account), deps.view(s.account)])
+    const [limits, view] = deps.inBrowser ? [] : await Promise.all([deps.limits(s.account), deps.view(s.account)])
 
     for (const call of calls) {
       const input = call.input as Record<string, unknown>
@@ -152,6 +197,11 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
       if (errors.length) {
         await deps.journal({ session: s.id, account: s.account, tool: call.name, input, decision: { kind: 'invalid', errors }, at: Date.now() })
         s.done[call.id] = result(call.id, { INVALID_INPUT: errors }, true)
+        continue
+      }
+      if (!limits || !view) {
+        s.pending.push({ id: call.id, name: call.name, input, waitFor: 'client' })
+        deps.emit({ type: 'client_call', id: call.id, name: call.name, input })
         continue
       }
       const decision = authorize(def, input, limits, view)
@@ -176,7 +226,7 @@ export async function run(s: Session, deps: Deps): Promise<'done' | 'waiting'> {
     }
     flush(s)
   }
-  deps.emit({ type: 'notice', message: 'Stopped after too many steps in one turn.' })
+  deps.emit({ type: 'notice', message: 'That took too many steps, so I stopped there. Ask me to go on if you want the rest.' })
   deps.emit({ type: 'done', stop: 'step_limit' })
   await deps.save(s)
   return 'done'
@@ -202,8 +252,10 @@ function flush(s: Session) {
 
 export interface Answer {
   id: string
-  /** what the browser reports after animating a client call */
+  /** what the browser reports after running a client call */
   output?: unknown
+  /** the call failed or was refused there; output says why */
+  failed?: boolean
   /** the user's tap on an approval card */
   approved?: boolean
 }
@@ -217,7 +269,7 @@ export async function resume(s: Session, deps: Deps, answers: Answer[]): Promise
   if (!s.pending.some(p => byId.has(p.id))) return s.pending.length ? 'waiting' : 'done'
   const still: PendingCall[] = []
   // limits may have changed while the card sat there, or the kill switch was hit, so decide again
-  const [limits, view] = await Promise.all([deps.limits(s.account), deps.view(s.account)])
+  const [limits, view] = deps.inBrowser ? [] : await Promise.all([deps.limits(s.account), deps.view(s.account)])
 
   for (const p of s.pending) {
     const a = byId.get(p.id)
@@ -226,7 +278,7 @@ export async function resume(s: Session, deps: Deps, answers: Answer[]): Promise
       continue
     }
     if (p.waitFor === 'client') {
-      s.done[p.id] = result(p.id, a.output ?? 'done')
+      s.done[p.id] = result(p.id, a.output ?? 'done', a.failed)
       continue
     }
     if (!a.approved) {
@@ -234,6 +286,7 @@ export async function resume(s: Session, deps: Deps, answers: Answer[]): Promise
       s.done[p.id] = result(p.id, 'The user declined.', true)
       continue
     }
+    if (!limits || !view) throw new Error('approvals are settled in the browser')
     const again = authorize(toolByName.get(p.name)!, p.input, limits, view)
     if (again.kind === 'deny') {
       s.done[p.id] = result(p.id, `Denied after approval: ${again.reason}.`, true)

@@ -1,8 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type Anthropic from '@anthropic-ai/sdk'
-import { begin, resume, type AgentEvent, type Deps, type JournalEntry, type Session } from '../src/loop.ts'
+import { begin, resume, setup, type AgentEvent, type Deps, type JournalEntry, type Session } from '../src/loop.ts'
 import { DEFAULT_LIMITS, type Limits } from '../src/policy.ts'
+import { WEB_PROMPT } from '../src/prompt.ts'
+import { WEB_TOOLS } from '../src/tools.ts'
 
 type Block = Record<string, unknown>
 const reply = (stop_reason: string, ...content: Block[]) => ({ role: 'assistant', content, stop_reason })
@@ -98,6 +100,56 @@ test('a refusal keeps nothing and leaves the history valid for the next turn', a
   assert.deepEqual(h.session.messages.map(m => m.role), ['user'])
   await begin(h.session, h.deps, 'hello', state)
   assert.deepEqual(h.requests[1].messages.map(m => m.role), ['user', 'user', 'system'])
+})
+
+test('with the account in the browser, every valid call goes there and nothing is decided here', async () => {
+  const h = harness([
+    reply('tool_use', use('a', 'get_account', {}), use('b', 'propose_order', order), use('c', 'draw_on_chart', { kind: 'level' })),
+    reply('end_turn', { type: 'text', text: 'ok' }),
+  ])
+  const deps: Deps = { ...h.deps, inBrowser: true, setup: setup(WEB_PROMPT, WEB_TOOLS, 'low'), limits: async () => { throw new Error('asked for limits') } }
+  assert.equal(await begin(h.session, deps, 'long?', state), 'waiting')
+  // the malformed drawing is answered at once
+  assert.deepEqual(h.session.pending.map(p => p.id), ['a', 'b'])
+  assert.deepEqual(h.events.map(e => e.type), ['client_call', 'client_call'])
+  assert.equal(await resume(h.session, deps, [{ id: 'a', output: { equity: 1 } }, { id: 'b', output: 'The user declined.', failed: true }]), 'done')
+  const results = h.requests[1].messages.at(-1)!.content as { tool_use_id: string; is_error?: boolean }[]
+  assert.deepEqual(results.map(r => [r.tool_use_id, !!r.is_error]), [['a', false], ['b', true], ['c', true]])
+  const names = (h.requests[0] as unknown as { tools: { name: string }[] }).tools.map(t => t.name)
+  assert.ok(names.includes('get_positioning') && !names.some(n => n.includes('wallet')))
+})
+
+test('a new message while calls are waiting closes them as not done', async () => {
+  const h = harness([reply('tool_use', use('c', 'propose_order', order)), reply('end_turn', { type: 'text', text: 'ok' })])
+  await begin(h.session, h.deps, 'go', state)
+  await begin(h.session, h.deps, 'never mind, what is BOS?', state)
+  assert.deepEqual(h.requests[1].messages.map(m => m.role), ['user', 'system', 'assistant', 'user', 'user', 'system'])
+  assert.match((h.requests[1].messages[3].content as { content: string }[])[0].content, /Not done/)
+  // the old card is dead
+  await resume(h.session, h.deps, [{ id: 'c', approved: true }])
+  assert.equal(h.gated.length, 0)
+})
+
+test('an answer that breaks its schema is asked for again, and nothing in it runs', async () => {
+  const bad = reply('schema_enforcement_failed', use('x', 'propose_order', order))
+  const h = harness([bad, reply('end_turn', { type: 'text', text: 'ok' })])
+  assert.equal(await begin(h.session, h.deps, 'go', { ...state, level: 3 }), 'done')
+  assert.equal(h.requests.length, 2)
+  assert.deepEqual(h.requests[1].messages, h.requests[0].messages)
+  const stuck = harness([bad, bad, bad])
+  assert.equal(await begin(stuck.session, stuck.deps, 'go', state), 'done')
+  assert.deepEqual(stuck.events.map(e => e.type), ['notice', 'done'])
+  assert.deepEqual(stuck.session.messages.map(m => m.role), ['user'])
+})
+
+test('the step limit holds across requests of one turn', async () => {
+  const h = harness(Array.from({ length: 20 }, (_, i) => reply('tool_use', use(`t${i}`, 'get_account', {}))))
+  const deps: Deps = { ...h.deps, inBrowser: true }
+  let r = await begin(h.session, deps, 'loop', state)
+  let n = 0
+  while (r === 'waiting') r = await resume(h.session, deps, [{ id: `t${n++}`, output: {} }])
+  assert.equal(h.requests.length, 12)
+  assert.deepEqual(h.events.at(-1), { type: 'done', stop: 'step_limit' })
 })
 
 test('tool calls cut off at max_tokens are not run', async () => {

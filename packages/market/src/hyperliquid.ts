@@ -81,8 +81,8 @@ export function client(fetchImpl: Fetch = fetch as unknown as Fetch, url = INFO_
 
   /** Open positions on the main venue. Builder venues ("xyz:GOOGL") need a read of their own. */
   async function positions(user: string): Promise<Holding[]> {
-    const s = await info<{ assetPositions: { position: { coin: string; szi: string; positionValue: string; unrealizedPnl: string; leverage: { value: number } } }[] }>({ type: 'clearinghouseState', user })
-    return s.assetPositions.map(({ position: p }) => ({ coin: p.coin, size: +p.szi, value: +p.positionValue, pnl: +p.unrealizedPnl, leverage: p.leverage.value }))
+    const s = await info<{ assetPositions: { position: { coin: string; szi: string; positionValue: string; unrealizedPnl: string; liquidationPx: string | null; leverage: { value: number } } }[] }>({ type: 'clearinghouseState', user })
+    return s.assetPositions.map(({ position: p }) => ({ coin: p.coin, size: +p.szi, value: +p.positionValue, pnl: +p.unrealizedPnl, leverage: p.leverage.value, liquidation: p.liquidationPx === null ? null : +p.liquidationPx }))
   }
 
   /** The accounts a vault trades through. Hyperliquid's own vault, HLP, works through several. */

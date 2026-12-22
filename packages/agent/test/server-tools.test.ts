@@ -27,6 +27,7 @@ const sources = (): Sources => ({
   account: async a => ({ account: a }),
   wallet: async a => ({ wallet: a }),
   kolFeed: async () => [],
+  positioning: async m => ({ market: m, longUsd: 1 }),
   setAlert: async () => ({ id: 'al1' }),
   baseRates: [{ setup: 'choch_retest', interval: '1h', n: 120, winRate: 0.41, ci: [0.33, 0.5], avgR: 0.18 }],
   filterEvidence: [{ filter: 'killzone', holds: false, heldFor: [], outOfSampleKeptR: -0.07, outOfSampleRemovedR: -0.08 }],
@@ -99,6 +100,10 @@ test('the account and wallet tools read the caller, never an account named in th
   const run = makeServerTools(sources())
   assert.deepEqual(await run('me', 'get_account', { account: 'someone_else' }), { account: 'me' })
   assert.deepEqual(await run('me', 'get_wallet', { account: 'someone_else' }), { wallet: 'me' })
+})
+
+test('positioning passes the market through', async () => {
+  assert.deepEqual(await makeServerTools(sources())('a', 'get_positioning', { market: 'ETH-PERP' }), { market: 'ETH-PERP', longUsd: 1 })
 })
 
 test('gated and browser tools are refused here', async () => {

@@ -25,6 +25,7 @@ export const UI_TARGETS = [
 ] as const
 
 export const ORDER_FIELDS = UI_TARGETS.filter(t => t.startsWith('order.'))
+export const INDICATOR_IDS = ['ema20', 'ema50', 'ema200', 'supertrend', 'ichimoku', 'fib', 'pivots', 'prev', 'vwap', 'bollinger', 'volume', 'atr', 'rsi', 'macd', 'stoch', 'adx'] as const
 export const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const
 
 const obj = (properties: Record<string, JsonSchema>, required: string[] = Object.keys(properties)): JsonSchema =>
@@ -101,6 +102,21 @@ export const TOOLS: ToolDef[] = [
     description: 'Notify the user, and wake you, when price crosses a level.',
     runs: 'server', minLevel: 0,
     input_schema: obj({ market, price: num('Trigger price', 0), direction: oneOf('Cross direction', ['above', 'below']), note: str('Shown in the notification', 140) }),
+  },
+  {
+    name: 'get_positioning',
+    description: 'What the 200 largest active accounts on Hyperliquid hold in one market: how much is long and short in USD, how many accounts are on each side, their average leverage, and the prices where the most money would be liquidated. It shows how crowded a side is, not where price goes next.',
+    runs: 'server', minLevel: 0,
+    input_schema: obj({ market }),
+  },
+  {
+    name: 'set_indicators',
+    description: "Show or hide indicators on the user's chart. Only when the user asks for one, or when you are explaining a reading they cannot see.",
+    runs: 'client', minLevel: 0,
+    input_schema: obj({
+      show: { type: 'array', items: oneOf('Indicator', INDICATOR_IDS), maxItems: 6 },
+      hide: { type: 'array', items: oneOf('Indicator', INDICATOR_IDS), maxItems: 16 },
+    }, []),
   },
   {
     name: 'switch_view',
@@ -199,6 +215,10 @@ export const TOOLS: ToolDef[] = [
     }),
   },
 ]
+
+/** The practice app in the browser has no wallet and no followed traders yet, so it does not offer them. */
+const NOT_ON_WEB = ['get_wallet', 'get_kol_feed', 'wallet_swap']
+export const WEB_TOOLS = TOOLS.filter(t => !NOT_ON_WEB.includes(t.name))
 
 export const toolByName = new Map(TOOLS.map(t => [t.name, t]))
 

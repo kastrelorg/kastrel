@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./tools": "./src/tools.ts",
     "./validate": "./src/validate.ts",
-    "./policy": "./src/policy.ts"
+    "./policy": "./src/policy.ts",
+    "./server-tools": "./src/server-tools.ts"
   },
   "scripts": {
     "test": "node --test \"test/*.test.ts\""

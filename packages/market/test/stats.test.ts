@@ -67,11 +67,11 @@ test('the leaderboard picks big accounts that still trade, minus the ones to ski
 
 test('the crowd sums each side, counts accounts once a side, and weighs leverage by size', () => {
   const c = crowd([
-    [{ coin: 'BTC', size: 2, value: 200, pnl: 10, leverage: 10 }, { coin: 'ETH', size: -1, value: 100, pnl: -5, leverage: 5 }],
-    [{ coin: 'BTC', size: 1, value: 100, pnl: 4, leverage: 40 }, { coin: 'SOL', size: 3, value: 30, pnl: 0, leverage: 3 }],
-    [{ coin: 'BTC', size: -4, value: 400, pnl: 7, leverage: 2 }],
+    [{ coin: 'BTC', size: 2, value: 200, pnl: 10, leverage: 10, liquidation: 91 }, { coin: 'ETH', size: -1, value: 100, pnl: -5, leverage: 5, liquidation: 119 }],
+    [{ coin: 'BTC', size: 1, value: 100, pnl: 4, leverage: 40, liquidation: 98.5 }, { coin: 'SOL', size: 3, value: 30, pnl: 0, leverage: 3, liquidation: null }],
+    [{ coin: 'BTC', size: -4, value: 400, pnl: 7, leverage: 2, liquidation: 900 }],
     [],
-    [{ coin: 'DOGE', size: 0, value: 0, pnl: 0, leverage: 1 }],
+    [{ coin: 'DOGE', size: 0, value: 0, pnl: 0, leverage: 1, liquidation: null }],
   ])
   assert.equal(c.holders, 3)
   assert.deepEqual(c.long, { size: 330, accounts: 2, pnl: 14, leverage: (200 * 10 + 100 * 40 + 30 * 3) / 330 })
@@ -79,6 +79,10 @@ test('the crowd sums each side, counts accounts once a side, and weighs leverage
   assert.deepEqual(c.coins.map(x => x.coin), ['BTC', 'ETH', 'SOL'])
   assert.deepEqual(c.coins[0].long, { size: 300, accounts: 2, pnl: 14, leverage: 20 })
   assert.deepEqual(c.coins[0].short, { size: 400, accounts: 1, pnl: 7, leverage: 2 })
+  // 9% and 1.5% below the mark; the short at 800% away is too far to count
+  assert.deepEqual(c.coins[0].liquidations.filter(b => b.long || b.short), [{ from: 0, to: 0.02, long: 100, short: 0 }, { from: 0.05, to: 0.1, long: 200, short: 0 }])
+  assert.deepEqual(c.coins.find(x => x.coin === 'ETH')!.liquidations.filter(b => b.long || b.short), [{ from: 0.15, to: 0.2, long: 0, short: 100 }])
+  assert.ok(c.coins.find(x => x.coin === 'SOL')!.liquidations.every(b => !b.long && !b.short))
   assert.deepEqual(crowd([]), { long: { size: 0, accounts: 0, pnl: 0, leverage: 0 }, short: { size: 0, accounts: 0, pnl: 0, leverage: 0 }, holders: 0, coins: [] })
 })
 
@@ -88,13 +92,13 @@ test('the client reads markets, positions and vault accounts, and refuses a shap
       { universe: [{ name: 'BTC', maxLeverage: 40 }, { name: 'OLD', maxLeverage: 3, isDelisted: true }] },
       [{ markPx: '50000', funding: '0.00001', openInterest: '2', dayNtlVlm: '1000000', prevDayPx: '49000' }, { markPx: '1', funding: '0', openInterest: '0', dayNtlVlm: '0', prevDayPx: '1' }],
     ],
-    clearinghouseState: { assetPositions: [{ position: { coin: 'ETH', szi: '-3', positionValue: '9000', unrealizedPnl: '-12.5', leverage: { type: 'cross', value: 20 } } }] },
+    clearinghouseState: { assetPositions: [{ position: { coin: 'ETH', szi: '-3', positionValue: '9000', unrealizedPnl: '-12.5', liquidationPx: '3400.5', leverage: { type: 'cross', value: 20 } } }] },
     vaultDetails: { relationship: { type: 'parent', data: { childAddresses: ['0xAB', '0xcd'] } } },
   }
   const fake: Fetch = async (_url, init) => ({ ok: true, status: 200, json: async () => answers[JSON.parse(init.body).type] })
   const hl = client(fake)
   assert.deepEqual(await hl.markets(), [{ coin: 'BTC', mark: 50000, prevDay: 49000, dayVolume: 1e6, openInterest: 100000, funding: 0.00001, maxLeverage: 40 }])
-  assert.deepEqual(await hl.positions('0x1'), [{ coin: 'ETH', size: -3, value: 9000, pnl: -12.5, leverage: 20 }])
+  assert.deepEqual(await hl.positions('0x1'), [{ coin: 'ETH', size: -3, value: 9000, pnl: -12.5, leverage: 20, liquidation: 3400.5 }])
   assert.deepEqual(await hl.vaultChildren('0xv'), ['0xab', '0xcd'])
 
   answers.vaultDetails = { relationship: { type: 'normal' } }

@@ -28,6 +28,8 @@ export interface Sources {
   /** the caller's wallet contract: balances, operator, approved pools with price, allowance left */
   wallet(account: string): Promise<unknown>
   kolFeed(account: string, handle?: string): Promise<unknown>
+  /** the big accounts' long and short size in one market, already trimmed for the model */
+  positioning(market: string): Promise<unknown>
   setAlert(account: string, alert: { market: string; price: number; direction: 'above' | 'below'; note: string }): Promise<{ id: string }>
   baseRates: BaseRate[]
   /** docs/backtest/filter-evidence.json */
@@ -200,6 +202,8 @@ export function makeServerTools(src: Sources) {
         return src.wallet(account)
       case 'get_kol_feed':
         return src.kolFeed(account, input.handle as string | undefined)
+      case 'get_positioning':
+        return src.positioning(market)
       case 'set_alert':
         return src.setAlert(account, input as { market: string; price: number; direction: 'above' | 'below'; note: string })
       default:

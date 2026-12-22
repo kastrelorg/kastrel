@@ -78,7 +78,7 @@ export function parsePredictedFundings(raw: RawPredicted): Map<string, Partial<R
 // ---- who is long, who is short
 
 export interface LeaderRow { address: string; accountValue: number; monthVolume: number }
-export interface Holding { coin: string; /** signed, in coins */ size: number; /** USD */ value: number; pnl: number; leverage: number }
+export interface Holding { coin: string; /** signed, in coins */ size: number; /** USD */ value: number; pnl: number; leverage: number; /** null when it cannot be liquidated at any price */ liquidation: number | null }
 
 type RawLeader = { ethAddress: string; accountValue: string; windowPerformances: [string, { vlm: string }][] }
 
@@ -101,8 +101,22 @@ export function pickTraders(rows: LeaderRow[], n: number, skip: ReadonlySet<stri
 }
 
 export interface SideTotals { size: number; accounts: number; pnl: number; leverage: number }
-export interface CoinCrowd { coin: string; long: SideTotals; short: SideTotals }
+/** USD that is liquidated once price has moved `from` to `to` away from the mark, as fractions. Longs sit below, shorts above. */
+export interface LiqBand { from: number; to: number; long: number; short: number }
+export interface CoinCrowd { coin: string; long: SideTotals; short: SideTotals; /** nearest first */ liquidations: LiqBand[] }
 export interface Crowd { long: SideTotals; short: SideTotals; holders: number; coins: CoinCrowd[] }
+
+/** Edges in fractions of price. Past half the price, a liquidation says little about today. */
+export const LIQ_EDGES = [0, 0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5]
+
+/** An account's own numbers give the mark: value over size. A position past its price is already being closed. */
+function addLiquidation(bands: LiqBand[], h: Holding) {
+  if (h.liquidation === null || !(h.liquidation > 0)) return
+  const mark = Math.abs(h.value / h.size)
+  const away = h.size > 0 ? 1 - h.liquidation / mark : h.liquidation / mark - 1
+  const band = bands.find(b => away > b.from && away <= b.to)
+  if (band) band[h.size > 0 ? 'long' : 'short'] += Math.abs(h.value)
+}
 
 const blank = () => ({ size: 0, accounts: 0, pnl: 0, levSum: 0 })
 type Sum = ReturnType<typeof blank>
@@ -113,7 +127,7 @@ const done = (s: Sum): SideTotals => ({ size: s.size, accounts: s.accounts, pnl:
  * anything on, so one account can be both. Leverage is weighted by size.
  */
 export function crowd(accounts: Holding[][]): Crowd {
-  const coins = new Map<string, { long: Sum; short: Sum }>()
+  const coins = new Map<string, { long: Sum; short: Sum; bands: LiqBand[] }>()
   const all = { long: blank(), short: blank() }
   let holders = 0
   for (const held of accounts) {
@@ -125,13 +139,14 @@ export function crowd(accounts: Holding[][]): Crowd {
       const value = Math.abs(h.value)
       sides.add(side)
       let c = coins.get(h.coin)
-      if (!c) coins.set(h.coin, (c = { long: blank(), short: blank() }))
+      if (!c) coins.set(h.coin, (c = { long: blank(), short: blank(), bands: LIQ_EDGES.slice(1).map((to, i) => ({ from: LIQ_EDGES[i], to, long: 0, short: 0 })) }))
       for (const s of [c[side], all[side]]) {
         s.size += value
         s.pnl += h.pnl
         s.levSum += value * h.leverage
       }
       c[side].accounts++
+      addLiquidation(c.bands, h)
     }
     for (const side of sides) all[side].accounts++
   }
@@ -139,6 +154,6 @@ export function crowd(accounts: Holding[][]): Crowd {
     long: done(all.long),
     short: done(all.short),
     holders,
-    coins: [...coins].map(([coin, c]) => ({ coin, long: done(c.long), short: done(c.short) })).sort((a, b) => b.long.size + b.short.size - (a.long.size + a.short.size)),
+    coins: [...coins].map(([coin, c]) => ({ coin, long: done(c.long), short: done(c.short), liquidations: c.bands })).sort((a, b) => b.long.size + b.short.size - (a.long.size + a.short.size)),
   }
 }
