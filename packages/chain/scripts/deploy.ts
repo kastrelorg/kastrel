@@ -1,10 +1,7 @@
-import { writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { join } from 'node:path'
-import { createPublicClient, encodeDeployData, formatEther, getAddress, http, isAddress, isHash, type Address, type Hash } from 'viem'
-import { FACTORY_ABI } from '../src/abi.ts'
+import { formatEther, isAddress, isHash } from 'viem'
 import { ELYSIUM, POOL_MANAGERS } from '../src/elysium.ts'
-import { build } from './solidity.ts'
+import { client, initCode, verify } from './factory.ts'
 
 /*
  * Deploys the factory from the browser wallet of whoever runs this. The page asks that wallet to
@@ -13,26 +10,6 @@ import { build } from './solidity.ts'
  */
 
 const PORT = 4010
-const FILE = join(import.meta.dirname, '..', 'deployments', 'elysium.json')
-const client = createPublicClient({ chain: ELYSIUM, transport: http(process.env.ELYSIUM_RPC_URL, { timeout: 30_000 }) })
-const { contracts } = build({ tests: false })
-const factory = contracts.KastrelWalletFactory
-const initCode = (guardian: Address) => encodeDeployData({ abi: factory.abi, bytecode: factory.bytecode, args: [...POOL_MANAGERS, guardian] })
-
-/** The code on chain must be this code: same bytes everywhere except where the constructor wrote its immutables. */
-async function verify(tx: Hash) {
-  const receipt = await client.waitForTransactionReceipt({ hash: tx, timeout: 90_000 })
-  if (receipt.status !== 'success' || !receipt.contractAddress) throw new Error('The transaction did not create a contract.')
-  const address = getAddress(receipt.contractAddress)
-  const read = (functionName: 'poolManager' | 'launchPoolManager' | 'guardian') => client.readContract({ address, abi: FACTORY_ABI, functionName }) as Promise<Address>
-  const [code, first, second, guardian] = await Promise.all([client.getCode({ address }), read('poolManager'), read('launchPoolManager'), read('guardian')])
-  const { data: expected } = await client.call({ account: guardian, data: initCode(guardian) })
-  if (!code || code !== expected) throw new Error(`The code at ${address} is not the compiled factory.`)
-  if (first.toLowerCase() !== POOL_MANAGERS[0] || second.toLowerCase() !== POOL_MANAGERS[1]) throw new Error('The factory has other pool managers.')
-  const out = { factory: address, guardian, tx, block: Number(receipt.blockNumber), solc: build({ tests: false }).solc }
-  writeFileSync(FILE, `${JSON.stringify(out, null, 2)}\n`)
-  return out
-}
 
 const page = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Deploy the Kastrel factory</title>
 <style>body{font:16px/1.6 system-ui;background:#0d0d0d;color:#eee;max-width:640px;margin:8vh auto;padding:0 20px}button{font:inherit;padding:10px 18px;border-radius:10px;border:0;background:#f0a24c;color:#1a1005;cursor:pointer}button:disabled{opacity:.5}dt{color:#999}dd{margin:0 0 10px;word-break:break-all}pre{white-space:pre-wrap;word-break:break-all;background:#171717;padding:14px;border-radius:10px}</style>

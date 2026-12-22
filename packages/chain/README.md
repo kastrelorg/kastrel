@@ -31,7 +31,9 @@ What it guards against:
 | `contracts/test/` | Solidity tests against a mock pool manager that keeps v4's delta accounting, and the mainnet probe |
 | `scripts/solidity.ts` | compiles with the official compiler's JavaScript build, same settings as `foundry.toml` |
 | `scripts/simulate.ts` | the life of a wallet against Elysium's live pools, inside one `eth_call` |
-| `scripts/deploy.ts` | deploys the factory from your browser wallet, checks the code on chain, writes `deployments/elysium.json` |
+| `scripts/factory.ts` | the deployment itself: init code, the byte for byte check of what landed, writing `deployments/elysium.json` |
+| `scripts/deploy.ts` | deploys the factory from your browser wallet |
+| `scripts/deployer.ts` | the same from a throwaway account kept outside the repo, encrypted by Windows |
 | `src/abi.ts` | the ABIs, checked by a test against the compiler's own output |
 | `src/wallet.ts` | pool keys and ids, swap direction, spot quote and minimum output, swap and withdraw calldata, relay typed data, event decoding for the indexer |
 | `src/elysium.ts` | the chain definition for viem (viem's own `elysiumTestnet` is an unrelated chain) |
@@ -52,6 +54,14 @@ pnpm simulate         # must end with four "ok"
 pnpm deploy:factory   # opens a page on localhost:4010, your wallet signs one transaction (about 0.002 HYPE)
 ```
 
-The account that signs becomes the guardian. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/elysium.json` afterwards: the app opens its wallet page once a factory is named there.
+Without a browser wallet at hand, on Windows:
+
+```
+pnpm run deployer create    # makes a throwaway account, prints the address to fund
+pnpm run deployer status    # balance and cost
+pnpm run deployer deploy --guardian 0x...
+```
+
+The account that signs becomes the guardian, unless `--guardian` names another. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/elysium.json` afterwards: the app opens its wallet page once a factory is named there.
 
 Status: tested here and simulated against mainnet, not reviewed by anyone outside. Get an external audit before inviting real deposits.
