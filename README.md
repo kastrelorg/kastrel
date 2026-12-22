@@ -2,7 +2,7 @@
 
 An agentic trading chart. A Claude agent watches the big caps and $KASTR, draws structure on your chart with its own cursor, explains what it sees, and trades only inside limits you sign.
 
-Live at [kastrel.org](https://kastrel.org): live prices, a practice account kept in your browser, and a chat that runs on Claude. The wallet factory is on Elysium mainnet. Its contracts have tests and a simulation against the live chain, and no outside audit.
+Live at [kastrel.org](https://kastrel.org): live prices, a practice account kept in your browser, and a chat that runs on Claude. The wallet factory is on Elysium mainnet. You can deposit, swap between HYPE and USDC, and withdraw, and you sign each step yourself. The contracts have tests, a simulation against the live chain and an [internal review](docs/AUDIT.md), and no outside audit.
 
 ## Layout
 
@@ -29,6 +29,7 @@ For users: `/docs` on the site, written in `apps/web/src/docs`. For developers:
 - [System design](docs/SYSTEM.md): trading screen, agent, engine, anti-bot, wallets, campaign, referral, own and public history
 - [Research](docs/RESEARCH.md): data APIs, Elysium, paper perps math, custody
 - [Backtest](docs/BACKTEST.md): the setups, leverage and season rules on real Hyperliquid data
+- [Internal security review](docs/AUDIT.md): what was found, what was fixed, what is still open
 
 ## Develop
 

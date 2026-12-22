@@ -20,16 +20,51 @@ export interface ChainRow {
   /** sender of a deposit, recipient of a withdrawal, the caller of a swap */
   counterparty: string
   block: number
+  logIndex: number
   blockHash: string
 }
 
+/** What swaps may cost in all before that comes off the deposit, as a share of everything deposited. */
+const SWAP_COSTS = 0.05
+
 /**
- * What counts toward the season's deposit rule: deposits less withdrawals, each in USD at its own
- * time. Swaps inside the wallet move value between tokens without changing it.
+ * What counts toward the season's deposit rule: the USD that was paid in, at the time of each deposit,
+ * for what is still in the wallet. A withdrawal takes its share along, so an empty wallet holds nothing
+ * whatever the price did since. A swap moves the paid amount to the bought token, but never more than
+ * that token was worth: selling HYPE for junk in a pool of one's own is a withdrawal by another name.
  */
 export function heldDepositUsd(rows: ChainRow[]): number {
-  const sum = rows.filter(r => r.kind !== 'swap').reduce((s, r) => s + r.usd, 0)
-  return Math.max(0, sum)
+  const units = new Map<string, bigint>()
+  const paid = new Map<string, number>()
+  let deposited = 0
+  let excused = 0
+  let moving = { swap: '', usd: 0 }
+  // the sold leg of a swap before the bought one: same log, negative amount
+  for (const r of [...rows].sort((a, b) => a.block - b.block || a.logIndex - b.logIndex || Number(a.amount > 0n) - Number(b.amount > 0n))) {
+    const has = units.get(r.token) ?? 0n
+    const cost = paid.get(r.token) ?? 0
+    const swap = r.key.replace(/:(sold|bought)$/, '')
+    if (r.amount < 0n) {
+      const left = has + r.amount > 0n ? has + r.amount : 0n
+      const stays = left ? (cost * Number(left)) / Number(has) : 0
+      units.set(r.token, left)
+      paid.set(r.token, stays)
+      if (r.kind === 'swap') moving = { swap, usd: cost - stays }
+      continue
+    }
+    let adds = r.usd
+    if (r.kind === 'swap') {
+      // sold a token we do not list: nothing was paid in for it
+      const carried = moving.swap === swap ? moving.usd : 0
+      const lost = Math.max(0, carried - r.usd)
+      const excuse = Math.min(lost, deposited * SWAP_COSTS - excused)
+      excused += excuse
+      adds = carried - lost + excuse
+    } else deposited += r.usd
+    units.set(r.token, has + r.amount)
+    paid.set(r.token, cost + adds)
+  }
+  return [...paid.values()].reduce((a, b) => a + b, 0)
 }
 
 /**
@@ -43,9 +78,15 @@ export interface Store {
   snapshot(): Promise<{ balances: [string, number][]; positions: Position[]; orders: Order[] }>
   /** lowercase wallet contract address to account id */
   wallets(): Promise<Map<string, string>>
+  /** the ones whose past, before we knew them, has not been read yet */
+  newWallets(): Promise<Map<string, string>>
+  caughtUp(address: string): Promise<void>
   /** true when a paper credit with this reference is already in the ledger; the ledger's unique key makes posting twice a no-op */
   hasCredit(ref: string): Promise<boolean>
-  /** Writes the chain entry and its ledger row in one transaction. False when the key was already posted. */
+  /**
+   * Writes the chain entry and its ledger row in one transaction. False when the key is posted already.
+   * A reversed entry can come back, under a ledger reference of its own.
+   */
   post(row: ChainRow): Promise<boolean>
   /** posted entries from this block on, not counting reversed ones */
   recentEntries(sinceBlock: number): Promise<ChainRow[]>
@@ -58,11 +99,13 @@ export interface Store {
 /** For tests and local runs without a database. */
 export function memoryStore() {
   const events: WriterEvent[] = []
-  const entries = new Map<string, ChainRow & { reorged?: boolean }>()
+  const entries = new Map<string, ChainRow & { reorged?: boolean; times: number }>()
   /** the on-chain side of the ledger: one row per post, a negated one per reversal */
   const ledger: { account: string; asset: string; kind: string; amount: bigint; usd: number; ref: string }[] = []
   const cursors = new Map<string, number>()
   const wallets = new Map<string, string>()
+  const unread = new Set<string>()
+  const refOf = (e: { key: string; times: number }) => (e.times === 1 ? e.key : `${e.key}#${e.times}`)
   let failNext = false
   let failPosts = 0
   const store: Store = {
@@ -104,14 +147,22 @@ export function memoryStore() {
     async wallets() {
       return new Map(wallets)
     },
+    async newWallets() {
+      return new Map([...wallets].filter(([address]) => unread.has(address)))
+    },
+    async caughtUp(address) {
+      unread.delete(address)
+    },
     async hasCredit(ref) {
       return events.some(e => e.type === 'credited' && e.reason === ref)
     },
     async post(row) {
       if (failPosts > 0 && failPosts--) throw new Error('database unavailable')
-      if (entries.has(row.key)) return false
-      entries.set(row.key, { ...row })
-      ledger.push({ account: row.account, asset: row.token, kind: row.kind, amount: row.amount, usd: row.usd, ref: row.key })
+      const old = entries.get(row.key)
+      if (old && !old.reorged) return false
+      const e = { ...row, times: (old?.times ?? 0) + 1 }
+      entries.set(row.key, e)
+      ledger.push({ account: row.account, asset: row.token, kind: row.kind, amount: row.amount, usd: row.usd, ref: refOf(e) })
       return true
     },
     async recentEntries(since) {
@@ -121,7 +172,7 @@ export function memoryStore() {
       const e = entries.get(key)
       if (!e || e.reorged) return false
       e.reorged = true
-      ledger.push({ account: e.account, asset: e.token, kind: e.kind, amount: -e.amount, usd: -e.usd, ref: `${key}:reorg` })
+      ledger.push({ account: e.account, asset: e.token, kind: e.kind, amount: -e.amount, usd: -e.usd, ref: `${refOf(e)}:reorg` })
       return true
     },
     async cursor(name) {
@@ -133,7 +184,10 @@ export function memoryStore() {
   }
   return {
     store, events, entries, ledger,
-    addWallet: (address: string, account: string) => void wallets.set(address.toLowerCase(), account),
+    addWallet(address: string, account: string) {
+      wallets.set(address.toLowerCase(), account)
+      unread.add(address.toLowerCase())
+    },
     failNextAppend: () => (failNext = true),
     failPosts: (n: number) => (failPosts = n),
   }

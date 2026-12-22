@@ -14,6 +14,8 @@ export const ME = 'me'
 
 export interface ClosedTrade {
   id: string
+  /** the position a partial close was cut from */
+  partOf?: string
   market: string
   side: Side
   leverage: number
@@ -44,7 +46,7 @@ export function closedTrade(e: Extract<EngineEvent, { type: 'closed' }>, market:
   const margin = p.margin + p.fundingPaid
   const net = e.payout - margin - (p.feesPaid - e.fee)
   return {
-    id: p.id, market: p.market, side: p.side, leverage: p.leverage, degen: p.degen, openedBy: p.openedBy,
+    id: p.id, partOf: p.partOf, market: p.market, side: p.side, leverage: p.leverage, degen: p.degen, openedBy: p.openedBy,
     entry: p.entry, exit: e.fill, qty: p.qty, margin, fees: p.feesPaid, funding: p.fundingPaid,
     net, roe: margin > 0 ? net / margin : 0, openedAt: p.openedAt, closedAt: e.at, reason: e.reason,
     forfeited: e.forfeited, eligible: scoringEligible(p, market, e.at),
@@ -91,6 +93,9 @@ export function accountEquity(balance: number, positions: Position[], mark: (mar
   }
   return sum
 }
+
+/** One position is one trade, however many slices it was closed in. */
+export const eligibleTrades = (history: ClosedTrade[]): number => new Set(history.filter(t => t.eligible).map(t => t.partOf ?? t.id)).size
 
 /** Opens and closes both count, the way the season measures volume. */
 export const eligibleVolume = (history: ClosedTrade[]): number =>

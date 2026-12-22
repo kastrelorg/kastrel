@@ -1,4 +1,4 @@
-import { cancel, close, move, newState, open, place, setStops, tick } from './engine.ts'
+import { cancel, close, move, newState, open, place, setStops, tick, type Gate } from './engine.ts'
 import { checkCooldown, checkNonce, checkQuote, checkRate, DEFAULT_GUARDS, type GuardConfig } from './guards.ts'
 import type { Ctx, EngineEvent, OpenRequest, Order, State, StopChange } from './types.ts'
 
@@ -126,11 +126,26 @@ export function submitMove(v: Venue, account: string, orderId: string, trigger: 
 
 export const submitCancel = (v: Venue, orderId: string, account: string): boolean => cancel(v.state, orderId, account)
 
-/** Price update. Closes from stops, targets and liquidations start the re-entry cooldown too. */
+/**
+ * Price update. Closes from stops, targets and liquidations start the re-entry cooldown too, and an
+ * order that triggers meets the same limits as an open by hand, or resting orders would be the way
+ * around them. One that comes too soon keeps resting. It counted toward the day when it was placed.
+ */
 export function onQuote(v: Venue, ctx: Ctx): EngineEvent[] {
-  const events = tick(v.state, ctx)
+  const { now } = ctx
+  const gate: Gate = (o, soFar) => {
+    if (v.out.has(o.account)) return 'season_out'
+    const a = activityOf(v, o.account, now)
+    const mine = soFar.filter(e => (e.type === 'opened' || e.type === 'closed') && e.position.account === o.account)
+    const opens = mine.filter(e => e.type === 'opened').map(() => now)
+    const justClosed = mine.some(e => e.type === 'closed' && e.position.market === o.market)
+    if (justClosed || !checkRate([...a.opensAt, ...opens], 0, now, v.guards).ok || !checkCooldown(a.lastCloseAt.get(o.market), now, v.guards).ok) return 'wait'
+    return countOpen(v, o.account) >= v.guards.maxOpenPositions ? 'too_many_positions' : null
+  }
+  const events = tick(v.state, ctx, gate)
   for (const e of events) {
-    if (e.type === 'closed') activityOf(v, e.position.account, ctx.now).lastCloseAt.set(e.position.market, ctx.now)
+    if (e.type === 'closed') activityOf(v, e.position.account, now).lastCloseAt.set(e.position.market, now)
+    if (e.type === 'opened') activityOf(v, e.position.account, now).opensAt.push(now)
   }
   return events
 }

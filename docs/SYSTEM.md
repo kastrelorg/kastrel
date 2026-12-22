@@ -223,10 +223,10 @@ All balances are in USD. Deposits are valued in USD when credited (USDC at 1, HY
 | Layer | Rule | Code |
 |---|---|---|
 | Request | signed-in session, unique nonce, request time within 60 s; replays rejected | `checkNonce` |
-| Rate | 6 opens per minute, 400 actions per day, 20 open positions | `checkRate` |
+| Rate | 6 opens per minute, 400 actions per day, 20 open positions; a resting order that triggers meets the same limits and waits its turn | `checkRate`, `onQuote` |
 | Re-entry | 5 s cooldown before reopening a market just closed | `checkCooldown` |
 | Price | quote older than 3 s, or spot and mark more than 2% apart: trading pauses | `checkQuote` |
-| Hold | degen profit forfeited under 60 s; trades held under 60 s or under the minimum notional do not score | `forfeits`, `scoringEligible` |
+| Hold | degen profit forfeited under 60 s; trades held under 60 s or under the minimum notional do not score; a position closed in slices is one trade | `forfeits`, `scoringEligible`, `partOf` |
 | Churn | high share of sub-minute closes raises a flag | `churnRatio` |
 | Fees | taker fee on notional, or 10% of profit in degen | engine |
 | Clusters | accounts sharing a device, funding wallet, withdrawal address or IP block are joined | `clusters` |
@@ -256,22 +256,22 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 **What a swap checks.** After the pool manager settles, the wallet compares real balances and reverts if more than `amountIn` left or less than `minOut` arrived. The server sets `minOut` from the pool's spot price less the agent's slippage allowance (`spotOut` and `minOut` in `packages/chain/src/wallet.ts`), so a swap that would move a thin pool too far reverts instead of filling badly. Both sides of the pool delta are settled whatever their sign, so a hook that charges on the other side cannot leave a debt open.
 
-**If the agent's key leaks.** Whoever holds it can only swap, only in the approved pools, and only up to that day's allowance per token. Because the caller sets `minOut`, they could sell that allowance into a bad price, so the allowance is the most a leak can cost per token per day. Nothing leaves the wallet. The guardian pause stops every operator at once while owners remove it, and the operator key is held apart from every other server secret.
+**If the agent's key leaks.** Whoever holds it can only swap, only in the approved pools, and only up to that day's allowance per token. Because the caller sets `minOut`, they could sell that allowance into a bad price, so the allowance is the most a leak can cost per token per UTC day, which means up to twice that within minutes around midnight. Nothing leaves the wallet. The guardian pause stops every operator at once while owners remove it, and the operator key is held apart from every other server secret.
 
-**Create.** At sign-up the platform calls `factory.create(owner)` and pays the gas. The wallet page shows the address only once that deploy is final: HYPE sent to an address with no code yet would arrive without the `NativeReceived` event and would not be counted.
+**Create.** The user's own account calls `factory.create(owner)` from the Wallet page and pays the gas; anyone else may pay for it, and the result is the same. The page shows the address only once the contract is there: HYPE sent to an address with no code yet arrives without the `NativeReceived` event. The owner can still withdraw it, but it would not be counted.
 
 **Deposit.**
 1. The wallet page shows the wallet address and a QR code, with the accepted tokens (HYPE, KASTR, USDC on Elysium).
-2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads up to the node's `safe` block, the last one posted to HyperEVM (about 8 minutes behind the head on Elysium's 0.14 s blocks). A range that hits the RPC's 10,000-log cap is split in halves until it fits.
+2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads up to the node's `safe` block, the last one posted to HyperEVM (about 8 minutes behind the head on Elysium's 0.14 s blocks). A range that hits the RPC's 10,000-log cap is split in halves until it fits, and a single block that still does not fit is asked for again with the wallets named, so nobody can stop the indexer by filling a block with look-alike events. What happened in a wallet before the app knew it is read once it does.
 3. ERC20 deposits are `Transfer` logs into a wallet. Native HYPE is the wallet's own `NativeReceived` event. A transfer from the wallet to itself, and the pool manager's payout inside the wallet's own swap (the same transaction as its `Swapped` event), are not deposits.
 4. Each entry is valued in USD (the TWAP mark for KASTR, so a one-block pump cannot inflate it) and written with its ledger row in one transaction, keyed by chain, transaction and log index. Posting twice is a no-op.
-5. Entries from the last 15,000 blocks (about 30 minutes) are re-checked every minute. If a block was replaced, the entry is marked `reorged` and a negated ledger row is posted.
+5. Entries from the last 15,000 blocks (about 30 minutes) are re-checked every minute. If the block at that height has another hash, the entry is marked `reorged`, a negated ledger row is posted and the blocks are read again. A node that gives no answer changes nothing.
 
-**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is deposits less withdrawals, each in USD at its own time (the `held_deposits` view); swaps inside the wallet leave it unchanged, so the agent trading HYPE for KASTR never costs the user their place.
+**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is the USD paid in, at the time of each deposit, for what is still in the wallet (`heldDepositUsd` in `apps/worker/src/store.ts`). A price fall changes nothing. A withdrawal takes its share along, so an empty wallet holds nothing. A swap moves the paid amount to the bought token but never more than that token was worth, less an allowance of 5% of all deposits for honest costs: selling HYPE for junk in a pool of one's own counts as taking it out.
 
 **Withdraw.**
 1. Only the owner can withdraw: `withdraw(token, to, amount)`, signed with the user's own key in their own wallet app.
-2. A user with no HYPE for gas signs an EIP-712 `Relay` message instead, and our relayer submits it and pays the gas (`relays`). The signature covers the exact call, a nonce and a deadline, so the relayer can delay a relay but never change it, and the user can always send the same call directly.
+2. A user with no HYPE for gas signs an EIP-712 `Relay` message instead, and our relayer submits it and pays the gas (`relays`). The signature covers the exact call, a nonce and a deadline, so the relayer can delay a relay but never change it. In the factory of 2026-12-22 a call the user sends directly does not cancel a signature that is still waiting, so no relayer runs on it ([AUDIT.md](AUDIT.md), C1).
 3. The indexer posts the wallet's `Withdrawn` event as a negative entry. The destination joins the sybil signals (section 5).
 4. The agent has no path into any of this: no tool, no address field, and the contract refuses every operator call except `swap`.
 

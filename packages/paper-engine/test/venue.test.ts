@@ -86,6 +86,46 @@ test('resting orders count toward the daily action cap', () => {
   assert.equal((submitPlace(v, o, ctx(1)) as { reason: string }).reason, 'daily_action_cap')
 })
 
+const resting = { account: 'a', market: 'KASTR-PERP', side: 'long' as const, kind: 'limit' as const, trigger: 0.9, margin: 10, leverage: 5, placedBy: 'user' as const }
+const types = (events: EngineEvent[]) => events.map(e => (e.type === 'rejected' ? e.reason : e.type))
+
+test('orders that trigger together open at the same pace as opens by hand, and the rest keep resting', () => {
+  const v = funded()
+  for (let i = 0; i < 25; i++) submitPlace(v, resting, ctx(0))
+  assert.equal(types(onQuote(v, ctx(1000, 0.89))).filter(t => t === 'opened').length, 6)
+  assert.equal(v.state.orders.size, 19)
+  assert.deepEqual(onQuote(v, ctx(2000, 0.89)), [], 'still the same minute')
+  for (let m = 1; m <= 2; m++) onQuote(v, ctx(1000 + m * 60_001, 0.89))
+  assert.equal(v.state.positions.size, 18)
+  const last = types(onQuote(v, ctx(400_000, 0.89))).filter(t => t !== 'order_triggered')
+  assert.deepEqual(last, ['opened', 'opened', ...Array(5).fill('too_many_positions')])
+  assert.equal(v.state.orders.size, 0)
+})
+
+test('an order waits out the cooldown after a stop closed the same market, also within one tick', () => {
+  const v = funded()
+  opened(submitOpen(v, { ...req, stopLoss: 0.95 }, ctx(0)))
+  submitPlace(v, resting, ctx(0))
+  assert.deepEqual(types(onQuote(v, ctx(100_000, 0.89))), ['closed'])
+  assert.deepEqual(onQuote(v, ctx(104_000, 0.89)), [])
+  assert.deepEqual(types(onQuote(v, ctx(105_001, 0.89))), ['order_triggered', 'opened'])
+})
+
+test('an order of an account that is out of the season is dropped when it triggers', () => {
+  const v = funded()
+  submitPlace(v, resting, ctx(0))
+  v.out.add('a')
+  assert.deepEqual(types(onQuote(v, ctx(1000, 0.89))), ['order_triggered', 'season_out'])
+})
+
+test('every part of a position closed in slices names the position it came from', () => {
+  const v = funded()
+  const p = opened(submitOpen(v, { ...req, margin: 1000 }, ctx(0)))
+  const parts = [0.1, 0.5, 1].map((share, i) => submitClose(v, 'a', p.id, 'user', ctx(100_000 + i), undefined, share) as Extract<EngineEvent, { type: 'closed' }>)
+  assert.deepEqual(parts.map(e => e.position.partOf ?? e.position.id), [p.id, p.id, p.id])
+  assert.equal(new Set(parts.map(e => e.position.id)).size, 3)
+})
+
 test('every market shares the 2000x rule set', () => {
   assert.deepEqual([...MARKETS.keys()], ['KASTR-PERP', 'BTC-PERP', 'ETH-PERP', 'SOL-PERP', 'HYPE-PERP'])
   for (const m of MARKETS.values()) assert.equal(m.maxLeverage, 2000)

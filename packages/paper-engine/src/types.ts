@@ -45,6 +45,8 @@ export interface Quote {
 
 export interface Position {
   id: string
+  /** the position this was cut from in a partial close; all of its parts are one trade */
+  partOf?: string
   account: string
   market: string
   side: Side

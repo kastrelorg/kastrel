@@ -13,7 +13,7 @@ dapp     /app                              /api/market   proxy + cache for candl
   agent overlay: cursor, drawings          paper-engine  fills, funding, liquidations
   chat + proposal cards  ---- approve ---> policy engine (limits, allowlist, chain ID)
   wallet panel                             relayer       gas for owner-signed actions
-                                           Elysium       a wallet contract per user: owner withdraws, agent swaps within caps
+                                           Elysium       a wallet contract per user: the owner signs, the agent can only offer a swap
                                            Postgres      ledger, journal, season scores
 ```
 
@@ -25,7 +25,7 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 
 | Path | Holds |
 |---|---|
-| `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes. Preview: practice account in the browser, rule-based agent |
+| `apps/web` | Next.js app on Vercel: landing at `/`, dapp at `/app`, API routes. Practice account in the browser, chat on Claude, wallet with swaps signed by the owner |
 | `apps/worker` | Long-lived process: Hyperliquid feed, the single engine writer, KASTR pool watcher, wallet indexer, economic calendar, funding |
 | `packages/agent` | System prompt, tool schemas, input validation, policy, the tool loop, server tools |
 | `packages/market` | Market structure detection, Hyperliquid info client, Uniswap v4 pool math and TWAP |
