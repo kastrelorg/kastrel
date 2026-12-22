@@ -1,3 +1,4 @@
+import { parsePredictedFundings, type Holding, type MarketRow, type RawPredicted } from './stats.ts'
 import { INTERVAL_MS, type Candle, type Interval } from './types.ts'
 
 /*
@@ -63,5 +64,34 @@ export function client(fetchImpl: Fetch = fetch as unknown as Fetch, url = INFO_
     }))
   }
 
-  return { candles, funding, book, contexts }
+  /** Every perp that still trades, open interest in USD. Delisted ones are left out. */
+  async function markets(): Promise<MarketRow[]> {
+    const [meta, ctxs] = await info<[{ universe: { name: string; maxLeverage: number; isDelisted?: boolean }[] }, { markPx: string; funding: string; openInterest: string; dayNtlVlm: string; prevDayPx: string }[]]>({ type: 'metaAndAssetCtxs' })
+    if (meta.universe.length !== ctxs.length) throw new Error(`metaAndAssetCtxs: ${meta.universe.length} names, ${ctxs.length} contexts`)
+    return meta.universe.flatMap((u, i) => {
+      if (u.isDelisted) return []
+      const c = ctxs[i]
+      const mark = +c.markPx
+      return [{ coin: u.name, mark, prevDay: +c.prevDayPx, dayVolume: +c.dayNtlVlm, openInterest: +c.openInterest * mark, funding: +c.funding, maxLeverage: u.maxLeverage }]
+    })
+  }
+
+  /** Next funding on Hyperliquid, Binance and Bybit, hourly. */
+  const predictedFundings = async () => parsePredictedFundings(await info<RawPredicted>({ type: 'predictedFundings' }))
+
+  /** Open positions on the main venue. Builder venues ("xyz:GOOGL") need a read of their own. */
+  async function positions(user: string): Promise<Holding[]> {
+    const s = await info<{ assetPositions: { position: { coin: string; szi: string; positionValue: string; unrealizedPnl: string; leverage: { value: number } } }[] }>({ type: 'clearinghouseState', user })
+    return s.assetPositions.map(({ position: p }) => ({ coin: p.coin, size: +p.szi, value: +p.positionValue, pnl: +p.unrealizedPnl, leverage: p.leverage.value }))
+  }
+
+  /** The accounts a vault trades through. Hyperliquid's own vault, HLP, works through several. */
+  async function vaultChildren(vault: string): Promise<string[]> {
+    const d = await info<{ relationship?: { type: string; data?: { childAddresses?: string[] } } }>({ type: 'vaultDetails', vaultAddress: vault })
+    const list = d.relationship?.data?.childAddresses
+    if (d.relationship?.type !== 'parent' || !Array.isArray(list)) throw new Error(`vaultDetails: ${vault} lists no child accounts`)
+    return list.map(a => a.toLowerCase())
+  }
+
+  return { candles, funding, book, contexts, markets, predictedFundings, positions, vaultChildren }
 }
