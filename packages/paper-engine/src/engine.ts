@@ -90,7 +90,7 @@ export function open(s: State, req: OpenRequest, ctx: Ctx): EngineEvent {
  */
 function split(p: Position, fraction: number, id: string): Position {
   const cut = (x: number) => x * fraction
-  const part = { ...p, id, qty: cut(p.qty), margin: cut(p.margin), feesPaid: cut(p.feesPaid), fundingPaid: cut(p.fundingPaid) }
+  const part = { ...p, id, partOf: p.partOf ?? p.id, qty: cut(p.qty), margin: cut(p.margin), feesPaid: cut(p.feesPaid), fundingPaid: cut(p.fundingPaid) }
   p.qty -= part.qty
   p.margin -= part.margin
   p.feesPaid -= part.feesPaid
@@ -149,8 +149,11 @@ export function setStops(s: State, positionId: string, c: StopChange, ctx: Ctx):
   return null
 }
 
+/** May this order open now? 'wait' leaves it resting, any other text drops it with that reason. */
+export type Gate = (o: Order, soFar: EngineEvent[]) => 'wait' | (string & {}) | null
+
 /** Track excursions, then liquidations first, stops second, targets last, then resting orders. */
-export function tick(s: State, ctx: Ctx): EngineEvent[] {
+export function tick(s: State, ctx: Ctx, gate: Gate = () => null): EngineEvent[] {
   const { market: m, quote, now } = ctx
   const mark = quote.mark
   const events: EngineEvent[] = []
@@ -177,10 +180,12 @@ export function tick(s: State, ctx: Ctx): EngineEvent[] {
     const below = mark <= o.trigger
     const hit = o.kind === 'limit' ? (o.side === 'long' ? below : !below) : o.side === 'long' ? !below : below
     if (!hit) continue
+    const no = gate(o, events)
+    if (no === 'wait') continue
     s.orders.delete(o.id)
     events.push({ type: 'order_triggered', at: now, orderId: o.id })
     events.push(
-      open(s, { account: o.account, market: o.market, side: o.side, margin: o.margin, leverage: o.leverage, takeProfit: o.takeProfit, stopLoss: o.stopLoss, by: o.placedBy }, ctx),
+      no ? rejected(now, no) : open(s, { account: o.account, market: o.market, side: o.side, margin: o.margin, leverage: o.leverage, takeProfit: o.takeProfit, stopLoss: o.stopLoss, by: o.placedBy }, ctx),
     )
   }
   return events

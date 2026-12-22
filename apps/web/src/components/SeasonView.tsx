@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { DEFAULT_RULES } from '@kastrel/campaign'
 import { access, account, say, startOver } from '../lib/account.ts'
 import { pct, reasonText, usd, usdCompact, when } from '../lib/format.ts'
-import { eligibleVolume } from '../lib/ledger.ts'
+import { eligibleTrades, eligibleVolume } from '../lib/ledger.ts'
 import { useSignal } from '../lib/signal.ts'
 import { useEquity } from '../lib/use-equity.ts'
 
@@ -25,7 +25,7 @@ export function SeasonView() {
   const eq = useEquity()
   const [sure, setSure] = useState(false)
   const volume = eligibleVolume(s.history)
-  const trades = s.history.filter(t => t.eligible).length
+  const trades = eligibleTrades(s.history)
   const again = () => {
     if (!sure) return setSure(true)
     const r = startOver()

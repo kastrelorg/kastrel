@@ -14,7 +14,7 @@ end $$;
 
 create table accounts (
   id             uuid primary key default gen_random_uuid(),
-  owner_address  text not null unique,          -- the user's own wallet, signs in with SIWE
+  owner_address  text not null unique check (owner_address = lower(owner_address)),  -- the user's own wallet, signs in with SIWE
   referral_code  text not null unique,
   locale         text not null default 'en',
   status         text not null default 'active' check (status in ('active', 'restricted', 'banned')),
@@ -38,10 +38,11 @@ create table passkeys (
 create table wallets (
   account_id     uuid primary key references accounts,
   chain_id       int not null,                    -- 99901 Elysium mainnet
-  address        text not null unique,            -- CREATE2 from the factory, salted by the owner
-  owner_address  text not null,                   -- the sign-in wallet, accounts.owner_address
+  address        text not null unique check (address = lower(address)),  -- CREATE2 from the factory, salted by the owner
+  owner_address  text not null check (owner_address = lower(owner_address)),  -- the sign-in wallet, accounts.owner_address
   operator       text,                            -- the agent's signer while the owner allows it
-  deploy_tx      text,                            -- the address is shown for deposits only once this is final
+  deploy_tx      text,
+  caught_up      boolean not null default false,  -- what happened in it before we knew it has been read
   created_at     timestamptz not null default now()
 );
 
@@ -56,22 +57,21 @@ create table chain_entries (
   usd_value     numeric(38, 8) not null,          -- signed, at the price when read (TWAP for KASTR)
   counterparty  text not null,                    -- sender of a deposit, recipient of a withdrawal, caller of a swap
   block_number  bigint not null,
+  log_index     int not null,
   block_hash    text not null,
   status        text not null default 'posted' check (status in ('posted', 'reorged')),
+  times         int not null default 1,           -- goes up when a replaced block brings the entry back; key#times is then its ledger ref
   seen_at       timestamptz not null default now()
 );
 create index chain_entries_recent on chain_entries (block_number) where status = 'posted';
 
--- The season's deposit rule: deposits less withdrawals, each at its own price. Swaps are left out
--- because they only move value between tokens in the same wallet.
-create view held_deposits as
-  select account_id, greatest(sum(usd_value), 0) as usd
-  from chain_entries where status = 'posted' and kind in ('deposit', 'withdrawal')
-  group by account_id;
+-- The season's deposit rule follows the money entry by entry (heldDepositUsd in apps/worker/src/store.ts).
+-- It is no sum over this table: a sum would still count HYPE that left through a swap in someone's own pool.
 
 -- Owner actions the platform submits for the user (KastrelWallet.relay), so a user with no HYPE for
 -- gas can still withdraw or change settings. The owner's signature is the authority: we can delay
--- one, never alter it, and the owner can always send the same call directly.
+-- one, never alter it. In the factory of 2026-12-22 a direct call does not cancel a waiting signature,
+-- so no relayer may run on it; the next version of the wallet cancels them all.
 create table relays (
   id          uuid primary key default gen_random_uuid(),
   account_id  uuid not null references accounts,
@@ -83,9 +83,10 @@ create table relays (
   status      text not null default 'queued' check (status in ('queued', 'sent', 'confirmed', 'failed', 'expired')),
   tx_hash     text,
   error       text,
-  created_at  timestamptz not null default now(),
-  unique (wallet, nonce)
+  created_at  timestamptz not null default now()
 );
+-- the wallet's nonce does not move when a relay fails, so only the live ones must be unique
+create unique index relays_live on relays (wallet, nonce) where status in ('queued', 'sent', 'confirmed');
 
 -- Every balance change, on-chain or paper. Balances are sums, never stored.
 create table ledger_entries (
@@ -196,6 +197,7 @@ create table positions (
   funding         numeric not null default 0,
   payout          numeric,
   forfeited       boolean not null default false,
+  part_of         uuid references positions,       -- a partial close is a row of its own; all parts of one position are one trade
   scoring_eligible boolean,
   mfe             numeric not null default 0,      -- best unrealized pnl while open
   mae             numeric not null default 0       -- worst unrealized pnl while open

@@ -5,7 +5,7 @@ import { BIG_CAPS, liquidationPrice, submitOpen, type Quote } from '@kastrel/pap
 import { INTERVAL_MS, type Candle } from '@kastrel/market'
 import { toolByName } from '@kastrel/agent/tools'
 import { validate } from '@kastrel/agent/validate'
-import { accountEquity, closedTrade, eligibleVolume, freshSnapshot, ME, replay, venueFrom } from '../src/lib/ledger.ts'
+import { accountEquity, closedTrade, eligibleTrades, eligibleVolume, freshSnapshot, ME, replay, venueFrom } from '../src/lib/ledger.ts'
 import { readChart, verdict, type ReadArgs } from '../src/lib/read-chart.ts'
 import { openPositions, roundTrips, xHandle, type Fill } from '../src/lib/public-history.ts'
 
@@ -69,6 +69,11 @@ test('a snapshot survives a round trip, and an account that is out stays out', (
 test('volume counts both sides of eligible trades only', () => {
   const t = { qty: 1, entry: 100, exit: 110, eligible: true } as never
   assert.equal(eligibleVolume([t, { ...(t as object), eligible: false } as never]), 210)
+})
+
+test('a position closed in slices counts as one trade', () => {
+  const t = (id: string, partOf?: string, eligible = true) => ({ id, partOf, eligible }) as never
+  assert.equal(eligibleTrades([t('p1'), t('p2', 'p1'), t('p3', 'p1'), t('q1'), t('q2', 'q1', false), t('r1', undefined, false)]), 2)
 })
 
 /** A trending random walk with a fixed seed, long enough to hold swings, flips and gaps. */

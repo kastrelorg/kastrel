@@ -23,7 +23,7 @@ Measured on the public RPC on 2026-12-18:
 | Node | `nitro` (`web3_clientVersion`), so Arbitrum Nitro rules apply |
 | Block time | 0.14 s on average over the last 100,000 blocks (block 27,268,621) |
 | Finality | `safe` and `finalized` both sat 3,367 blocks (about 8 minutes) behind the head: the last batch posted to HyperEVM. Deposits are credited at `safe` |
-| `eth_getLogs` | No block-span limit hit up to 100,000 blocks; the cap is **10,000 logs per query** (error -32005). The indexer splits a range in halves when it hits it |
+| `eth_getLogs` | The cap is **10,000 logs per query** (error -32005); the indexer splits a range in halves when it hits it. No block-span limit was hit up to 100,000 blocks at first; since December 2026 a query without an address is limited to 2,000 blocks |
 | Deployed standard contracts | ERC-4337 EntryPoint v0.7 (`0x0000000071727De22E5E9d8BAf0edAc6f37da032`) and v0.8, Multicall3, Permit2, the CREATE2 deployer `0x4e59…956C`, the Safe singleton factory |
 | Quirk | PowerShell's `Invoke-RestMethod` timed out against this RPC from Windows while `curl` answered at once. Use a plain HTTP client |
 
@@ -31,7 +31,7 @@ Uniswap v4 on Elysium, found from swap logs on 2026-12-19 (head block 27,288,007
 
 | | |
 |---|---|
-| PoolManager candidates | `0x5c54a7293d96b11a29a0256ee8dfdbc3059637da`, about 26,000 swaps in the last 30,000 blocks; `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`, about 6,500. Both carry 24,009 bytes of code and answer v4's `unlock`, `swap`, `sync`, `settle`, `take`, `extsload`, `initialize` and `protocolFeeController`; `owner()` returns zero on both |
+| PoolManager candidates | `0x5c54a7293d96b11a29a0256ee8dfdbc3059637da`, about 26,000 swaps in the last 30,000 blocks; `0xe2e105d3f7209a9da11f83ccf3e7398a753823f1`, about 6,500. Both carry 24,009 bytes of code and answer v4's `unlock`, `swap`, `sync`, `settle`, `take`, `extsload`, `initialize` and `protocolFeeController`; `owner()` is zero on the first and `0xA9aE0c5eb238a519b7f5Af27415eb6Dd0744Da8D` on the second (checked 2026-12-22); all an owner can do in v4 is set the protocol fee, capped at 0.1% |
 | Recent pools | native HYPE (currency0 = zero address) against new tokens, fee 0, tick spacing 200, hooks `0x8680965555DCEa2a4c0Ed3a29e59a8AA424E6acC`, most likely a launchpad's |
 | Rechecked 2026-12-22 | `0xe2e1…` holds the busiest HYPE/USDC pool (no hook, fee 3000, tick spacing 60, USDC `0xb47c4C8F73F009CC0C0d3f92B388d13E293F0B65`); `0x5c54…` holds the launchpad tokens. A wallet needs both |
 | For us | The factory is fixed to both managers at deployment (`POOL_MANAGERS` in `packages/chain/src/elysium.ts`), and an owner approves pools per manager. `pnpm --filter @kastrel/chain simulate` swaps through each of them on live state |

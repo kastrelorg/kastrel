@@ -1,3 +1,4 @@
+import { FACTORY_BLOCK } from '@kastrel/chain'
 import { fred, hyperliquidFeed, type EconEvent, type Get } from '@kastrel/market'
 import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kastrel/paper-engine'
 import type { Hex } from 'viem'
@@ -140,10 +141,14 @@ if (env.ELYSIUM_RPC_URL) {
     },
   }
   // ~7 blocks a second: 2000 blocks is under 5 minutes, and the safe line moves in batch-sized jumps
-  const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, native: { symbol: 'HYPE', decimals: 18 }, finality: 'safe' as const, maxRange: 2000 }
-  poll(5000, () => scanOnce(cfg, deps), 'deposit scan')
-  // about 30 minutes of blocks
-  poll(60_000, () => recheck(deps, 15_000), 'deposit recheck')
+  const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, native: { symbol: 'HYPE', decimals: 18 }, finality: 'safe' as const, maxRange: 2000, since: Number(FACTORY_BLOCK) }
+  // one after the other, never at once: both move the cursor
+  let turn = 0
+  poll(5000, async () => {
+    // once a minute, about 30 minutes of blocks
+    if (turn++ % 12 === 0) await recheck(deps, 15_000)
+    await scanOnce(cfg, deps)
+  }, 'deposit scan')
 }
 
 process.on('SIGINT', () => {

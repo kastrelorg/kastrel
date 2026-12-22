@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { decodeFunctionData, encodeAbiParameters, encodeEventTopics, encodeFunctionResult, toHex, type Hex } from 'viem'
-import { NATIVE, WALLET_ABI } from '@kastrel/chain'
+import { NATIVE, WALLET_ABI, WALLET_TOPICS } from '@kastrel/chain'
 import { recheck, scanOnce, TRANSFER_TOPIC, type IndexerConfig, type IndexerDeps } from '../src/indexer.ts'
 import { kastrWatcher, poolQuoteUsd, STATE_VIEW } from '../src/kastr.ts'
 import { hex, type Rpc } from '../src/rpc.ts'
@@ -22,30 +22,28 @@ type WalletEventName = 'NativeReceived' | 'Withdrawn' | 'Swapped'
 
 function chain() {
   const logs: RawLog[] = []
-  const state = { head: 100, safe: 0, maxLogs: Infinity }
+  const state = { head: 100, safe: 0, maxLogs: Infinity, lagging: false }
   const getLogsCalls: [number, number][] = []
   const rpc: Rpc = {
     async call<T>(method: string, params: unknown[]): Promise<T> {
       if (method === 'eth_blockNumber') return hex(state.head) as T
       if (method === 'eth_getBlockByNumber') {
-        assert.equal(params[0], 'safe')
-        return { number: hex(state.safe) } as T
+        if (params[0] === 'safe') return { number: hex(state.safe) } as T
+        if (state.lagging) return null as T
+        const l = logs.find(x => x.blockNumber === params[0])
+        return { hash: l?.blockHash ?? `0xempty${params[0]}` } as T
       }
       if (method === 'eth_getLogs') {
-        const f = params[0] as { fromBlock: string; toBlock: string; address?: string[]; topics: (string | string[])[] }
+        const f = params[0] as { fromBlock: string; toBlock: string; address?: string[]; topics: (string | string[] | null)[] }
         const [from, to] = [parseInt(f.fromBlock, 16), parseInt(f.toBlock, 16)]
         getLogsCalls.push([from, to])
-        const first = ([] as string[]).concat(f.topics[0])
+        const fits = (l: RawLog) => f.topics.every((t, i) => t === null || ([] as string[]).concat(t).includes(l.topics[i]))
         const hits = logs.filter(l => {
           const b = parseInt(l.blockNumber, 16)
-          return b >= from && b <= to && first.includes(l.topics[0]) && (!f.address || f.address.includes(l.address))
+          return b >= from && b <= to && fits(l) && (!f.address || f.address.includes(l.address))
         })
         if (hits.length > state.maxLogs) throw new Error('rpc eth_getLogs: logs count limit exceeded (10000) consider refine/narrow down your query')
         return hits as T
-      }
-      if (method === 'eth_getTransactionReceipt') {
-        const l = logs.find(x => x.transactionHash === params[0])
-        return (l ? { blockHash: l.blockHash } : null) as T
       }
       throw new Error(`unexpected ${method}`)
     },
@@ -72,7 +70,7 @@ function indexer() {
   mem.addWallet(WALLET, 'acct1')
   const deps: IndexerDeps = { rpc: c.rpc, store: mem.store, priceUsd: async s => (s === 'HYPE' ? 40 : 0.5) }
   const cfg: IndexerConfig = {
-    chainId: 99901, tokens: [{ address: KASTR, symbol: 'KASTR', decimals: 18 }], native: { symbol: 'HYPE', decimals: 18 }, finality: 12, maxRange: 50,
+    chainId: 99901, tokens: [{ address: KASTR, symbol: 'KASTR', decimals: 18 }], native: { symbol: 'HYPE', decimals: 18 }, finality: 12, maxRange: 50, since: 1000,
   }
   /** the on-chain ledger as [account, asset, kind, whole tokens, usd, ref] */
   const ledger = () => mem.ledger.map(l => [l.account, l.asset, l.kind, Number(l.amount) / 1e18, l.usd, l.ref])
@@ -204,6 +202,85 @@ test('a post that fails is retried into exactly one entry', async () => {
   await x.mem.store.setCursor('deposits', 10)
   await scanOnce(x.cfg, x.deps)
   assert.equal(x.mem.ledger.length, 1)
+})
+
+test('one block stuffed with look-alike events does not stop the deposits of others', async () => {
+  const x = indexer()
+  await x.mem.store.setCursor('deposits', 10)
+  x.state.maxLogs = 100
+  for (let i = 0; i < 101; i++) x.logs.push({ address: STRANGER, topics: [WALLET_TOPICS.NativeReceived], data: '0x', blockNumber: hex(20), blockHash: '0xh20', transactionHash: '0xspam', logIndex: hex(i) })
+  for (let i = 0; i < 101; i++) x.transfer(KASTR, STRANGER, STRANGER, 1n, 21, '0xspam2', i)
+  x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [E18], 20, '0x50', 200)
+  x.transfer(KASTR, STRANGER, WALLET, E18, 21, '0x51', 200)
+  await scanOnce(x.cfg, x.deps)
+  assert.deepEqual(x.ledger().map(l => [l[1], l[3]]), [['HYPE', 1], ['KASTR', 1]])
+})
+
+test('what happened in a wallet before the app knew it is read once it does', async () => {
+  const x = indexer()
+  x.cfg.since = 5
+  await x.mem.store.setCursor('deposits', 10)
+  x.emit(WALLET2, 'NativeReceived', { from: STRANGER }, [2n * E18], 6, '0x60', 0)
+  x.transfer(KASTR, STRANGER, WALLET2, E18, 20, '0x61', 0)
+  await scanOnce(x.cfg, x.deps)
+  assert.equal(x.mem.ledger.length, 0)
+  x.mem.addWallet(WALLET2, 'acct2')
+  assert.equal((await scanOnce(x.cfg, { ...x.deps }))?.posted, 2)
+  await scanOnce(x.cfg, x.deps)
+  assert.deepEqual(x.ledger().map(l => [l[0], l[1], l[3]]), [['acct2', 'HYPE', 2], ['acct2', 'KASTR', 1]])
+})
+
+test('selling to a pool of your own for junk, again and again, leaves nothing that counts as held', async () => {
+  const x = indexer()
+  await x.mem.store.setCursor('deposits', 10)
+  for (let i = 0; i < 4; i++) {
+    x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [5n * E18], 20 + 2 * i, `0xa${i}`, 0)
+    x.emit(WALLET, 'Swapped', { by: STRANGER, currencyIn: NATIVE, currencyOut: OTHER }, [5n * E18, 1n], 21 + 2 * i, `0xb${i}`, 0)
+  }
+  await scanOnce(x.cfg, x.deps)
+  assert.equal(heldDepositUsd([...x.mem.entries.values()]), 0)
+})
+
+const row = (kind: 'deposit' | 'withdrawal' | 'swap', token: string, amount: number, usd: number, block: number, leg = '') =>
+  ({ key: `1:0x${block}:0${leg}`, account: 'a', kind, token, amount: BigInt(amount), usd, counterparty: STRANGER, block, logIndex: 0, blockHash: '0x' })
+
+test('an empty wallet holds nothing, whatever the price did since the deposit', () => {
+  assert.equal(heldDepositUsd([row('deposit', 'HYPE', 5, 200, 1), row('withdrawal', 'HYPE', -5, -100, 2)]), 0)
+  // half of it stays, and so does half of what was paid
+  assert.equal(heldDepositUsd([row('deposit', 'HYPE', 4, 200, 1), row('withdrawal', 'HYPE', -2, -900, 2)]), 100)
+})
+
+test('what an honest swap costs is excused up to a point, and a bad one is not', () => {
+  const swap = (block: number, sold: [string, number, number], bought: [string, number, number]) =>
+    [row('swap', bought[0], bought[1], bought[2], block, ':bought'), row('swap', sold[0], -sold[1], -sold[2], block, ':sold')]
+  const start = row('deposit', 'HYPE', 100, 100, 1)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 99, 99])]), 100)
+  // back and forth at 3% a time: 5 dollars are excused in all, the rest comes off
+  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 97, 97]), ...swap(3, ['USDC', 97, 97], ['HYPE', 94, 94])]), 96)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 1, 1])]), 6)
+  // a gift from the pool is not a deposit
+  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 900, 900])]), 100)
+})
+
+test('a node with no answer takes nothing away, and a replaced entry is read again', async () => {
+  const x = indexer()
+  await x.mem.store.setCursor('deposits', 10)
+  x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [5n * E18], 20, '0x70', 0)
+  x.emit(WALLET, 'Withdrawn', { currency: NATIVE, to: STRANGER }, [5n * E18], 30, '0x71', 0)
+  await scanOnce(x.cfg, x.deps)
+  x.state.lagging = true
+  assert.equal(await recheck(x.deps, 90), 0)
+  x.state.lagging = false
+  // the withdrawal is now in an earlier block, and block 30 is another one
+  Object.assign(x.logs[1], { blockNumber: hex(28), blockHash: '0xh28b' })
+  assert.equal(await recheck(x.deps, 90), 1)
+  assert.equal(await x.mem.store.cursor('deposits'), 10)
+  await scanOnce(x.cfg, x.deps)
+  assert.equal(await recheck(x.deps, 90), 0)
+  assert.deepEqual(x.ledger().map(l => [l[2], l[3], l[5]]), [
+    ['deposit', 5, '99901:0x70:0'], ['withdrawal', -5, '99901:0x71:0'], ['withdrawal', 5, '99901:0x71:0:reorg'], ['withdrawal', -5, '99901:0x71:0#2'],
+  ])
+  assert.equal(heldDepositUsd([...x.mem.entries.values()]), 0)
 })
 
 test('an entry whose block was replaced is reversed once', async () => {

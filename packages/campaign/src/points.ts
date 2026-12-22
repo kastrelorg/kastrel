@@ -3,13 +3,13 @@ import { breaches, DEFAULT_RULES, missing, type Conduct, type SeasonRules } from
 export interface SeasonStats {
   account: string
   joined: boolean
-  /** deposits less the owner's withdrawals at the snapshot, each in USD at its own time; swaps in the wallet do not count (the held_deposits view) */
+  /** what was paid in and is still in the wallet at the snapshot, in USD at the time of each deposit (heldDepositUsd in the worker) */
   depositUsd: number
   /** notional of eligible trades, opens and closes both counted */
   volumeUsd: number
   seasonDays: number
   activeDays: number
-  /** trades that passed scoringEligible in the paper engine */
+  /** positions that passed scoringEligible in the paper engine; one closed in slices is one trade */
   eligibleTrades: number
   tradesWithStop: number
   /** oversizing, revenge re-entries, limit breaches */
