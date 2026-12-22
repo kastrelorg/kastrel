@@ -19,8 +19,10 @@ export interface DrawInput {
 export interface WrongIf { close: 'above' | 'below'; price: number }
 export interface NoteInput { at: Point; title: string; text: string; basis: string; wrong_if?: WrongIf; reply_to?: string }
 export interface OrderInput {
-  market: string; side: 'long' | 'short'; type: 'market'; margin: number; leverage: number
-  stop_loss: number; take_profit: number; confidence: number; thesis: string
+  market: string; side: 'long' | 'short'; type: 'market' | 'limit' | 'stop'; margin: number; leverage: number
+  /** the trigger of a limit or stop order */
+  price?: number
+  stop_loss: number; take_profit?: number; confidence: number; thesis: string
 }
 
 export type Step =
@@ -39,6 +41,8 @@ export interface ReadArgs {
   rates: Rate[]
   events: EconEvent[]
   now: number
+  /** the live mark. An order opens there, not at the close of the last candle. */
+  price?: number
   equity: number
   maxMargin: number
   maxLeverage: number
@@ -142,7 +146,7 @@ export function readChart(a: ReadArgs): Step[] {
     `ADX ${Math.round(trend)}, ${trend >= 20 ? 'trending' : 'ranging'}`,
     leg && `${Math.round(givenBack(leg, close) * 100)}% of the last big move given back`,
   ].filter(Boolean).join('. ')
-  steps.push({ tool: 'say', text: `${context}. Context only: in our backtest the EMA, RSI and ADX did not improve a setup${leg ? ', and the pullback was not tested' : ''}.` })
+  steps.push({ tool: 'say', text: `${context}. This describes the market; it is not a reason to trade.` })
 
   const guard = highImpactNear(a.events, a.now)
   const next = a.events.find(e => e.country === 'USD' && e.impact === 'high' && e.at > a.now && e.at - a.now < 24 * 3_600_000)
@@ -152,7 +156,7 @@ export function readChart(a: ReadArgs): Step[] {
   // 6. an order only while a setup is fresh
   const fresh = flip && last - flip.index <= 3 ? { long: flip.kind === 'rbs', level: flip.price, setup: 'flip_retest', name: flip.kind.toUpperCase() }
     : b?.kind === 'choch' && last - b.index <= 10 && Math.abs(close - b.level) <= s.atr ? { long: b.dir === 'up', level: b.level, setup: 'choch_retest', name: 'CHoCH' } : undefined
-  const order = fresh && propose(a, close, s.atr, fresh)
+  const order = fresh && propose(a, a.price ?? close, s.atr, fresh)
   if (order) steps.push({ tool: 'propose_order', input: order })
   else steps.push({ tool: 'say', text: 'No fresh setup here, so no order from me. Waiting is a position too.' })
   return steps
@@ -178,7 +182,7 @@ export function fibSteps(a: Pick<ReadArgs, 'market' | 'interval' | 'barMs' | 'ca
         basis: FIB_BASIS, wrong_if: { close: up ? 'below' : 'above', price: tidy(leg.from.price) },
       },
     },
-    { tool: 'say', text: 'A fib is a habit many traders share, not a proven edge. I have not backtested it.' },
+    { tool: 'say', text: 'Many traders watch the same lines, which is most of why they matter.' },
   ]
 }
 
@@ -188,7 +192,8 @@ function propose(a: ReadArgs, entry: number, atr: number, f: { long: boolean; le
   if (!r) return undefined
   const stop = f.long ? f.level - 0.6 * atr : f.level + 0.6 * atr
   const risk = f.long ? entry - stop : stop - entry
-  if (risk <= 0.2 * atr || risk > 3 * atr) return undefined
+  // closer than half a candle is noise, and past the stop there is no trade left
+  if (risk < 0.5 * atr || risk > 3 * atr) return undefined
   const wanted = (a.equity * 0.005) / (risk / entry)
   const notional = Math.min(wanted, a.maxMargin * a.maxLeverage, tierFor(a.market, a.maxLeverage)?.maxNotional ?? 0)
   if (notional < 100) return undefined

@@ -100,7 +100,7 @@ test('every step of a read is a valid tool call the agent could have made', () =
       if (s.tool === 'propose_order') {
         orders++
         const { side, stop_loss, take_profit, margin, leverage } = s.input
-        assert.ok(side === 'long' ? stop_loss < take_profit : stop_loss > take_profit)
+        assert.ok(take_profit !== undefined && (side === 'long' ? stop_loss < take_profit : stop_loss > take_profit))
         assert.ok(margin <= 500 && leverage <= 20)
       }
     }

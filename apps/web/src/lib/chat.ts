@@ -4,9 +4,9 @@ import type { Coin } from './live.ts'
 import { WORDS } from './words.ts'
 
 /*
- * What a typed line means, by plain rules, until Claude is connected. Anything it does not know
- * comes back as unknown, so the chat can say so instead of guessing. Understands English and the
- * most likely Indonesian words; replies are in English like the rest of the app.
+ * What a typed line means, by plain rules: for short commands, and for when Claude cannot be reached.
+ * Anything it does not know comes back as unknown, so the chat can say so instead of guessing.
+ * Understands English and the most likely Indonesian words; its own replies are in English.
  */
 
 export type Intent =

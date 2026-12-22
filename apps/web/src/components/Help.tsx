@@ -1,6 +1,7 @@
 'use client'
 import type { Level } from '@kastrel/agent/tools'
-import { ask, helpOpen, limits, setLimits } from '../lib/agent.ts'
+import { helpOpen, limits, setLimits } from '../lib/agent.ts'
+import { ask } from '../lib/ask.ts'
 import { useSignal } from '../lib/signal.ts'
 import { EXAMPLES, MAY, WORDS } from '../lib/words.ts'
 import { Icon } from './icons.tsx'
@@ -14,13 +15,13 @@ export function Help() {
 
       <h3>How it works</h3>
       <ol>
-        <li>Tap <b>Read this chart</b>. Kastrel marks the levels it sees and pins a few notes.</li>
+        <li>Ask anything about the chart in your own words, in any language. Or tap <b>Read this chart</b> for a quick read with levels and notes.</li>
         <li>Tap a note to see what would prove it wrong.</li>
-        <li>If it finds a setup, it fills in an order for you. Nothing is placed until you approve.</li>
+        <li>If it finds a setup, it fills in an order for you. Nothing is placed or changed until you approve.</li>
       </ol>
 
       <h3>Try asking</h3>
-      <ul className="try">{EXAMPLES.map(x => <li key={x}><button onClick={() => ask(x)}>{x}{Icon.send}</button></li>)}</ul>
+      <ul className="try">{EXAMPLES.map(x => <li key={x}><button onClick={() => void ask(x)}>{x}{Icon.send}</button></li>)}</ul>
 
       <h3>What Kastrel may do</h3>
       <div className="may-list" role="radiogroup" aria-label="What Kastrel may do">
@@ -33,7 +34,7 @@ export function Help() {
       <dl>{WORDS.map(w => <div key={w.name}><dt>{w.name}</dt><dd>{w.text}</dd></div>)}</dl>
 
       <a className="btn full-docs" href="/docs" target="_blank" rel="noopener">Read the full docs</a>
-      <p className="fine">This preview follows fixed rules, so it only knows what is listed here. Free chat with Claude is not connected yet.</p>
+      <p className="fine">The chat runs on Claude by Anthropic. What you type goes there, together with what this chart and your practice account show.</p>
     </div>
   )
 }

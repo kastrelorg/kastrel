@@ -1,0 +1,29 @@
+/** What the browser and /api/agent say to each other. One request is one step of Claude. */
+
+export const MAX_QUESTION = 600
+/** a tool result longer than this is cut out: it would crowd out everything else */
+export const MAX_RESULT = 60_000
+
+export interface ChatAnswer { id: string; output: unknown; failed?: boolean }
+
+export interface ChatRequest {
+  /** a new question, or the results Claude is waiting for */
+  text?: string
+  answers?: ChatAnswer[]
+  /** the conversation so far, signed by the server */
+  session?: string
+  coin: string
+  interval: string
+  level: number
+}
+
+export type ChatEvent =
+  | { type: 'text'; delta: string }
+  | { type: 'progress'; text: string }
+  | { type: 'client_call'; id: string; name: string; input: Record<string, unknown> }
+  | { type: 'notice'; message: string }
+  | { type: 'error'; code: ChatTrouble }
+  /** always last: full means the next question should start a new conversation */
+  | { type: 'end'; session: string; waiting: boolean; full: boolean }
+
+export type ChatTrouble = 'off' | 'busy' | 'failed' | 'budget' | 'your_budget' | 'too_many' | 'too_fast' | 'session' | 'bad_request'

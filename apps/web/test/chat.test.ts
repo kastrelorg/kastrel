@@ -8,8 +8,8 @@ import { EXAMPLES } from '../src/lib/words.ts'
 
 const kind = (s: string) => understand(s).kind
 
-test('every example in Help is understood', () => {
-  assert.deepEqual(EXAMPLES.map(kind), ['wrong', 'news', 'fib', 'indicator', 'account', 'last', 'go'])
+test('without Claude, the examples in Help that rules can answer still are', () => {
+  assert.deepEqual(EXAMPLES.map(kind), ['order', 'wrong', 'unknown', 'news', 'go', 'last', 'fib', 'indicator'])
 })
 
 test('plain questions in two languages', () => {
@@ -45,7 +45,7 @@ test('a coin or an interval moves the chart', () => {
   assert.deepEqual(understand('15m'), { kind: 'go', coin: undefined, interval: '15m', read: false })
 })
 
-test('the fib runs from where the move started, and says it proves nothing', () => {
+test('the fib runs from where the move started', () => {
   const H = 3_600_000
   const candles = Array.from({ length: 60 }, (_, i) => { const c = i < 50 ? 100 + i : 150 - (i - 50); return { t: i * H, o: c, h: c + 0.5, l: c - 0.5, c, v: 1 } })
   const a = { market: BIG_CAPS.BTC, interval: '1h' as const, barMs: H, now: 61 * H }

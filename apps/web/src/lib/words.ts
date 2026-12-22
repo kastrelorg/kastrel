@@ -12,12 +12,12 @@ export const WORDS: { name: string; match: RegExp; text: string }[] = [
   { name: 'Funding', match: /\bfunding\b/, text: 'A small fee between longs and shorts, every hour. When it is positive, longs pay shorts.' },
 ]
 
-/** What the user can allow here. Level 3, orders without a tap, exists in the policy but not in this preview. */
+/** What the user can allow here. Level 3, orders without a tap, exists in the policy but is not offered. */
 export const MAY = [
   { name: 'Only talk', does: 'Answers here and leaves your chart alone.', line: 'Only talks, draws nothing.' },
   { name: 'Draw', does: 'Also marks levels and pins notes on your chart.', line: 'Draws, but never builds orders.' },
   { name: 'Suggest orders', does: 'Also fills in an order. You approve every single one.', line: 'Asks you before every order.' },
 ]
 
-/** Offered in Help and in the docs. Each one has to be understood by chat.ts. */
-export const EXAMPLES = ['What would prove you wrong?', 'Which news is coming?', 'Draw a fib', 'Show RSI', 'How is my account?', 'Review my last trade', 'Read ETH on 1h']
+/** Offered in Help and in the docs. Most go to Claude; the short ones are done by rule. */
+export const EXAMPLES = ['Is this a good place to go long?', 'What would prove you wrong?', 'Which side are the big accounts on?', 'Which news is coming?', 'Tell me when BTC moves 2%', 'Review my last trade', 'Draw a fib', 'Show RSI']
