@@ -1,7 +1,7 @@
 import { walk } from './book.ts'
 import { forfeits } from './guards.ts'
 import { isLiquidatable, liquidationPrice, pnl, tierFor, worstOf } from './math.ts'
-import type { CloseReason, Ctx, EngineEvent, OpenRequest, Order, Side, State } from './types.ts'
+import type { CloseReason, Ctx, EngineEvent, Market, OpenRequest, Order, Position, Side, State, StopChange } from './types.ts'
 
 // The engine is a pure state machine. One worker owns one market and is the only writer, so
 // there is never a race between a user close and a liquidation of the same position.
@@ -84,10 +84,28 @@ export function open(s: State, req: OpenRequest, ctx: Ctx): EngineEvent {
   return { type: 'opened', at: now, position: { ...position }, fill, fee }
 }
 
-export function close(s: State, positionId: string, reason: CloseReason, ctx: Ctx): EngineEvent {
+/**
+ * Takes a share off a position as a trade of its own, with its share of margin, fees and funding, so
+ * history adds up. What stays keeps its id and its liquidation price.
+ */
+function split(p: Position, fraction: number, id: string): Position {
+  const cut = (x: number) => x * fraction
+  const part = { ...p, id, qty: cut(p.qty), margin: cut(p.margin), feesPaid: cut(p.feesPaid), fundingPaid: cut(p.fundingPaid) }
+  p.qty -= part.qty
+  p.margin -= part.margin
+  p.feesPaid -= part.feesPaid
+  p.fundingPaid -= part.fundingPaid
+  return part
+}
+
+/** Closes all of a position, or a share of it. A rest too small to be a position closes with it. */
+export function close(s: State, positionId: string, reason: CloseReason, ctx: Ctx, fraction = 1): EngineEvent {
   const { market: m, now } = ctx
-  const p = s.positions.get(positionId)
-  if (!p || p.market !== m.id) return rejected(now, 'unknown_position')
+  const held = s.positions.get(positionId)
+  if (!held || held.market !== m.id) return rejected(now, 'unknown_position')
+  if (!(fraction > 0 && fraction <= 1)) return rejected(now, 'bad_fraction')
+  const whole = held.qty * held.entry * (1 - fraction) < m.minNotional
+  const p = whole ? held : split(held, fraction, ctx.id())
 
   const liquidated = reason === 'liquidation'
   const fill = liquidated
@@ -103,9 +121,32 @@ export function close(s: State, positionId: string, reason: CloseReason, ctx: Ct
   const payout = liquidated ? 0 : Math.max(0, p.margin + gross - fee)
 
   s.balances.set(p.account, (s.balances.get(p.account) ?? 0) + payout)
-  s.positions.delete(p.id)
+  if (whole) s.positions.delete(p.id)
   const final = { ...p, feesPaid: p.feesPaid + fee }
   return { type: 'closed', at: now, position: final, fill, pnl: gross, fee, payout, reason, forfeited }
+}
+
+const trailed = (side: Side, mark: number, trail: number) => mark * (side === 'long' ? 1 - trail : 1 + trail)
+
+/** Replaces stop, target and trail. Returns why not, or null when it is done. */
+export function setStops(s: State, positionId: string, c: StopChange, ctx: Ctx): string | null {
+  const p = s.positions.get(positionId)
+  if (!p || p.market !== ctx.market.id) return 'unknown_position'
+  const { mark } = ctx.quote
+  const long = p.side === 'long'
+  if (c.trail !== undefined && !(c.trail >= 0.0005 && c.trail <= 0.5)) return 'bad_trail'
+  const start = c.trail === undefined ? undefined : trailed(p.side, mark, c.trail)
+  const stopLoss = start === undefined ? c.stopLoss : c.stopLoss === undefined ? start : long ? Math.max(start, c.stopLoss) : Math.min(start, c.stopLoss)
+  if (wrongSide(p.side, mark, stopLoss, 'sl')) return 'bad_stop_loss'
+  if (wrongSide(p.side, mark, c.takeProfit, 'tp')) return 'bad_take_profit'
+  if (stopLoss !== undefined) {
+    const liq = liquidationPrice(p.side, p.entry, p.qty, p.margin, p.leverage)
+    if (long ? stopLoss <= liq : stopLoss >= liq) return 'stop_beyond_liquidation'
+  }
+  p.stopLoss = stopLoss
+  p.takeProfit = c.takeProfit
+  p.trail = c.trail
+  return null
 }
 
 /** Track excursions, then liquidations first, stops second, targets last, then resting orders. */
@@ -122,6 +163,10 @@ export function tick(s: State, ctx: Ctx): EngineEvent[] {
     p.mfe = Math.max(p.mfe, move)
     p.mae = Math.min(p.mae, move)
     const long = p.side === 'long'
+    if (p.trail !== undefined) {
+      const next = trailed(p.side, mark, p.trail)
+      if (p.stopLoss === undefined || (long ? next > p.stopLoss : next < p.stopLoss)) p.stopLoss = next
+    }
     if (isLiquidatable(p, mark)) events.push(close(s, p.id, 'liquidation', ctx))
     else if (p.stopLoss !== undefined && (long ? mark <= p.stopLoss : mark >= p.stopLoss)) events.push(close(s, p.id, 'stop_loss', ctx))
     else if (p.takeProfit !== undefined && (long ? mark >= p.takeProfit : mark <= p.takeProfit)) events.push(close(s, p.id, 'take_profit', ctx))
@@ -141,12 +186,39 @@ export function tick(s: State, ctx: Ctx): EngineEvent[] {
   return events
 }
 
+type Resting = Omit<Order, 'id' | 'createdAt'>
+
+/** What would make the order fail when it triggers is said now, while the user can still fix it. */
+function badOrder(o: Resting, m: Market): string | null {
+  if (o.market !== m.id) return 'wrong_market'
+  if (!(o.leverage >= 1 && o.leverage <= m.maxLeverage)) return 'leverage_out_of_range'
+  if (!(o.trigger > 0 && o.margin > 0)) return 'bad_order'
+  const notional = o.margin * o.leverage
+  if (notional < m.minNotional) return 'below_min_notional'
+  if (notional > (tierFor(m, o.leverage)?.maxNotional ?? 0)) return 'above_tier_notional'
+  if (wrongSide(o.side, o.trigger, o.takeProfit, 'tp')) return 'bad_take_profit'
+  if (wrongSide(o.side, o.trigger, o.stopLoss, 'sl')) return 'bad_stop_loss'
+  if (o.stopLoss !== undefined) {
+    const liq = liquidationPrice(o.side, o.trigger, notional / o.trigger, o.margin, o.leverage)
+    if (o.side === 'long' ? o.stopLoss <= liq : o.stopLoss >= liq) return 'stop_beyond_liquidation'
+  }
+  return null
+}
+
+/** Moves a resting order to another price. Returns why not, or null when it is done. */
+export function move(s: State, orderId: string, account: string, trigger: number, m: Market): string | null {
+  const o = s.orders.get(orderId)
+  if (!o || o.account !== account) return 'unknown_order'
+  const bad = badOrder({ ...o, trigger }, m)
+  if (!bad) s.orders.set(orderId, { ...o, trigger })
+  return bad
+}
+
 /** Orders do not reserve margin; the balance is checked when they trigger. */
-export function place(s: State, o: Omit<Order, 'id' | 'createdAt'>, ctx: Ctx): Order | EngineEvent {
+export function place(s: State, o: Resting, ctx: Ctx): Order | EngineEvent {
   const { market: m, now } = ctx
-  if (o.market !== m.id) return rejected(now, 'wrong_market')
-  if (!(o.leverage >= 1 && o.leverage <= m.maxLeverage)) return rejected(now, 'leverage_out_of_range')
-  if (!(o.trigger > 0 && o.margin > 0)) return rejected(now, 'bad_order')
+  const bad = badOrder(o, m)
+  if (bad) return rejected(now, bad)
   const order: Order = { ...o, id: ctx.id(), createdAt: now }
   s.orders.set(order.id, order)
   return order

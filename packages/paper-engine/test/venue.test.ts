@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { KASTR_PERP, MARKETS } from '../src/markets.ts'
-import { newVenue, onQuote, submitClose, submitOpen, submitPlace } from '../src/venue.ts'
+import { newVenue, onQuote, submitClose, submitOpen, submitPlace, submitStops } from '../src/venue.ts'
 import type { Ctx, EngineEvent, OpenRequest } from '../src/types.ts'
 
 let n = 0
@@ -66,6 +66,9 @@ test('nobody closes a position that is not theirs', () => {
   const v = funded()
   const id = opened(submitOpen(v, req, ctx(0))).id
   assert.equal((submitClose(v, 'b', id, 'user', ctx(100_000)) as { reason: string }).reason, 'unknown_position')
+  assert.equal(submitStops(v, 'b', id, { stopLoss: 0.95 }, ctx(100_000)), 'unknown_position')
+  assert.equal(submitStops(v, 'a', id, { stopLoss: 0.95 }, { ...ctx(100_000), quote: { spot: 1, mark: 1, ts: 0 } }), 'stale_price')
+  assert.equal(submitStops(v, 'a', id, { stopLoss: 0.95 }, ctx(100_000)), null)
 })
 
 test('a halted market freezes stops and liquidations', () => {

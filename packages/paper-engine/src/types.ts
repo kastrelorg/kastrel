@@ -57,6 +57,8 @@ export interface Position {
   openedBy: Actor
   takeProfit?: number
   stopLoss?: number
+  /** the stop follows the best mark at this distance, as a fraction of price; it only ever tightens */
+  trail?: number
   feesPaid: number
   fundingPaid: number
   /** best and worst mark move seen, as a fraction of entry in the position's favour */
@@ -88,6 +90,12 @@ export interface OpenRequest {
   takeProfit?: number
   stopLoss?: number
   by: Actor
+}
+
+export interface StopChange {
+  stopLoss?: number
+  takeProfit?: number
+  trail?: number
 }
 
 export type EngineEvent =

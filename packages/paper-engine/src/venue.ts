@@ -1,6 +1,6 @@
-import { cancel, close, newState, open, place, tick } from './engine.ts'
+import { cancel, close, move, newState, open, place, setStops, tick } from './engine.ts'
 import { checkCooldown, checkNonce, checkQuote, checkRate, DEFAULT_GUARDS, type GuardConfig } from './guards.ts'
-import type { Ctx, EngineEvent, OpenRequest, Order, State } from './types.ts'
+import type { Ctx, EngineEvent, OpenRequest, Order, State, StopChange } from './types.ts'
 
 /*
  * The only door into the engine. Guards run first, then the engine, so no caller (route, agent,
@@ -80,14 +80,14 @@ export function submitOpen(v: Venue, req: OpenRequest, ctx: Ctx, signed?: Signed
  * Closing is never rate limited: blocking an exit is worse than any bot. It still refuses a stale
  * price, because closing at an old better price is exactly the latency trade the guards exist for.
  */
-export function submitClose(v: Venue, account: string, positionId: string, by: 'user' | 'agent', ctx: Ctx, signed?: Signed): EngineEvent {
+export function submitClose(v: Venue, account: string, positionId: string, by: 'user' | 'agent', ctx: Ctx, signed?: Signed, fraction = 1): EngineEvent {
   const now = ctx.now
   const bad = signedOk(v, signed, now)
   if (bad) return rejected(now, bad)
   const p = v.state.positions.get(positionId)
   if (!p || p.account !== account) return rejected(now, 'unknown_position')
   if (now - ctx.quote.ts > v.guards.maxQuoteAgeMs) return rejected(now, 'stale_price')
-  const e = close(v.state, positionId, by, ctx)
+  const e = close(v.state, positionId, by, ctx, fraction)
   const a = activityOf(v, account, now)
   a.actions++
   if (e.type === 'closed') a.lastCloseAt.set(p.market, now)
@@ -102,6 +102,26 @@ export function submitPlace(v: Venue, o: Omit<Order, 'id' | 'createdAt'>, ctx: C
   if (a.actions >= v.guards.maxActionsPerDay) return rejected(ctx.now, 'daily_action_cap')
   a.actions++
   return place(v.state, o, ctx)
+}
+
+/** Not rate limited: a stop is how risk goes down. Refuses a stale price, which could put it on the wrong side. */
+export function submitStops(v: Venue, account: string, positionId: string, change: StopChange, ctx: Ctx, signed?: Signed): string | null {
+  const bad = signedOk(v, signed, ctx.now)
+  if (bad) return bad
+  if (v.state.positions.get(positionId)?.account !== account) return 'unknown_position'
+  if (ctx.now - ctx.quote.ts > v.guards.maxQuoteAgeMs) return 'stale_price'
+  return setStops(v.state, positionId, change, ctx)
+}
+
+/** Counts toward the daily cap like placing does, or moving one order all day would be a way around it. */
+export function submitMove(v: Venue, account: string, orderId: string, trigger: number, ctx: Ctx, signed?: Signed): string | null {
+  const bad = signedOk(v, signed, ctx.now)
+  if (bad) return bad
+  if (v.out.has(account)) return 'season_out'
+  const a = activityOf(v, account, ctx.now)
+  if (a.actions >= v.guards.maxActionsPerDay) return 'daily_action_cap'
+  a.actions++
+  return move(v.state, orderId, account, trigger, ctx.market)
 }
 
 export const submitCancel = (v: Venue, orderId: string, account: string): boolean => cancel(v.state, orderId, account)
