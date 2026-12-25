@@ -62,7 +62,10 @@ async function plan(from: Address, guardian: Address) {
 
 async function status() {
   const { address } = account()
-  const [p, waiting] = await Promise.all([plan(address, address), hyperEvm.getBalance({ address })])
+  const [waiting, there] = await Promise.all([hyperEvm.getBalance({ address }), client.getCode({ address: factoryAddress(address) })])
+  // once the factory is there, sending it again can only fail, so there is no cost to work out
+  if (there) return console.log(`Address   ${address}\nHyperEVM  ${formatEther(waiting)} HYPE\nRobinhood ${formatEther(await client.getBalance({ address }))} ETH\nFactory   ${factoryAddress(address)}, already there`)
+  const p = await plan(address, address)
   console.log(`Address   ${address}\nHyperEVM  ${formatEther(waiting)} HYPE\nRobinhood ${formatEther(p.balance)} ETH\nCosts     ${formatEther(p.most)} ETH at most\n${p.balance >= p.most ? 'Enough to deploy.' : 'Not enough yet.'}`)
 }
 
