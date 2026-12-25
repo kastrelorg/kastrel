@@ -1,5 +1,5 @@
 import { BIG_CAPS, DEFAULT_GUARDS, liquidationPrice, tierFor } from '@kastrel/paper-engine'
-import { num, pct, REASONS, usd } from '../lib/format.ts'
+import { pct, REASONS, usd } from '../lib/format.ts'
 import { BIG_ACCOUNTS } from '../lib/positioning.ts'
 import { rows, type DocPage } from './page.ts'
 

@@ -69,7 +69,7 @@ test('stochastic: warm-up is NaN, the top of the range is 100 and a flat market 
   assert.equal(d.length, 40)
   assert.deepEqual([Number.isNaN(k[14]), k[15]], [true, 100])
   assert.deepEqual([Number.isNaN(d[16]), d[17]], [true, 100])
-  assert.equal(stochastic(up.map((c, i) => bar(i, 50, 0))).k.at(-1), 50)
+  assert.equal(stochastic(up.map((_, i) => bar(i, 50, 0))).k.at(-1), 50)
   assert.equal(stochastic(up.slice(0, 5)).d.length, 5)
 })
 
