@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        task: [test, typecheck]
+        task: [test, typecheck, build]
     name: ${{ matrix.task }}
     steps:
       # actions are pinned to a commit: a tag can be moved

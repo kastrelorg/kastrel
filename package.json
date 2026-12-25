@@ -9,6 +9,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "build": "pnpm --filter @kastrel/web run build",
     "test": "pnpm -r test",
     "typecheck": "tsc -p tsconfig.json && pnpm --filter @kastrel/web run typecheck",
     "backtest": "pnpm --filter @kastrel/backtest run backtest"
