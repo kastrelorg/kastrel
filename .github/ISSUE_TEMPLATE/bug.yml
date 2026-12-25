@@ -1,0 +1,43 @@
+name: Something is broken
+description: The chart, the agent, the paper account, the wallet page or the docs
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste a private key, a seed phrase or an API key here. If the problem could put anyone's funds at risk, [report it in private](https://github.com/kastrelorg/kastrel/security/policy) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what did you expect? A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it again
+      placeholder: |
+        1. Open /app on BTC, 15m
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - Chart and indicators
+        - Agent and chat
+        - Paper account and orders
+        - Wallet page
+        - Statistics or public history
+        - Landing page or docs
+        - Code in this repository
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      placeholder: Firefox on Windows, Safari on iPhone

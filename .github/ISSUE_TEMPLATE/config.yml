@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: A security problem
+    url: https://github.com/kastrelorg/kastrel/security/policy
+    about: Please report it in private, not as an issue.
+  - name: How do I use it?
+    url: https://kastrel.org/docs
+    about: The user docs, with search.
