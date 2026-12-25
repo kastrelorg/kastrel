@@ -1,3 +1,3 @@
 export * from './abi.ts'
-export * from './elysium.ts'
+export * from './robinhood.ts'
 export * from './wallet.ts'

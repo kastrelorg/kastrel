@@ -4,7 +4,7 @@ import {
 } from 'viem'
 import { WALLET_ABI } from './abi.ts'
 
-/** v4's currency for the chain's gas token: the zero address. On Elysium that is HYPE. */
+/** v4's currency for the chain's gas token: the zero address. On Robinhood Chain that is ETH. */
 export const NATIVE: Address = zeroAddress
 
 export interface PoolKey {
@@ -17,7 +17,7 @@ export interface PoolKey {
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** v4 orders a pool's two currencies by address, so native HYPE (zero) is always currency0. */
+/** v4 orders a pool's two currencies by address, so native ETH (zero) is always currency0. */
 export function poolKey(a: Address, b: Address, fee: number, tickSpacing: number, hooks: Address = zeroAddress): PoolKey {
   if (same(a, b)) throw new Error('a pool needs two different currencies')
   const [currency0, currency1] = BigInt(a) < BigInt(b) ? [a, b] : [b, a]
@@ -35,7 +35,7 @@ const POOL_KEY = [{
   ],
 }] as const
 
-/** keccak256(abi.encode(key)): v4's PoolId. The wallet's allowlist is keyed by pool manager, then by this. */
+/** keccak256(abi.encode(key)): v4's PoolId. The wallet's allowlist is keyed by it. */
 export function poolId(key: PoolKey): Hex {
   return keccak256(encodeAbiParameters(POOL_KEY, [key]))
 }
@@ -67,8 +67,8 @@ export function minOut(quoted: bigint, slippageBps: number): bigint {
 }
 
 /** `deadline` is in unix seconds: the swap does nothing after it. */
-export function swapCall(manager: Address, key: PoolKey, sell: Address, amountIn: bigint, min: bigint, deadline: bigint): Hex {
-  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [manager, key, sellsZero(key, sell), amountIn, min, deadline] })
+export function swapCall(key: PoolKey, sell: Address, amountIn: bigint, min: bigint, deadline: bigint): Hex {
+  return encodeFunctionData({ abi: WALLET_ABI, functionName: 'swap', args: [key, sellsZero(key, sell), amountIn, min, deadline] })
 }
 
 export function withdrawCall(currency: Address, to: Address, amount: bigint): Hex {
@@ -103,7 +103,7 @@ export function relayCall(data: Hex, deadline: bigint, signature: Hex): Hex {
 
 const tracked = ['NativeReceived', 'Withdrawn', 'Swapped'] as const
 
-/** topic0 of the wallet events that move money: deposits of HYPE, the owner's withdrawals, swaps. */
+/** topic0 of the wallet events that move money: deposits of ETH, the owner's withdrawals, swaps. */
 export const WALLET_TOPICS = Object.fromEntries(
   tracked.map(name => [name, toEventSelector(getAbiItem({ abi: WALLET_ABI, name }))]),
 ) as Record<(typeof tracked)[number], Hex>

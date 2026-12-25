@@ -2,7 +2,7 @@ import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { concat, createPublicClient, encodeDeployData, getContractAddress, http, padHex, parseAbiItem, type Address, type Hash } from 'viem'
 import { FACTORY_ABI } from '../src/abi.ts'
-import { ELYSIUM, POOL_MANAGERS } from '../src/elysium.ts'
+import { LOG_SPAN, POOL_MANAGER, ROBINHOOD } from '../src/robinhood.ts'
 import { build } from './solidity.ts'
 
 /*
@@ -11,18 +11,18 @@ import { build } from './solidity.ts'
  *
  * The factory goes through the CREATE2 deployer that sits at the same address on every chain. Its
  * address then follows from its code and guardian alone: sending the transaction twice cannot make a
- * second factory, and the same one can be put on HyperEVM later, to get back HYPE sent to a wallet
- * address there by mistake.
+ * second factory, and the same one can be put on another chain later, to get back what was sent to a
+ * wallet address there by mistake.
  */
 
-const FILE = join(import.meta.dirname, '..', 'deployments', 'elysium.json')
+const FILE = join(import.meta.dirname, '..', 'deployments', 'robinhood.json')
 const PROXY = '0x4e59b44847b379578588920cA78FbF26c0B4956C'
 const SALT = padHex('0x', { size: 32 })
 const { contracts, solc } = build({ tests: false })
 const factory = contracts.KastrelWalletFactory
 
-export const client = createPublicClient({ chain: ELYSIUM, transport: http(process.env.ELYSIUM_RPC_URL, { timeout: 30_000 }) })
-const initCode = (guardian: Address) => encodeDeployData({ abi: factory.abi, bytecode: factory.bytecode, args: [...POOL_MANAGERS, guardian] })
+export const client = createPublicClient({ chain: ROBINHOOD, transport: http(process.env.ROBINHOOD_RPC_URL, { timeout: 30_000 }) })
+const initCode = (guardian: Address) => encodeDeployData({ abi: factory.abi, bytecode: factory.bytecode, args: [POOL_MANAGER, guardian] })
 
 export const deployment = (guardian: Address) => ({ to: PROXY, data: concat([SALT, initCode(guardian)]) }) as const
 export const factoryAddress = (guardian: Address) => getContractAddress({ opcode: 'CREATE2', from: PROXY, salt: SALT, bytecode: initCode(guardian) })
@@ -34,11 +34,12 @@ export async function verify(guardian: Address, tx?: Hash) {
     if (status !== 'success') throw new Error('The transaction failed. Nothing was deployed.')
   }
   const address = factoryAddress(guardian)
+  const head = await client.getBlockNumber()
   const [code, { data: expected }, made] = await Promise.all([
     client.getCode({ address }),
     client.call({ account: guardian, data: initCode(guardian) }),
     // the constructor names the guardian, so its first event is the deployment itself
-    client.getLogs({ address, event: parseAbiItem('event GuardianSet(address indexed guardian)'), fromBlock: 0n, toBlock: 'latest' }),
+    client.getLogs({ address, event: parseAbiItem('event GuardianSet(address indexed guardian)'), fromBlock: head > LOG_SPAN ? head - LOG_SPAN + 1n : 0n, toBlock: head }),
   ])
   if (!code || code !== expected || !made.length) throw new Error(`The code at ${address} is not the compiled factory.`)
   const walletCodeHash = await client.readContract({ address, abi: FACTORY_ABI, functionName: 'walletCodeHash' })

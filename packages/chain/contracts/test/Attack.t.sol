@@ -103,7 +103,7 @@ contract AttackHook {
             return (this.afterSwap.selector, fee);
         }
         if (mode == Mode.Reenter) {
-            _try(0, address(target), abi.encodeCall(KastrelWallet.swap, (address(pm), key, true, 1 ether, 1, block.timestamp)));
+            _try(0, address(target), abi.encodeCall(KastrelWallet.swap, (key, true, 1 ether, 1, block.timestamp)));
             _try(1, address(target), abi.encodeCall(KastrelWallet.withdraw, (address(0), address(this), 1 ether)));
             _try(2, address(target), abi.encodeCall(KastrelWallet.unlockCallback, (abi.encode(key, true, uint128(1 ether)))));
             _try(3, address(pm), abi.encodeCall(IPM.unlock, (abi.encode(key, true, uint128(1 ether)))));
@@ -133,12 +133,11 @@ contract FeeToken is MockERC20 {
 }
 
 /**
- * Attacks on the wallet through the real Uniswap v4: scripts/attack.ts reads the two PoolManagers'
- * bytecode from Elysium and puts it at their own addresses. The hook is the attacker's.
+ * Attacks on the wallet through the real Uniswap v4: scripts/attack.ts reads the PoolManager's
+ * bytecode from Robinhood Chain and puts it at its own address. The hook is the attacker's.
  */
 contract AttackTest is Base {
-    IPM internal constant PM = IPM(0xE2e105d3F7209A9DA11f83cCf3E7398a753823F1);
-    IPM internal constant LAUNCH = IPM(0x5c54A7293D96B11a29A0256eE8dfdBC3059637Da);
+    IPM internal constant PM = IPM(0x8366a39CC670B4001A1121B8F6A443A643e40951);
     uint160 internal constant ONE = 79228162514264337593543950336;
     uint256 internal constant OWNER_KEY = 0xA11CE;
     address internal constant thief = address(0xBAD1);
@@ -159,7 +158,7 @@ contract AttackTest is Base {
         vm.warp(30 days);
         owner = vm.addr(OWNER_KEY);
         kastr = new MockERC20();
-        factory = new KastrelWalletFactory(IPoolManager(address(PM)), IPoolManager(address(LAUNCH)), address(this));
+        factory = new KastrelWalletFactory(IPoolManager(address(PM)), address(this));
         wallet = KastrelWallet(payable(factory.create(owner)));
         vm.deal(address(wallet), 10 ether);
         kastr.mint(address(wallet), 100 ether);
@@ -176,9 +175,9 @@ contract AttackTest is Base {
         vm.prank(owner);
         wallet.setOperator(agent);
         vm.prank(owner);
-        wallet.setPool(address(PM), plain, true);
+        wallet.setPool(plain, true);
         vm.prank(owner);
-        wallet.setPool(address(PM), hooked, true);
+        wallet.setPool(hooked, true);
         vm.prank(owner);
         wallet.setCap(address(0), 5 ether);
         vm.prank(owner);
@@ -195,28 +194,28 @@ contract AttackTest is Base {
 
     function test_both_directions_work_for_the_operator() public {
         vm.prank(agent);
-        uint256 got = wallet.swap(address(PM), plain, true, 1 ether, 0.99 ether, block.timestamp);
-        eq(address(wallet).balance, 9 ether, "HYPE");
+        uint256 got = wallet.swap(plain, true, 1 ether, 0.99 ether, block.timestamp);
+        eq(address(wallet).balance, 9 ether, "ETH");
         eq(kastr.balanceOf(address(wallet)), 100 ether + got, "KASTR");
         vm.prank(agent);
-        uint256 back = wallet.swap(address(PM), plain, false, uint128(got), 0.98 ether, block.timestamp);
-        eq(address(wallet).balance, 9 ether + back, "HYPE back");
+        uint256 back = wallet.swap(plain, false, uint128(got), 0.98 ether, block.timestamp);
+        eq(address(wallet).balance, 9 ether + back, "ETH back");
     }
 
     function test_a_hook_that_halves_the_output_is_stopped_by_min_out() public {
         hook.set(AttackHook.Mode.TakeOutput, PM, wallet, address(kastr));
         vm.prank(agent);
-        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (address(PM), hooked, true, 1 ether, 0.9 ether, block.timestamp)));
+        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (hooked, true, 1 ether, 0.9 ether, block.timestamp)));
         ok(!ok1 && bytes4(why) == KastrelWallet.InsufficientOutput.selector, "minOut held");
     }
 
     function test_a_hook_that_makes_the_wallet_owe_the_output_is_reverted() public {
         hook.set(AttackHook.Mode.TakeTooMuchOutput, PM, wallet, address(kastr));
         vm.prank(agent);
-        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (address(PM), hooked, true, 1 ether, 1, block.timestamp)));
+        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (hooked, true, 1 ether, 1, block.timestamp)));
         ok(!ok1 && bytes4(why) == KastrelWallet.InsufficientOutput.selector, "reverted on output");
         eq(kastr.balanceOf(address(wallet)), 100 ether, "KASTR untouched");
-        eq(address(wallet).balance, 10 ether, "HYPE untouched");
+        eq(address(wallet).balance, 10 ether, "ETH untouched");
     }
 
     function test_a_hook_cannot_reenter_anything_that_matters() public {
@@ -227,7 +226,7 @@ contract AttackTest is Base {
         bytes memory data = abi.encodeCall(KastrelWallet.withdraw, (address(0), thief, 1 ether));
         hook.arm(plain, data, block.timestamp + 1 hours, _signed(data, block.timestamp + 1 hours));
         vm.prank(HOOK);
-        wallet.swap(address(PM), hooked, true, 1 ether, 1, block.timestamp);
+        wallet.swap(hooked, true, 1 ether, 1, block.timestamp);
         ok(hook.results(0) == KastrelWallet.Reentrancy.selector, "swap");
         ok(hook.results(1) == KastrelWallet.NotOwner.selector, "withdraw");
         ok(hook.results(2) == KastrelWallet.NotPoolManager.selector, "unlockCallback");
@@ -240,7 +239,7 @@ contract AttackTest is Base {
     function test_a_hook_that_leaves_a_token_synced_does_not_stop_native_sales() public {
         hook.set(AttackHook.Mode.LeaveSynced, PM, wallet, address(kastr));
         vm.prank(owner);
-        ok(wallet.swap(address(PM), hooked, true, 1 ether, 1, block.timestamp) > 0.99 ether, "sold");
+        ok(wallet.swap(hooked, true, 1 ether, 1, block.timestamp) > 0.99 ether, "sold");
     }
 
     function test_native_a_hook_sends_during_a_swap_is_counted_once() public {
@@ -248,7 +247,7 @@ contract AttackTest is Base {
         uint256 before = address(wallet).balance;
         vm.recordLogs();
         vm.prank(agent);
-        wallet.swap(address(PM), hooked, false, 1 ether, 1, block.timestamp); // KASTR to HYPE
+        wallet.swap(hooked, false, 1 ether, 1, block.timestamp); // KASTR to ETH
         uint256 gained = address(wallet).balance - before;
         Vm.Log[] memory logs = vm.getRecordedLogs();
         uint256 booked;
@@ -272,9 +271,9 @@ contract AttackTest is Base {
         lp.add(PM, key, 10_000 ether);
         fee.mint(address(wallet), 10 ether);
         vm.prank(owner);
-        wallet.swap(address(PM), key, true, 1 ether, 0.9 ether, block.timestamp);
+        wallet.swap(key, true, 1 ether, 0.9 ether, block.timestamp);
         vm.prank(owner);
-        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (address(PM), key, false, 1 ether, 1, block.timestamp)));
+        (bool ok1, bytes memory why) = address(wallet).call(abi.encodeCall(KastrelWallet.swap, (key, false, 1 ether, 1, block.timestamp)));
         ok(!ok1 && bytes4(why) == bytes4(keccak256("CurrencyNotSettled()")), "sale reverts");
         vm.prank(owner);
         wallet.withdraw(address(fee), thief, 10 ether);

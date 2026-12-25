@@ -7,8 +7,9 @@ import {
 import { privateKeyToAccount } from 'viem/accounts'
 import { build } from '../scripts/solidity.ts'
 import { FACTORY_ABI, WALLET_ABI } from '../src/abi.ts'
-import { FACTORY, POOL_MANAGERS, walletFor } from '../src/elysium.ts'
-import deployed from '../deployments/elysium.json' with { type: 'json' }
+import { checked } from '../scripts/bridge.ts'
+import { ETH_USDG, FACTORY, ROBINHOOD, USDG, walletFor } from '../src/robinhood.ts'
+import deployed from '../deployments/robinhood.json' with { type: 'json' }
 import {
   decodeWalletLog, minOut, NATIVE, poolId, poolKey, relayTypedData, sellsZero, spotOut, swapCall, WALLET_TOPICS,
 } from '../src/wallet.ts'
@@ -30,7 +31,7 @@ test('the TS ABIs are what the compiler says the contracts have', () => {
   assert.deepEqual(shape(FACTORY_ABI), shape(contracts.KastrelWalletFactory.abi))
 })
 
-test('the factory on chain makes the wallet in this repo, and its address follows from the owner', () => {
+test('the factory on chain makes the wallet in this repo, and its address follows from the owner', { skip: FACTORY ? false : 'no factory yet' }, () => {
   const { bytecode } = build().contracts.KastrelWallet
   assert.equal(deployed.walletCodeHash, keccak256(bytecode), 'contracts/ was edited after the deployment')
   const at = walletFor(KASTR)
@@ -38,7 +39,7 @@ test('the factory on chain makes the wallet in this repo, and its address follow
   assert.notEqual(at, walletFor(WALLET))
 })
 
-test('a pool key orders its currencies, so native HYPE is always currency0', () => {
+test('a pool key orders its currencies, so native ETH is always currency0', () => {
   const a = poolKey(KASTR, NATIVE, 0, 200, HOOKS)
   const b = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
   assert.deepEqual(a, b)
@@ -62,11 +63,11 @@ test('the pool id is keccak of the five ABI words, as v4 and the wallet compute 
 
 test("the relay digest is the wallet's own formula, and a viem signature passes the wallet's checks", async () => {
   const data = '0x1234abcd' as Hex
-  const typed = relayTypedData(WALLET, 99901, data, 7n, 1_900_000_000n)
+  const typed = relayTypedData(WALLET, 4663, data, 7n, 1_900_000_000n)
   const typeHash = (s: string) => keccak256(toHex(s))
   const domain = keccak256(encodeAbiParameters(
     [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'address' }],
-    [typeHash('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'), typeHash('KastrelWallet'), typeHash('1'), 99901n, WALLET],
+    [typeHash('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'), typeHash('KastrelWallet'), typeHash('1'), 4663n, WALLET],
   ))
   const struct = keccak256(encodeAbiParameters(
     [{ type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'uint256' }],
@@ -102,9 +103,10 @@ test('the minimum output is the quote less slippage, and never zero', () => {
 
 test('swap calldata sells the named currency', () => {
   const key = poolKey(NATIVE, KASTR, 0, 200, HOOKS)
-  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(POOL_MANAGERS[1], key, KASTR, 5n, 4n, 9n) })
+  const sellKastr = decodeFunctionData({ abi: WALLET_ABI, data: swapCall(key, KASTR, 5n, 4n, 9n) })
   assert.equal(sellKastr.functionName, 'swap')
-  assert.deepEqual([sellKastr.args[0].toLowerCase(), ...sellKastr.args.slice(2)], [POOL_MANAGERS[1], false, 5n, 4n, 9n])
+  assert.deepEqual(sellKastr.args.slice(1), [false, 5n, 4n, 9n])
+  assert.equal((sellKastr.args[0] as { hooks: string }).hooks, HOOKS)
 })
 
 test('wallet logs decode into the three events the indexer reads, and nothing else', () => {
@@ -116,4 +118,45 @@ test('wallet logs decode into the three events the indexer reads, and nothing el
   assert.deepEqual(decodeWalletLog(swapped), { name: 'Swapped', by: WALLET, currencyIn: NATIVE, currencyOut: KASTR, amountIn: 10n, amountOut: 20n })
   const relayed = { topics: encodeEventTopics({ abi: WALLET_ABI, eventName: 'Relayed' }) as string[], data:encodeAbiParameters([{ type: 'uint256' }], [1n]) }
   assert.equal(decodeWalletLog(relayed), null)
+})
+
+test('every pool the app may use sells ETH for USDG, and no hook in them can take from a swap', () => {
+  assert.equal(new Set(ETH_USDG.map(poolId)).size, ETH_USDG.length)
+  for (const k of ETH_USDG) {
+    assert.deepEqual([k.currency0, k.currency1], [NATIVE, USDG])
+    assert.equal(BigInt(k.hooks) & 0b1111n, 0n, `${k.hooks} returns a delta`)
+  }
+  // the ids the explorers show for the two deep ones
+  assert.deepEqual(ETH_USDG.slice(0, 2).map(poolId), ['0xbac3aa3b91584a53a579b3c999a56756e954e59247e497bad1d25a4334bde551', '0xa791e5169faf703c0b63fd9552c33ec1128a773a00f5dc33a640da62a022cd35'])
+})
+
+test('the bridge signs what it asked for and nothing else', () => {
+  const amount = 20n
+  const other = `0x${'9'.repeat(40)}` as Address
+  const good = () => ({
+    steps: [{ kind: 'transaction', items: [{ data: { from: WALLET, to: '0x4cd00e387622c35bddb9b4c962c136462338bc31' as Address, data: concat(['0x49290c1c', padHex(WALLET, { size: 32 }), padHex('0x7', { size: 32 })]), value: '20', chainId: 999 } }] }],
+    details: { recipient: WALLET, currencyIn: { amountUsd: '2' }, currencyOut: { amountUsd: '1.9', minimumAmount: '7', currency: { chainId: ROBINHOOD.id as number, address: NATIVE } } },
+  })
+  const ok = checked(good(), WALLET, amount)
+  assert.equal(ok.least, 7n)
+  assert.ok(Math.abs(ok.lost - 0.05) < 1e-9)
+  type Q = ReturnType<typeof good>
+  const bad: [string, (q: Q) => void][] = [
+    ['another contract', q => { q.steps[0].items[0].data.to = other }],
+    ['another amount', q => { q.steps[0].items[0].data.value = '21' }],
+    ['another chain', q => { q.steps[0].items[0].data.chainId = 1 }],
+    ['another call', q => { q.steps[0].items[0].data.data = concat(['0xa9059cbb', padHex(WALLET, { size: 32 }), padHex('0x7', { size: 32 })]) }],
+    ['credited to someone else', q => { q.steps[0].items[0].data.data = concat(['0x49290c1c', padHex(other, { size: 32 }), padHex('0x7', { size: 32 })]) }],
+    ['paid to someone else', q => { q.details.recipient = other }],
+    ['paid out on another chain', q => { q.details.currencyOut.currency.chainId = 1 }],
+    ['paid out in a token', q => { q.details.currencyOut.currency.address = other }],
+    ['a second transaction', q => { q.steps.push(q.steps[0]) }],
+    ['something to sign that is no transaction', q => { q.steps.push({ kind: 'signature', items: [] }) }],
+  ]
+  for (const [what, change] of bad) {
+    const q = good()
+    change(q)
+    assert.throws(() => checked(q, WALLET, amount), /Relay/, what)
+  }
+  assert.throws(() => checked({ message: 'no routes' }, WALLET, amount), /no routes/)
 })

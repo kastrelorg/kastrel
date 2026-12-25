@@ -8,16 +8,15 @@ import {KastrelWallet} from "./KastrelWallet.sol";
  * @title KastrelWalletFactory
  * @notice Deploys one KastrelWallet per owner at an address known in advance (CREATE2, salted by
  * the owner). Each wallet is a full contract rather than a proxy: a proxy's delegatecall would not
- * fit in the 2300 gas a `transfer` forwards, and native HYPE sent that way would bounce.
+ * fit in the 2300 gas a `transfer` forwards, and native ETH sent that way would bounce.
  *
  * Itself deployed through the CREATE2 deployer, so the same factory and the same wallets can be put
- * at the same addresses on HyperEVM, where HYPE meant for Elysium may be sent by mistake.
+ * at the same addresses on another chain, to get back what was sent there by mistake.
  *
  * The guardian can pause every operator at once. It cannot touch an owner's funds or settings.
  */
 contract KastrelWalletFactory {
     IPoolManager public immutable poolManager;
-    IPoolManager public immutable launchPoolManager;
     address public guardian;
     bool public paused;
     mapping(address owner => address wallet) public walletOf;
@@ -32,10 +31,9 @@ contract KastrelWalletFactory {
     error ZeroAddress();
     error AlreadyCreated();
 
-    constructor(IPoolManager poolManager_, IPoolManager launchPoolManager_, address guardian_) {
-        if (address(poolManager_) == address(0) || address(launchPoolManager_) == address(0) || guardian_ == address(0)) revert ZeroAddress();
+    constructor(IPoolManager poolManager_, address guardian_) {
+        if (address(poolManager_) == address(0) || guardian_ == address(0)) revert ZeroAddress();
         poolManager = poolManager_;
-        launchPoolManager = launchPoolManager_;
         guardian = guardian_;
         emit GuardianSet(guardian_);
     }
@@ -52,8 +50,8 @@ contract KastrelWalletFactory {
     }
 
     /// Read by the wallet's constructor.
-    function setup() external view returns (address, IPoolManager, IPoolManager) {
-        return (_owner, poolManager, launchPoolManager);
+    function setup() external view returns (address, IPoolManager) {
+        return (_owner, poolManager);
     }
 
     function walletCodeHash() public pure returns (bytes32) {

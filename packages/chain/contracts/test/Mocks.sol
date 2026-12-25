@@ -57,7 +57,7 @@ contract MockPoolManager {
         leftSynced = currency;
     }
 
-    /// a hook that sends the swapper HYPE of its own
+    /// a hook that sends the swapper ETH of its own
     function setDonation(uint256 amount) external {
         donation = amount;
     }
@@ -128,7 +128,7 @@ contract MockPoolManager {
     receive() external payable {}
 }
 
-/// HYPE from an address that is neither the owner nor a pool manager.
+/// ETH from an address that is neither the owner nor a pool manager.
 contract Gift {
     constructor(address payable to) payable {
         (bool sent,) = to.call{value: msg.value}("");
@@ -141,7 +141,7 @@ contract PlainAccount {
     receive() external payable {}
 }
 
-/// Sends native HYPE the old way, with `transfer` and its 2300 gas.
+/// Sends native ETH the old way, with `transfer` and its 2300 gas.
 contract StipendSender {
     function pay(address payable to) external payable {
         to.transfer(msg.value);
@@ -151,24 +151,31 @@ contract StipendSender {
 /// A token that calls the wallet back in the middle of its own transfer.
 contract EvilToken is MockERC20 {
     KastrelWallet internal target;
-    address internal manager;
     PoolKey internal key;
+    bool internal callback;
     bool public tried;
     bytes4 public why;
 
-    function arm(KastrelWallet wallet, address manager_, PoolKey calldata pool) external {
+    function arm(KastrelWallet wallet, PoolKey calldata pool) external {
         target = wallet;
-        manager = manager_;
         key = pool;
+    }
+
+    /// goes for the pool manager's entrance instead of the front door
+    function armCallback(KastrelWallet wallet, PoolKey calldata pool) external {
+        target = wallet;
+        key = pool;
+        callback = true;
     }
 
     function transfer(address to, uint256 amount) public override returns (bool) {
         if (address(target) != address(0) && !tried) {
             tried = true;
-            try target.swap(manager, key, false, 1 ether, 1, block.timestamp) {}
-            catch (bytes memory reason) {
-                why = bytes4(reason);
-            }
+            bytes memory data = callback
+                ? abi.encodeCall(KastrelWallet.unlockCallback, (abi.encode(key, true, uint128(1 ether))))
+                : abi.encodeCall(KastrelWallet.swap, (key, false, 1 ether, 1, block.timestamp));
+            (bool done, bytes memory reason) = address(target).call(data);
+            if (!done) why = bytes4(reason);
         }
         return super.transfer(to, amount);
     }

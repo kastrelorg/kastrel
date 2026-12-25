@@ -2,10 +2,10 @@
 pragma solidity 0.8.28;
 
 // The slice of Uniswap v4's PoolManager the wallet uses. Currency and hooks are plain addresses
-// (v4's Currency and IHooks are address types, so the ABI is the same), native HYPE is address(0),
+// (v4's Currency and IHooks are address types, so the ABI is the same), native ETH is address(0),
 // and BalanceDelta is returned as its underlying int256: amount0 in the high 128 bits, amount1 in
 // the low 128, both from the caller's side (negative is owed to the pool manager).
-// Selectors checked against the PoolManager deployed on Elysium (see docs/RESEARCH.md).
+// Selectors checked against the PoolManager on Robinhood Chain (see docs/RESEARCH.md).
 
 struct PoolKey {
     address currency0;

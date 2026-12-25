@@ -4,7 +4,7 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { formatEther, getAddress, isAddress, parseEther, type Address, type Hex } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
-import { ELYSIUM, FACTORY } from '../src/elysium.ts'
+import { FACTORY, ROBINHOOD } from '../src/robinhood.ts'
 import { bridge, hyperEvm } from './bridge.ts'
 import { client, deployment, factoryAddress, verify } from './factory.ts'
 
@@ -13,7 +13,7 @@ import { client, deployment, factoryAddress, verify } from './factory.ts'
  *
  *   node scripts/deployer.ts create                      makes the key once, prints the address to fund
  *   node scripts/deployer.ts status                      address, balances, what the deployment costs now
- *   node scripts/deployer.ts bridge [0.01]               HYPE from HyperEVM to Elysium, same address
+ *   node scripts/deployer.ts bridge [0.02]               HYPE on HyperEVM to ETH on Robinhood Chain, same address
  *   node scripts/deployer.ts deploy [--guardian 0x...]   sends it and checks the result; safe to run again
  *
  * The key lives outside the repo, encrypted by Windows for this user on this computer (DPAPI), and is
@@ -55,7 +55,7 @@ function create() {
 async function plan(from: Address, guardian: Address) {
   const call = deployment(guardian)
   const [gas, fees, balance, chainId] = await Promise.all([client.estimateGas({ account: from, ...call }), client.estimateFeesPerGas(), client.getBalance({ address: from }), client.getChainId()])
-  if (chainId !== ELYSIUM.id) throw new Error(`The RPC answers for chain ${chainId}, not Elysium.`)
+  if (chainId !== ROBINHOOD.id) throw new Error(`The RPC answers for chain ${chainId}, not Robinhood Chain.`)
   const limit = (gas * 12n) / 10n
   return { call, limit, fees, balance, most: limit * fees.maxFeePerGas }
 }
@@ -63,7 +63,7 @@ async function plan(from: Address, guardian: Address) {
 async function status() {
   const { address } = account()
   const [p, waiting] = await Promise.all([plan(address, address), hyperEvm.getBalance({ address })])
-  console.log(`Address  ${address}\nHyperEVM ${formatEther(waiting)} HYPE\nElysium  ${formatEther(p.balance)} HYPE\nCosts    ${formatEther(p.most)} HYPE at most\n${p.balance >= p.most ? 'Enough to deploy.' : 'Not enough yet.'}`)
+  console.log(`Address   ${address}\nHyperEVM  ${formatEther(waiting)} HYPE\nRobinhood ${formatEther(p.balance)} ETH\nCosts     ${formatEther(p.most)} ETH at most\n${p.balance >= p.most ? 'Enough to deploy.' : 'Not enough yet.'}`)
 }
 
 async function deploy(guardian?: string) {
@@ -75,10 +75,10 @@ async function deploy(guardian?: string) {
   // a contract's nonce starts at 1 and goes up with each contract it makes
   if (FACTORY && FACTORY !== address && (await client.getTransactionCount({ address: FACTORY })) > 1) throw new Error(`The factory at ${FACTORY} has made wallets already, and the app would stop showing them.`)
   const p = await plan(me.address, boss)
-  if (p.balance < p.most) throw new Error(`${me.address} has ${formatEther(p.balance)} HYPE and needs up to ${formatEther(p.most)}.`)
-  if (p.most > parseEther('0.05')) throw new Error(`It would cost ${formatEther(p.most)} HYPE, far more than expected. Nothing was sent.`)
+  if (p.balance < p.most) throw new Error(`${me.address} has ${formatEther(p.balance)} ETH and needs up to ${formatEther(p.most)}.`)
+  if (p.most > parseEther('0.002')) throw new Error(`It would cost ${formatEther(p.most)} ETH, far more than expected. Nothing was sent.`)
   const nonce = await client.getTransactionCount({ address: me.address })
-  const raw = await me.signTransaction({ type: 'eip1559', chainId: ELYSIUM.id, nonce, ...p.call, gas: p.limit, maxFeePerGas: p.fees.maxFeePerGas, maxPriorityFeePerGas: p.fees.maxPriorityFeePerGas })
+  const raw = await me.signTransaction({ type: 'eip1559', chainId: ROBINHOOD.id, nonce, ...p.call, gas: p.limit, maxFeePerGas: p.fees.maxFeePerGas, maxPriorityFeePerGas: p.fees.maxPriorityFeePerGas })
   const tx = await client.sendRawTransaction({ serializedTransaction: raw })
   console.log(`Guardian ${boss}\nSent     ${tx}`)
   console.log('Deployed and checked', await verify(boss, tx))
@@ -88,7 +88,7 @@ const [what, flag, value] = process.argv.slice(2)
 try {
   if (what === 'create') create()
   else if (what === 'status') await status()
-  else if (what === 'bridge' && /^(0?\.\d{1,18}|[1-9]\d{0,2}(\.\d{1,18})?)$/.test(flag ?? '0.01')) await bridge(account(), parseEther(flag ?? '0.01'))
+  else if (what === 'bridge' && /^(0?\.\d{1,18}|[1-9]\d{0,2}(\.\d{1,18})?)$/.test(flag ?? '0.02')) await bridge(account(), parseEther(flag ?? '0.02'))
   else if (what === 'deploy' && (flag === undefined || (flag === '--guardian' && value))) await deploy(value)
   else throw new Error('Use: create, status, bridge [amount], or deploy [--guardian 0x...]')
 } catch (e) {
