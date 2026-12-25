@@ -1,8 +1,8 @@
 {
-  "factory": null,
-  "walletCodeHash": null,
-  "guardian": null,
-  "tx": null,
-  "block": null,
-  "solc": null
+  "factory": "0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A",
+  "walletCodeHash": "0xf72e184696b8bb9be5c81a01a0d9cb73cd7870ab8652072cef461f5fd2f73ddb",
+  "guardian": "0xE13D4205001973211fFCE9b019a3fbE0e1dcF173",
+  "tx": "0xf15f44a537edeae060827a7016ddb58cb9176effd93df5db29c2dc01cc970c6d",
+  "block": 146345737,
+  "solc": "0.8.28+commit.7893614a.Emscripten.clang"
 }

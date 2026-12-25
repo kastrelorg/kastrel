@@ -81,6 +81,6 @@ The app asks three ETH/USDG pools and takes the best answer. Two of them have a 
 
 ## Status
 
-Written, tested and simulated against the live chain; `deployments/robinhood.json` names the factory once it is there. Not reviewed by anyone outside. Get an external audit before inviting real deposits.
+On Robinhood Chain since 2026-12-25, at the address in `deployments/robinhood.json`. Tested, and simulated against the live chain right before. Not reviewed by anyone outside. Get an external audit before inviting real deposits.
 
 Two earlier factories are on Elysium (chain 99901): `0x10454D9D03916b18EEe04527775445958Fb7e186` and `0x07C16cB3698611e9a524892D6c474a312f779De4`. Neither ever made a wallet, and nothing uses them.

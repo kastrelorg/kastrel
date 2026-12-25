@@ -119,7 +119,7 @@ pnpm --filter @kastrel/chain attack     # hostile hooks and callers against the 
 
 ## Security
 
-Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain and reviewed by us. Nobody outside has audited them yet. Where the factory stands is written in [`packages/chain/deployments/robinhood.json`](packages/chain/deployments/robinhood.json); while that file has no address, the app shows no deposit address either.
+Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain and reviewed by us. Nobody outside has audited them yet. The factory that makes the wallets is at [`0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`](https://robinhoodchain.blockscout.com/address/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) on Robinhood Chain. Its code is what [`packages/chain`](packages/chain) compiles to, byte for byte.
 
 ## Contributing
 
