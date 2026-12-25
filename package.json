@@ -3,6 +3,8 @@
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "homepage": "https://kastrel.org",
+  "repository": "github:kastrelorg/kastrel",
+  "bugs": "https://github.com/kastrelorg/kastrel/issues",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "engines": {
