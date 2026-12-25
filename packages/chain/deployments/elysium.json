@@ -1,7 +1,8 @@
 {
-  "factory": "0x10454D9D03916b18EEe04527775445958Fb7e186",
+  "factory": "0x07C16cB3698611e9a524892D6c474a312f779De4",
+  "walletCodeHash": "0x10a4cd3f17f20c96a0111760a161850c4397b7875232b1c1990ee85db518e115",
   "guardian": "0xE13D4205001973211fFCE9b019a3fbE0e1dcF173",
-  "tx": "0xf87c6150aaf689b0d70311beef1734ddc5c047dee0c569d6ba068dc2dcf2e3b3",
-  "block": 29455988,
+  "tx": "0x4ad03f9e669f479e572f90ace455f3088ddbaee881746962f370cc28279ae9f7",
+  "block": 31168416,
   "solc": "0.8.28+commit.7893614a.Emscripten.clang"
 }
