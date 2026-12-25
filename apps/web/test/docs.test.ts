@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync, readFileSync } from 'node:fs'
+import robots from '../src/app/robots.ts'
+import sitemap from '../src/app/sitemap.ts'
 import { PAGES } from '../src/docs/index.ts'
 import { inline, parse, words } from '../src/docs/md.ts'
 import { find, hrefOf, sectionsOf } from '../src/docs/search.ts'
@@ -76,4 +78,12 @@ test('search finds the right place first', () => {
     const end = h.after.replace(/ \.\.\.$/, '')
     assert.match(h.text.slice(h.text.indexOf(h.match + end) + (h.match + end).length), /^(\s|$)/, h.href)
   }
+})
+
+test('the sitemap names every page once, and nothing that is not there', () => {
+  const paths = sitemap().map(e => new URL(e.url).pathname)
+  assert.equal(new Set(paths).size, paths.length)
+  for (const p of PAGES) assert.ok(paths.includes(hrefOf(p.slug)), p.slug)
+  for (const p of paths.filter(p => p.startsWith('/app'))) assert.ok(existsSync(new URL(`../src/app${p}/page.tsx`, import.meta.url)), p)
+  assert.equal(robots().sitemap, 'https://kastrel.org/sitemap.xml')
 })
