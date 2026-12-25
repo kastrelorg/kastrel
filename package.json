@@ -14,7 +14,7 @@
     "backtest": "pnpm --filter @kastrel/backtest run backtest"
   },
   "devDependencies": {
-    "@types/node": "^24.0.0",
+    "@types/node": "^26.6.12",
     "typescript": "^6.0.3"
   }
 }
