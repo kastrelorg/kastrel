@@ -8,6 +8,12 @@ updates:
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # the live factory is what 0.8.28 compiles to, byte for byte; another compiler makes another contract
+      - dependency-name: solc
+      # a new major version is a decision, not an update
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule:
