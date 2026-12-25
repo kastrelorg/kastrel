@@ -34,7 +34,7 @@
 <img alt="React 19" src="https://img.shields.io/badge/React-19-F0A24C?style=flat-square&logo=react&logoColor=F0A24C&labelColor=1A1714">
 <img alt="Node 22.18 or newer" src="https://img.shields.io/badge/Node-22.18+-F0A24C?style=flat-square&logo=nodedotjs&logoColor=F0A24C&labelColor=1A1714">
 <img alt="pnpm 11" src="https://img.shields.io/badge/pnpm-11-F0A24C?style=flat-square&logo=pnpm&logoColor=F0A24C&labelColor=1A1714">
-<a href=".github/workflows/ci.yml"><img alt="Tests run on every push" src="https://img.shields.io/badge/tests-every_push-F0A24C?style=flat-square&logo=githubactions&logoColor=F0A24C&labelColor=1A1714"></a>
+<a href="https://github.com/kastrelorg/kastrel/actions/workflows/ci.yml"><img alt="Tests and types" src="https://github.com/kastrelorg/kastrel/actions/workflows/ci.yml/badge.svg?branch=main"></a>
 <a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-F0A24C?style=flat-square&logo=shieldsdotio&logoColor=F0A24C&labelColor=1A1714"></a>
 </p>
 
@@ -125,6 +125,10 @@ Found something? Please report it in private: [SECURITY.md](SECURITY.md). The co
 ## Contributing
 
 Bug reports and small fixes are welcome, and for anything larger an issue comes first. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks and how we write code.
+
+## Who builds it
+
+[kastrelorg](https://github.com/kastrelorg), together with [Claude](https://claude.com/claude-code). Commits Claude worked on name it as co-author.
 
 ## License
 
