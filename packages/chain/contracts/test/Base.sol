@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: BUSL-1.1
 pragma solidity 0.8.28;
 
 // The few Foundry cheatcodes these tests use, declared here so the repo needs no library checkout.

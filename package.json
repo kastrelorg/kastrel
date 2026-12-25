@@ -1,6 +1,8 @@
 {
   "name": "kastrel",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "homepage": "https://kastrel.org",
   "type": "module",
   "packageManager": "pnpm@11.7.0",
   "engines": {

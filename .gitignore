@@ -1,52 +1,214 @@
-# deps
+# Strict on purpose. The repo is public, so nothing at the top level is tracked unless it is named
+# here, and below that anything that could hold a secret is refused by name.
+# Before a push:  git ls-files -ci --exclude-standard   must print nothing.
+
+/*
+!/.env.example
+!/.gitattributes
+!/.github/
+!/.gitignore
+!/LICENSE
+!/README.md
+!/SECURITY.md
+!/apps/
+!/design/
+!/docs/
+!/marketing/
+!/package.json
+!/packages/
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
+!/scripts/
+!/tsconfig.base.json
+!/tsconfig.json
+
+# a new app or package is named too
+/apps/*
+!/apps/web/
+!/apps/worker/
+/packages/*
+!/packages/agent/
+!/packages/backtest/
+!/packages/campaign/
+!/packages/chain/
+!/packages/db/
+!/packages/market/
+!/packages/paper-engine/
+
+# ---- secrets
+
+.env
+.env.*
+!/.env.example
+.envrc
+.dev.vars
+.npmrc
+.yarnrc*
+.netrc
+_netrc
+.pypirc
+.vault-token
+secrets/
+secret/
+private/
+credentials/
+.secrets*
+*credential*.json
+*secret*.json
+service-account*.json
+*-key.json
+*.token
+
+# keys and certificates
+*.pem
+*.key
+*.p8
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.ppk
+*.der
+*.crt
+*.cer
+*.asc
+*.gpg
+*.kdbx
+id_rsa*
+id_dsa*
+id_ecdsa*
+id_ed25519*
+.ssh/
+.gnupg/
+.aws/
+.azure/
+.gcloud/
+
+# wallets. The deployer's key lives outside the repo (packages/chain/scripts/deployer.ts), and stays there
+keystore/
+keystores/
+wallets/
+deployer*.json
+*mnemonic*
+*seed-phrase*
+*seedphrase*
+*private-key*
+*privatekey*
+UTC--*
+
+# data people leave behind: dumps, and recordings that carry cookies and headers
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.bak
+*.sql.gz
+dump.rdb
+*.har
+*.trace
+*.heapsnapshot
+*.heapprofile
+*.cpuprofile
+core.*
+
+# ---- made by tools
+
 node_modules/
 .pnpm-store/
-
-# builds
+.pnp.*
 .next/
 out/
 dist/
 build/
-*.tsbuildinfo
 .turbo/
+.cache/
 .vercel/
+.netlify/
+.wrangler/
+*.tsbuildinfo
 next-env.d.ts
 # copied from design/landing on every dev and build
-apps/web/public/landing.html
-apps/web/public/assets/
-
-# env and secrets
-.env
-.env.*
-!.env.example
-*.pem
-*.key
-keystore/
-secrets/
+/apps/web/public/landing.html
+/apps/web/public/assets/
 
 # foundry
-packages/chain/out/
-packages/chain/cache/
-packages/chain/broadcast/*/31337/
-packages/chain/broadcast/**/dry-run/
+/packages/chain/cache/
+/packages/chain/broadcast/
 
-# tests and logs
+# tests, logs, caches
 coverage/
-# market data cache for the backtest (refetch with `pnpm backtest --refresh`)
-packages/backtest/data/
+.nyc_output/
+test-results/
+playwright-report/
 *.log
-npm-debug.log*
-pnpm-debug.log*
+*.pid
+*.seed
+logs/
+# market data for the backtest, fetched again with `pnpm backtest --refresh`
+/packages/backtest/data/
 
-# rendered media (regenerate with scripts/, keep the repo light)
+# media: finished pictures are tracked, recordings and working files are not
 renders/
 *.mp4
+*.mov
 *.webm
-!apps/web/public/media/*.mp4
+*.gif
+!/apps/web/public/media/*.mp4
+*.blend
+*.blend1
+*.psd
+*.ai
+*.fig
+*.exr
+*.hdr
 
-# os and editors
+# archives
+*.zip
+*.7z
+*.rar
+*.tar
+*.tar.gz
+*.tgz
+
+# ---- this computer
+
 .DS_Store
+._*
 Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+*~
+*.swp
+*.swo
+*.tmp
+*.orig
+*.rej
 .idea/
-.vscode/*
-!.vscode/extensions.json
+.vscode/
+.vs/
+.history/
+.fleet/
+.zed/
+*.code-workspace
+*.sublime-*
+
+# assistants keep settings, and sometimes tokens, next to the code
+.claude/
+CLAUDE.local.md
+.mcp.json
+.cursor/
+.windsurf/
+.aider*
+.continue/
+.codex/
+.gemini/
+
+# notes that were never meant for anyone else
+notes/
+scratch/
+tmp/
+temp/
+*.local.*
+!/apps/**/*.local.example
