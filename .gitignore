@@ -18,7 +18,6 @@
 !/packages/
 !/pnpm-lock.yaml
 !/pnpm-workspace.yaml
-!/scripts/
 !/tsconfig.base.json
 !/tsconfig.json
 
