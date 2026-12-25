@@ -1,4 +1,4 @@
-import { FACTORY_BLOCK } from '@kastrel/chain'
+import { FACTORY_BLOCK, ROBINHOOD, USDG } from '@kastrel/chain'
 import { fred, hyperliquidFeed, type EconEvent, type Get } from '@kastrel/market'
 import { BIG_CAPS, MARKETS, type Book, type Quote } from '@kastrel/paper-engine'
 import type { Hex } from 'viem'
@@ -98,13 +98,14 @@ if (env.FRED_API_KEY) {
   }, 'calendar actuals')
 }
 
-if (env.ELYSIUM_RPC_URL) {
-  if (!env.ELYSIUM_CHAIN_ID) throw new Error('ELYSIUM_CHAIN_ID is required with ELYSIUM_RPC_URL')
-  const rpc = jsonRpc(env.ELYSIUM_RPC_URL)
+if (env.ROBINHOOD_RPC_URL) {
+  const rpc = jsonRpc(env.ROBINHOOD_RPC_URL)
+  const chainId = parseInt(await rpc.call<string>('eth_chainId', []), 16)
+  if (chainId !== ROBINHOOD.id) throw new Error(`ROBINHOOD_RPC_URL answers for chain ${chainId}`)
   let kastrMark: number | undefined
 
   if (env.KASTR_STATE_VIEW && env.KASTR_POOL_ID) {
-    const paired = env.KASTR_PAIRED_WITH ?? 'HYPE'
+    const paired = env.KASTR_PAIRED_WITH ?? 'ETH'
     const read = kastrWatcher(rpc, {
       stateView: env.KASTR_STATE_VIEW as Hex,
       poolId: env.KASTR_POOL_ID as Hex,
@@ -113,7 +114,7 @@ if (env.ELYSIUM_RPC_URL) {
       invert: env.KASTR_POOL_INVERT === 'true',
       twapMs: 300_000,
       maxDeviation: 0.05,
-    }, () => (paired === 'USDC' ? 1 : mids.get('HYPE')))
+    }, () => (paired === 'USDG' ? 1 : mids.get('ETH')))
     poll(1000, async () => {
       const quote = await read()
       if (!quote) return
@@ -123,25 +124,24 @@ if (env.ELYSIUM_RPC_URL) {
     }, 'kastr pool read')
   }
 
-  const tokens: Token[] = []
+  const tokens: Token[] = [{ address: USDG, symbol: 'USDG', decimals: 6 }]
   if (env.KASTR_TOKEN_ADDRESS) tokens.push({ address: env.KASTR_TOKEN_ADDRESS, symbol: 'KASTR', decimals: 18 })
-  if (env.USDC_TOKEN_ADDRESS) tokens.push({ address: env.USDC_TOKEN_ADDRESS, symbol: 'USDC', decimals: 6 })
   const deps = {
     rpc, store,
     async priceUsd(symbol: string) {
-      if (symbol === 'USDC') return 1
-      if (symbol === 'HYPE') {
-        const hype = mids.get('HYPE')
-        if (!hype) throw new Error('no HYPE price yet; the deposit waits for one')
-        return hype
+      if (symbol === 'USDG') return 1
+      if (symbol === 'ETH') {
+        const eth = mids.get('ETH')
+        if (!eth) throw new Error('no ETH price yet; the deposit waits for one')
+        return eth
       }
       // valued at the TWAP mark, so a deposit cannot be inflated by pumping the pool for one block
       if (kastrMark === undefined) throw new Error('no KASTR mark yet; the deposit waits for one')
       return kastrMark
     },
   }
-  // ~7 blocks a second: 2000 blocks is under 5 minutes, and the safe line moves in batch-sized jumps
-  const cfg = { chainId: Number(env.ELYSIUM_CHAIN_ID), tokens, native: { symbol: 'HYPE', decimals: 18 }, finality: 'safe' as const, maxRange: 2000, since: Number(FACTORY_BLOCK) }
+  // ~8 blocks a second: 2000 blocks is about 4 minutes, and the safe line moves in batch-sized jumps
+  const cfg = { chainId, tokens, native: { symbol: 'ETH', decimals: 18 }, finality: 'safe' as const, maxRange: 2000, since: Number(FACTORY_BLOCK) }
   // one after the other, never at once: both move the cursor
   let turn = 0
   poll(5000, async () => {
@@ -155,4 +155,4 @@ process.on('SIGINT', () => {
   for (const stop of stops) stop()
   process.exit(0)
 })
-console.log(`worker up: ${coins.join(', ')} from Hyperliquid${env.ELYSIUM_RPC_URL ? ', Elysium connected' : ''}`)
+console.log(`worker up: ${coins.join(', ')} from Hyperliquid${env.ROBINHOOD_RPC_URL ? ', Robinhood Chain connected' : ''}`)

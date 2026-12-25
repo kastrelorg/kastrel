@@ -61,10 +61,10 @@ test('only own positions and orders', () => {
 
 const wallet = {
   agentEnabled: true, paused: false,
-  pools: [{ id: '0xpool', tokens: ['HYPE', 'KASTR'] as [string, string] }],
-  balances: { HYPE: 10, KASTR: 5000 }, capLeft: { HYPE: 2, KASTR: 0 },
+  pools: [{ id: '0xpool', tokens: ['ETH', 'KASTR'] as [string, string] }],
+  balances: { ETH: 10, KASTR: 5000 }, capLeft: { ETH: 2, KASTR: 0 },
 }
-const swap = { pool: '0xpool', sell: 'HYPE', amount: 1, max_slippage_bps: 50, reason: 'x' }
+const swap = { pool: '0xpool', sell: 'ETH', amount: 1, max_slippage_bps: 50, reason: 'x' }
 
 test('a wallet swap inside the allowance asks below level 3 and goes through at level 3', () => {
   const v = { ...view, wallet }
@@ -81,7 +81,7 @@ test('a wallet swap is refused, with a reason, for everything the contract would
   assert.equal(reason(swap, { ...wallet, paused: true }), 'operators_paused')
   assert.equal(reason(swap, { ...wallet, agentEnabled: false }), 'agent_not_enabled')
   assert.equal(reason({ ...swap, pool: '0xother' }, wallet), 'pool_not_allowed')
-  assert.equal(reason({ ...swap, sell: 'USDC' }, wallet), 'token_not_in_pool')
+  assert.equal(reason({ ...swap, sell: 'USDG' }, wallet), 'token_not_in_pool')
   assert.equal(reason({ ...swap, amount: 0 }, wallet), 'zero_amount')
   assert.equal(reason({ ...swap, amount: 11 }, wallet), 'over_balance')
   assert.equal(reason({ ...swap, amount: 3 }, wallet), 'over_daily_cap')

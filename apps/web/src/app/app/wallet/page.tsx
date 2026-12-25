@@ -7,11 +7,11 @@ export const metadata: Metadata = { title: 'Wallet' }
 export default function Wallet() {
   return (
     <main className="page narrow">
-      <header className="page-head"><h1>Wallet</h1><p>A wallet of your own on Elysium, that only you can empty.</p></header>
+      <header className="page-head"><h1>Wallet</h1><p>A wallet of your own on Robinhood Chain, that only you can empty.</p></header>
       {/* without a factory there is no address to show, and nothing here may look like one */}
       {FACTORY ? <WalletView /> : (
         <section className="card lit">
-          <h2>Deposits open when the wallet goes live on Elysium</h2>
+          <h2>Deposits open when the wallet goes live on Robinhood Chain</h2>
           <p className="mute">You will connect your own key, create your wallet in one transaction, and find its deposit address on this page and nowhere else.</p>
         </section>
       )}

@@ -31,7 +31,7 @@ const SWAP_COSTS = 0.05
  * What counts toward the season's deposit rule: the USD that was paid in, at the time of each deposit,
  * for what is still in the wallet. A withdrawal takes its share along, so an empty wallet holds nothing
  * whatever the price did since. A swap moves the paid amount to the bought token, but never more than
- * that token was worth: selling HYPE for junk in a pool of one's own is a withdrawal by another name.
+ * that token was worth: selling ETH for junk in a pool of one's own is a withdrawal by another name.
  */
 export function heldDepositUsd(rows: ChainRow[]): number {
   const units = new Map<string, bigint>()

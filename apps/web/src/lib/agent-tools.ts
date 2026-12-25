@@ -68,7 +68,7 @@ function accountReport() {
 
 const notHere = async () => { throw new Error('not in this app') }
 
-const POOL_ID = 'HYPE-USDC'
+const POOL_ID = 'ETH-USDG'
 /** The wallet code brings viem along, so the chart only loads it when somebody asks about the wallet. */
 const walletCode = () => import('./wallet.ts')
 
@@ -81,23 +81,23 @@ async function walletReport() {
     if (!m && w.trouble.get()) throw new Error(`the wallet could not be read: ${w.trouble.get()}`)
     return { connected: !!m, wallet: 'none', next: m ? 'The user has to create a wallet on the Wallet page first.' : 'The user has to connect on the Wallet page first.' }
   }
-  const usd = w.hypePrice()
-  const holds = { HYPE: w.whole(m.inside.HYPE, 'HYPE'), USDC: w.whole(m.inside.USDC, 'USDC') }
-  walletSeen.set({ ownerSigns: true, agentEnabled: false, paused: false, pools: [{ id: POOL_ID, tokens: ['HYPE', 'USDC'] }], balances: holds, capLeft: {} })
+  const usd = w.ethPrice()
+  const holds = { ETH: w.whole(m.inside.ETH, 'ETH'), USDG: w.whole(m.inside.USDG, 'USDG') }
+  walletSeen.set({ ownerSigns: true, agentEnabled: false, paused: false, pools: [{ id: POOL_ID, tokens: ['ETH', 'USDG'] }], balances: holds, capLeft: {} })
   return {
-    connected: true, realMoney: true, holds, worthUsd: usd === null ? 'unknown, no live HYPE price' : +(holds.HYPE * usd + holds.USDC).toFixed(2),
-    pools: [{ id: POOL_ID, tokens: ['HYPE', 'USDC'], feePercent: 0.3, hyperliquidPrice: usd }],
+    connected: true, realMoney: true, holds, worthUsd: usd === null ? 'unknown, no live ETH price' : +(holds.ETH * usd + holds.USDG).toFixed(2),
+    pools: [{ id: POOL_ID, tokens: ['ETH', 'USDG'], fee: 'set by the pool on every swap, and already in the quote the user sees', hyperliquidPrice: usd }],
     signing: 'The user signs every swap in their own wallet app.',
   }
 }
 
-const TOKEN_NAMES = ['HYPE', 'USDC'] as const
+const TOKEN_NAMES = ['ETH', 'USDG'] as const
 async function offerSwap(input: Record<string, unknown>): Promise<Outcome> {
   const w = await walletCode()
   const m = w.me.get()
   if (!m?.wallet) return { ok: false, text: 'There is no wallet connected.' }
   const sell = TOKEN_NAMES.find(t => t === input.sell)
-  if (!sell) return { ok: false, text: 'Only HYPE and USDC can be swapped here.' }
+  if (!sell) return { ok: false, text: 'Only ETH and USDG can be swapped here.' }
   const a = w.amountOf(String(input.amount), sell, w.most(m, 'swap', sell))
   if ('why' in a) return { ok: false, text: a.why }
   let q: Awaited<ReturnType<typeof w.quote>>

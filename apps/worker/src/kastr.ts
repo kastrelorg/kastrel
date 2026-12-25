@@ -4,7 +4,7 @@ import { decodeFunctionResult, encodeFunctionData, parseAbi, type Hex } from 'vi
 import type { Rpc } from './rpc.ts'
 
 /*
- * KASTR's paper price comes from its own pool on Elysium. Spot and liquidity are read every block
+ * KASTR's paper price comes from its own pool on Robinhood Chain. Spot and liquidity are read every block
  * from Uniswap v4's StateView; the mark is our own 5 minute TWAP of spot, since v4 keeps no oracle.
  * Not yet run against a live pool: the token and pool do not exist yet.
  */
@@ -26,8 +26,8 @@ export interface PoolConfig {
 }
 
 /**
- * Pool state in USD. `quoteUsd` is the USD price of the token KASTR is paired with (1 for USDC,
- * the Hyperliquid mid for HYPE). L is rescaled so the virtual book is sized in USD too.
+ * Pool state in USD. `quoteUsd` is the USD price of the token KASTR is paired with (1 for USDG,
+ * the Hyperliquid mid for ETH). L is rescaled so the virtual book is sized in USD too.
  */
 export function poolQuoteUsd(sqrtPriceX96: bigint, liquidity: bigint, cfg: Pick<PoolConfig, 'decimals0' | 'decimals1' | 'invert'>, quoteUsd: number) {
   let price = priceFromSqrtX96(sqrtPriceX96, cfg.decimals0, cfg.decimals1)

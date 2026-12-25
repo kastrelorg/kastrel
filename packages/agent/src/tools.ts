@@ -87,7 +87,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'get_wallet',
-    description: "The user's Kastrel wallet on Elysium, which holds their real deposit: token balances with USD value, whether you are enabled to swap in it, the pools the user approved for you with their current price, and what is left of today's swap allowance per token. Separate from the paper account.",
+    description: "The user's Kastrel wallet on Robinhood Chain, which holds their real deposit: token balances with USD value, whether you are enabled to swap in it, the pools the user approved for you with their current price, and what is left of today's swap allowance per token. Separate from the paper account.",
     runs: 'server', minLevel: 0,
     input_schema: obj({}),
   },
@@ -204,7 +204,7 @@ export const TOOLS: ToolDef[] = [
   },
   {
     name: 'wallet_swap',
-    description: "Swap one token for another inside the user's Kastrel wallet, real funds on Elysium. Only in a pool the user approved, within today's allowance for the token sold; what you buy stays in the same wallet. Below level 3 the user must approve it.",
+    description: "Swap one token for another inside the user's Kastrel wallet, real funds on Robinhood Chain. Only in a pool the user approved, within today's allowance for the token sold; what you buy stays in the same wallet. Below level 3 the user must approve it.",
     runs: 'gated', minLevel: 2,
     input_schema: obj({
       pool: str('Pool id from get_wallet', 66),
@@ -218,8 +218,8 @@ export const TOOLS: ToolDef[] = [
 
 /** In the browser the user signs every swap themselves, so there is no allowance to talk about. */
 const WEB_WORDS: Record<string, string> = {
-  get_wallet: "The user's own Kastrel wallet on Elysium, real money and separate from the practice account: whether one is connected, how much HYPE and USDC is in it with the USD value, and the pool you can offer a swap in, with its price.",
-  wallet_swap: "Offer a swap between HYPE and USDC inside the user's Kastrel wallet. This is real money. The app checks the pool against the Hyperliquid price, shows the user what they get at least, and then they sign it in their own wallet app or decline. Call get_wallet first. Only when the user asked for a swap.",
+  get_wallet: "The user's own Kastrel wallet on Robinhood Chain, real money and separate from the practice account: whether one is connected, how much ETH and USDG is in it with the USD value, and the pool you can offer a swap in, with its price.",
+  wallet_swap: "Offer a swap between ETH and USDG inside the user's Kastrel wallet. This is real money. The app checks the pool against the Hyperliquid price, shows the user what they get at least, and then they sign it in their own wallet app or decline. Call get_wallet first. Only when the user asked for a swap.",
 }
 /** Nobody can follow traders in the browser app yet, so it does not offer that feed. */
 export const WEB_TOOLS = TOOLS.filter(t => t.name !== 'get_kol_feed').map(t => ({ ...t, description: WEB_WORDS[t.name] ?? t.description }))

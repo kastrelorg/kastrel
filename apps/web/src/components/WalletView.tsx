@@ -1,7 +1,7 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { formatUnits } from 'viem'
-import { ELYSIUM } from '@kastrel/chain'
+import { ROBINHOOD } from '@kastrel/chain'
 import { say } from '../lib/account.ts'
 import { usd, when } from '../lib/format.ts'
 import { ctxs } from '../lib/live.ts'
@@ -42,7 +42,7 @@ function Connect({ busy }: { busy: boolean }) {
   return (
     <>
       <h2>Connect the key that will own your wallet</h2>
-      <p className="soft">Your Kastrel wallet is a contract of your own on Elysium. It listens to one key, the one you connect here. We never see that key and keep no copy.</p>
+      <p className="soft">Your Kastrel wallet is a contract of your own on Robinhood Chain. It listens to one key, the one you connect here. We never see that key and keep no copy.</p>
       {list.length > 0
         ? <div className="dialog-acts">{list.map((w, i) => <button key={w.id} className={`btn ${i ? '' : 'primary'}`} disabled={busy} onClick={() => void connect(w)}>Connect {w.name}</button>)}</div>
         : done && <p className="mute">No wallet found in this browser. Install MetaMask or Rabby, or open this page in the browser of your wallet app, then reload.</p>}
@@ -54,19 +54,19 @@ function Create({ m, busy }: { m: Me; busy: string | null }) {
   return (
     <>
       <h2>Create your wallet</h2>
-      <p className="soft">One transaction on Elysium puts your wallet on the chain. You pay only the network fee, in HYPE, and there is one wallet per key.</p>
-      <p className="mute">This account has {show(m.outside.HYPE, 'HYPE')} HYPE on Elysium.</p>
+      <p className="soft">One transaction on Robinhood Chain puts your wallet there. You pay only the network fee, in ETH, and there is one wallet per key.</p>
+      <p className="mute">This account has {show(m.outside.ETH, 'ETH')} ETH on Robinhood Chain.</p>
       <div className="dialog-acts"><button className="btn primary" disabled={!!busy} onClick={() => void create(m).then(ok => ok && say('Your wallet is on the chain.', 'good'))}>{busy ?? 'Create my wallet'}</button></div>
     </>
   )
 }
 
 function Balances({ held }: { held: Held }) {
-  const hype = useSignal(ctxs.HYPE)?.mid
+  const eth = useSignal(ctxs.ETH)?.mid
   return (
     <dl className="tiles in">
       {NAMES.map(t => <div key={t}><dt>{t}</dt><dd>{show(held[t], t)}</dd></div>)}
-      <div><dt>Worth</dt><dd>{hype ? usd(whole(held.HYPE, 'HYPE') * hype + whole(held.USDC, 'USDC')) : <span className="mute">waits for a price</span>}</dd></div>
+      <div><dt>Worth</dt><dd>{eth ? usd(whole(held.ETH, 'ETH') * eth + whole(held.USDG, 'USDG')) : <span className="mute">waits for a price</span>}</dd></div>
     </dl>
   )
 }
@@ -81,12 +81,12 @@ function Ready({ m, wallet, busy }: { m: Me; wallet: NonNullable<Me['wallet']>; 
     <>
       <h2>Your wallet</h2>
       <Balances held={m.inside} />
-      <div className="wallet-address"><span className="mute">Deposit address, on Elysium only</span><code>{wallet}</code><button className="mini" onClick={() => void copy()}>Copy</button></div>
-      <p className="mute">Send HYPE or USDC on the Elysium network. From another network it would not arrive. Balances refresh by themselves.</p>
+      <div className="wallet-address"><span className="mute">Deposit address, on Robinhood Chain only</span><code>{wallet}</code><button className="mini" onClick={() => void copy()}>Copy</button></div>
+      <p className="mute">Send ETH or USDG on Robinhood Chain. From another network it would not arrive. Balances refresh by themselves.</p>
       <div className="seg" role="group" aria-label="What to do">{KINDS.map(([k, name]) => <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{name}</button>)}</div>
       {kind === 'swap' ? <Swap m={m} busy={busy} /> : <Move key={kind} kind={kind} m={m} busy={busy} />}
       <p className="mute">Kastrel holds no key to this wallet. It can offer a swap in the chat, and nothing happens until you sign it.</p>
-      <Activity wallet={wallet} moved={`${m.inside.HYPE}-${m.inside.USDC}`} />
+      <Activity wallet={wallet} moved={`${m.inside.ETH}-${m.inside.USDG}`} />
     </>
   )
 }
@@ -96,13 +96,13 @@ function Amount({ kind, token, setToken, text, setText, max }: { kind: Kind; tok
     <>
       <div className="seg" role="group" aria-label={kind === 'swap' ? 'Sell' : 'Token'}>{NAMES.map(t => <button key={t} type="button" aria-pressed={token === t} onClick={() => { setToken(t); setText('') }}>{kind === 'swap' ? `Sell ${t}` : t}</button>)}</div>
       <label className="field"><span>Amount, {token}</span><input inputMode="decimal" value={text} placeholder="0" autoComplete="off" onChange={e => setText(e.target.value)} /></label>
-      <button type="button" className="mini" disabled={max === 0n} title={kind === 'deposit' && token === 'HYPE' ? 'Everything apart from a little HYPE for fees' : undefined} onClick={() => setText(formatUnits(max, TOKENS[token].decimals))}>All, {show(max, token)}</button>
+      <button type="button" className="mini" disabled={max === 0n} title={kind === 'deposit' && token === 'ETH' ? 'Everything apart from a little ETH for fees' : undefined} onClick={() => setText(formatUnits(max, TOKENS[token].decimals))}>All, {show(max, token)}</button>
     </>
   )
 }
 
 function Swap({ m, busy }: { m: Me; busy: string | null }) {
-  const [sell, setSell] = useState<Token>('HYPE')
+  const [sell, setSell] = useState<Token>('ETH')
   const [text, setText] = useState('')
   const [q, setQ] = useState<Quote | null>(null)
   const [failed, setFailed] = useState('')
@@ -169,15 +169,15 @@ function Activity({ wallet, moved }: { wallet: NonNullable<Me['wallet']>; moved:
   return (
     <div className="wallet-log">
       <h3>Activity</h3>
-      {failed && <p className="mute">Elysium did not answer, so this list may be missing something.</p>}
+      {failed && <p className="mute">Robinhood Chain did not answer, so this list may be missing something.</p>}
       {list?.length === 0 && !failed && <p className="mute">Nothing yet.</p>}
-      {!!list?.length && <ul>{list.slice(0, 20).map(e => <li key={e.id}><span>{TELL[e.kind](e)}</span><a className="mute" href={`${ELYSIUM.blockExplorers.default.url}/tx/${e.tx}`} target="_blank" rel="noopener noreferrer">{when(e.at)} UTC</a></li>)}</ul>}
+      {!!list?.length && <ul>{list.map(e => <li key={e.id}><span>{TELL[e.kind](e)}</span><a className="mute" href={`${ROBINHOOD.blockExplorers.default.url}/tx/${e.tx}`} target="_blank" rel="noopener noreferrer">{when(e.at)} UTC</a></li>)}</ul>}
     </div>
   )
 }
 
 function Move({ kind, m, busy }: { kind: 'deposit' | 'withdraw'; m: Me; busy: string | null }) {
-  const [token, setToken] = useState<Token>('USDC')
+  const [token, setToken] = useState<Token>('USDG')
   const [text, setText] = useState('')
   const [why, setWhy] = useState('')
   const max = most(m, kind, token)

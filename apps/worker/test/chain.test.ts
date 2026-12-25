@@ -22,7 +22,7 @@ type WalletEventName = 'NativeReceived' | 'Withdrawn' | 'Swapped'
 
 function chain() {
   const logs: RawLog[] = []
-  const state = { head: 100, safe: 0, maxLogs: Infinity, lagging: false }
+  const state = { head: 100, safe: 0, maxLogs: Infinity, maxSpan: Infinity, lagging: false }
   const getLogsCalls: [number, number][] = []
   const rpc: Rpc = {
     async call<T>(method: string, params: unknown[]): Promise<T> {
@@ -42,7 +42,9 @@ function chain() {
           const b = parseInt(l.blockNumber, 16)
           return b >= from && b <= to && fits(l) && (!f.address || f.address.includes(l.address))
         })
-        if (hits.length > state.maxLogs) throw new Error('rpc eth_getLogs: logs count limit exceeded (10000) consider refine/narrow down your query')
+        // both in the words of Robinhood Chain's public RPC
+        if (to - from + 1 > state.maxSpan) throw new Error(`rpc eth_getLogs: query spans ${to - from + 1} blocks (${from} to ${to}), but only ${state.maxSpan} are allowed for this request; narrow the block range`)
+        if (hits.length > state.maxLogs) throw new Error('rpc eth_getLogs: logs matched by query exceeds limit of 10000')
         return hits as T
       }
       throw new Error(`unexpected ${method}`)
@@ -68,9 +70,9 @@ function indexer() {
   const c = chain()
   const mem = memoryStore()
   mem.addWallet(WALLET, 'acct1')
-  const deps: IndexerDeps = { rpc: c.rpc, store: mem.store, priceUsd: async s => (s === 'HYPE' ? 40 : 0.5) }
+  const deps: IndexerDeps = { rpc: c.rpc, store: mem.store, priceUsd: async s => (s === 'ETH' ? 40 : 0.5) }
   const cfg: IndexerConfig = {
-    chainId: 99901, tokens: [{ address: KASTR, symbol: 'KASTR', decimals: 18 }], native: { symbol: 'HYPE', decimals: 18 }, finality: 12, maxRange: 50, since: 1000,
+    chainId: 4663, tokens: [{ address: KASTR, symbol: 'KASTR', decimals: 18 }], native: { symbol: 'ETH', decimals: 18 }, finality: 12, maxRange: 50, since: 1000,
   }
   /** the on-chain ledger as [account, asset, kind, whole tokens, usd, ref] */
   const ledger = () => mem.ledger.map(l => [l.account, l.asset, l.kind, Number(l.amount) / 1e18, l.usd, l.ref])
@@ -102,19 +104,28 @@ test('a range with too many logs is split until the node accepts it', async () =
   assert.deepEqual(x.getLogsCalls.slice(0, 4), [[0, 7], [0, 7], [0, 3], [0, 1]])
 })
 
-test('native HYPE is a deposit from the wallet event, and only from known wallets', async () => {
+test('a range with more blocks than the node allows is split too', async () => {
+  const x = indexer()
+  await x.mem.store.setCursor('deposits', 0)
+  for (let b = 0; b < 8; b++) x.transfer(KASTR, STRANGER, WALLET, E18, b, `0x1${b}`, 0, `0xb${b}`)
+  x.state.maxSpan = 4
+  x.cfg.maxRange = 8
+  assert.equal((await scanOnce(x.cfg, x.deps))!.posted, 8)
+})
+
+test('native ETH is a deposit from the wallet event, and only from known wallets', async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 10)
   x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [3n * E18], 20, '0x20', 1)
   x.emit(STRANGER, 'NativeReceived', { from: STRANGER }, [9n * E18], 21, '0x21', 0)
   x.transfer(KASTR, STRANGER, WALLET, 2n * E18, 20, '0x22', 0)
   await scanOnce(x.cfg, x.deps)
-  // posted in block and log order, the KASTR transfer (log 0) before the HYPE (log 1)
+  // posted in block and log order, the KASTR transfer (log 0) before the ETH (log 1)
   assert.deepEqual(x.ledger(), [
-    ['acct1', 'KASTR', 'deposit', 2, 1, '99901:0x22:0'],
-    ['acct1', 'HYPE', 'deposit', 3, 120, '99901:0x20:1'],
+    ['acct1', 'KASTR', 'deposit', 2, 1, '4663:0x22:0'],
+    ['acct1', 'ETH', 'deposit', 3, 120, '4663:0x20:1'],
   ])
-  assert.equal(x.mem.entries.get('99901:0x20:1')!.counterparty, STRANGER)
+  assert.equal(x.mem.entries.get('4663:0x20:1')!.counterparty, STRANGER)
 })
 
 test('a deposit is posted once, in token units with its USD value, only after enough confirmations', async () => {
@@ -128,7 +139,7 @@ test('a deposit is posted once, in token units with its USD value, only after en
   await scanOnce(x.cfg, x.deps)
   await x.mem.store.setCursor('deposits', 30)
   await scanOnce(x.cfg, x.deps)
-  assert.deepEqual(x.ledger(), [['acct1', 'KASTR', 'deposit', 200, 100, '99901:0x01:0']])
+  assert.deepEqual(x.ledger(), [['acct1', 'KASTR', 'deposit', 200, 100, '4663:0x01:0']])
 })
 
 test('transfers to strangers, from unknown tokens, and from a wallet to itself are ignored', async () => {
@@ -144,18 +155,18 @@ test('transfers to strangers, from unknown tokens, and from a wallet to itself a
 test("a swap posts its two legs, and the pool manager's payout in the same transaction is not a deposit", async () => {
   const x = indexer()
   await x.mem.store.setCursor('deposits', 10)
-  // the agent sells 3 HYPE for 100 KASTR: the pool manager pays the KASTR out, then the wallet reports
+  // the agent sells 3 ETH for 100 KASTR: the pool manager pays the KASTR out, then the wallet reports
   x.transfer(KASTR, POOL_MANAGER, WALLET, 100n * E18, 20, '0x30', 1)
   x.emit(WALLET, 'Swapped', { by: AGENT, currencyIn: NATIVE, currencyOut: KASTR }, [3n * E18, 100n * E18], 20, '0x30', 2)
   // a real KASTR deposit a block later
   x.transfer(KASTR, STRANGER, WALLET, 10n * E18, 21, '0x31', 0)
   await scanOnce(x.cfg, x.deps)
   assert.deepEqual(x.ledger(), [
-    ['acct1', 'KASTR', 'swap', 100, 50, '99901:0x30:2:bought'],
-    ['acct1', 'HYPE', 'swap', -3, -120, '99901:0x30:2:sold'],
-    ['acct1', 'KASTR', 'deposit', 10, 5, '99901:0x31:0'],
+    ['acct1', 'KASTR', 'swap', 100, 50, '4663:0x30:2:bought'],
+    ['acct1', 'ETH', 'swap', -3, -120, '4663:0x30:2:sold'],
+    ['acct1', 'KASTR', 'deposit', 10, 5, '4663:0x31:0'],
   ])
-  assert.equal(x.mem.entries.get('99901:0x30:2:sold')!.counterparty, AGENT, 'who swapped is kept, so agent trades can be told apart')
+  assert.equal(x.mem.entries.get('4663:0x30:2:sold')!.counterparty, AGENT, 'who swapped is kept, so agent trades can be told apart')
   assert.equal(heldDepositUsd([...x.mem.entries.values()]), 5, 'a swap does not change what counts as deposited')
 })
 
@@ -165,17 +176,17 @@ test("the owner's withdrawals post as negative entries and lower the held deposi
   await x.mem.store.setCursor('deposits', 10)
   x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [5n * E18], 20, '0x40', 0)
   x.emit(WALLET, 'Withdrawn', { currency: NATIVE, to: STRANGER }, [2n * E18], 21, '0x41', 0)
-  // HYPE sent from one Kastrel wallet to another: a withdrawal for one, a deposit for the other
+  // ETH sent from one Kastrel wallet to another: a withdrawal for one, a deposit for the other
   x.emit(WALLET, 'Withdrawn', { currency: NATIVE, to: WALLET2 }, [E18], 22, '0x42', 0)
   x.emit(WALLET2, 'NativeReceived', { from: WALLET }, [E18], 22, '0x42', 1)
   // a token we do not list was never valued in, so it is not valued out either
   x.emit(WALLET, 'Withdrawn', { currency: OTHER, to: STRANGER }, [E18], 23, '0x43', 0)
   await scanOnce(x.cfg, x.deps)
   assert.deepEqual(x.ledger(), [
-    ['acct1', 'HYPE', 'deposit', 5, 200, '99901:0x40:0'],
-    ['acct1', 'HYPE', 'withdrawal', -2, -80, '99901:0x41:0'],
-    ['acct1', 'HYPE', 'withdrawal', -1, -40, '99901:0x42:0'],
-    ['acct2', 'HYPE', 'deposit', 1, 40, '99901:0x42:1'],
+    ['acct1', 'ETH', 'deposit', 5, 200, '4663:0x40:0'],
+    ['acct1', 'ETH', 'withdrawal', -2, -80, '4663:0x41:0'],
+    ['acct1', 'ETH', 'withdrawal', -1, -40, '4663:0x42:0'],
+    ['acct2', 'ETH', 'deposit', 1, 40, '4663:0x42:1'],
   ])
   const of = (account: string) => [...x.mem.entries.values()].filter(e => e.account === account)
   assert.equal(heldDepositUsd(of('acct1')), 80)
@@ -213,7 +224,7 @@ test('one block stuffed with look-alike events does not stop the deposits of oth
   x.emit(WALLET, 'NativeReceived', { from: STRANGER }, [E18], 20, '0x50', 200)
   x.transfer(KASTR, STRANGER, WALLET, E18, 21, '0x51', 200)
   await scanOnce(x.cfg, x.deps)
-  assert.deepEqual(x.ledger().map(l => [l[1], l[3]]), [['HYPE', 1], ['KASTR', 1]])
+  assert.deepEqual(x.ledger().map(l => [l[1], l[3]]), [['ETH', 1], ['KASTR', 1]])
 })
 
 test('what happened in a wallet before the app knew it is read once it does', async () => {
@@ -227,7 +238,7 @@ test('what happened in a wallet before the app knew it is read once it does', as
   x.mem.addWallet(WALLET2, 'acct2')
   assert.equal((await scanOnce(x.cfg, { ...x.deps }))?.posted, 2)
   await scanOnce(x.cfg, x.deps)
-  assert.deepEqual(x.ledger().map(l => [l[0], l[1], l[3]]), [['acct2', 'HYPE', 2], ['acct2', 'KASTR', 1]])
+  assert.deepEqual(x.ledger().map(l => [l[0], l[1], l[3]]), [['acct2', 'ETH', 2], ['acct2', 'KASTR', 1]])
 })
 
 test('selling to a pool of your own for junk, again and again, leaves nothing that counts as held', async () => {
@@ -245,21 +256,21 @@ const row = (kind: 'deposit' | 'withdrawal' | 'swap', token: string, amount: num
   ({ key: `1:0x${block}:0${leg}`, account: 'a', kind, token, amount: BigInt(amount), usd, counterparty: STRANGER, block, logIndex: 0, blockHash: '0x' })
 
 test('an empty wallet holds nothing, whatever the price did since the deposit', () => {
-  assert.equal(heldDepositUsd([row('deposit', 'HYPE', 5, 200, 1), row('withdrawal', 'HYPE', -5, -100, 2)]), 0)
+  assert.equal(heldDepositUsd([row('deposit', 'ETH', 5, 200, 1), row('withdrawal', 'ETH', -5, -100, 2)]), 0)
   // half of it stays, and so does half of what was paid
-  assert.equal(heldDepositUsd([row('deposit', 'HYPE', 4, 200, 1), row('withdrawal', 'HYPE', -2, -900, 2)]), 100)
+  assert.equal(heldDepositUsd([row('deposit', 'ETH', 4, 200, 1), row('withdrawal', 'ETH', -2, -900, 2)]), 100)
 })
 
 test('what an honest swap costs is excused up to a point, and a bad one is not', () => {
   const swap = (block: number, sold: [string, number, number], bought: [string, number, number]) =>
     [row('swap', bought[0], bought[1], bought[2], block, ':bought'), row('swap', sold[0], -sold[1], -sold[2], block, ':sold')]
-  const start = row('deposit', 'HYPE', 100, 100, 1)
-  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 99, 99])]), 100)
+  const start = row('deposit', 'ETH', 100, 100, 1)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['ETH', 100, 100], ['USDG', 99, 99])]), 100)
   // back and forth at 3% a time: 5 dollars are excused in all, the rest comes off
-  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 97, 97]), ...swap(3, ['USDC', 97, 97], ['HYPE', 94, 94])]), 96)
-  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 1, 1])]), 6)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['ETH', 100, 100], ['USDG', 97, 97]), ...swap(3, ['USDG', 97, 97], ['ETH', 94, 94])]), 96)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['ETH', 100, 100], ['USDG', 1, 1])]), 6)
   // a gift from the pool is not a deposit
-  assert.equal(heldDepositUsd([start, ...swap(2, ['HYPE', 100, 100], ['USDC', 900, 900])]), 100)
+  assert.equal(heldDepositUsd([start, ...swap(2, ['ETH', 100, 100], ['USDG', 900, 900])]), 100)
 })
 
 test('a node with no answer takes nothing away, and a replaced entry is read again', async () => {
@@ -278,7 +289,7 @@ test('a node with no answer takes nothing away, and a replaced entry is read aga
   await scanOnce(x.cfg, x.deps)
   assert.equal(await recheck(x.deps, 90), 0)
   assert.deepEqual(x.ledger().map(l => [l[2], l[3], l[5]]), [
-    ['deposit', 5, '99901:0x70:0'], ['withdrawal', -5, '99901:0x71:0'], ['withdrawal', 5, '99901:0x71:0:reorg'], ['withdrawal', -5, '99901:0x71:0#2'],
+    ['deposit', 5, '4663:0x70:0'], ['withdrawal', -5, '4663:0x71:0'], ['withdrawal', 5, '4663:0x71:0:reorg'], ['withdrawal', -5, '4663:0x71:0#2'],
   ])
   assert.equal(heldDepositUsd([...x.mem.entries.values()]), 0)
 })
@@ -292,7 +303,7 @@ test('an entry whose block was replaced is reversed once', async () => {
   x.logs[0].blockHash = '0xother'
   assert.equal(await recheck(x.deps, 600), 1)
   assert.equal(await recheck(x.deps, 600), 0)
-  assert.deepEqual(x.ledger().map(l => [l[3], l[4], l[5]]), [[4, 2, '99901:0x05:0'], [-4, -2, '99901:0x05:0:reorg']])
+  assert.deepEqual(x.ledger().map(l => [l[3], l[4], l[5]]), [[4, 2, '4663:0x05:0'], [-4, -2, '4663:0x05:0:reorg']])
 })
 
 const sqrtX96 = (price: number) => BigInt(Math.round(Math.sqrt(price) * 2 ** 96))
@@ -318,7 +329,7 @@ test('the KASTR watcher reads StateView, marks at the TWAP and halts on a sudden
   const cfg = { stateView: KASTR as Hex, poolId: `0x${'11'.repeat(32)}` as Hex, decimals0: 18, decimals1: 18, invert: false, twapMs: 300_000, maxDeviation: 0.05 }
   let usd: number | undefined
   const read = kastrWatcher(rpc, cfg, () => usd)
-  assert.equal(await read(0), null, 'no HYPE price yet means no quote at all')
+  assert.equal(await read(0), null, 'no ETH price yet means no quote at all')
   usd = 1
   const first = (await read(1000))!
   assert.ok(Math.abs(first.spot - 0.02) < 1e-12 && !first.halted)

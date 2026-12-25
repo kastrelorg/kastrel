@@ -3,7 +3,7 @@ import { hex, type Rpc } from './rpc.ts'
 import type { ChainRow, Store } from './store.ts'
 
 /*
- * Reads what happens in users' Kastrel wallets on Elysium and posts it to the ledger as on-chain
+ * Reads what happens in users' Kastrel wallets on Robinhood Chain and posts it to the ledger as on-chain
  * assets: deposits in, the owner's withdrawals out, swaps inside the wallet. None of it touches the
  * paper balance, which is the season's equal start.
  *
@@ -13,14 +13,14 @@ import type { ChainRow, Store } from './store.ts'
  * A wallet can be created and paid into before the app hears of it, so what happened in a new one is
  * read from the factory's block on.
  *
- * Elysium is an Arbitrum Nitro rollup with ~0.14 s blocks, so a confirmation count means little.
- * Its `safe` tag is the last block posted to HyperEVM (about 8 minutes behind the head), and that
+ * Robinhood Chain is an Arbitrum rollup with ~0.12 s blocks, so a confirmation count means little.
+ * Its `safe` tag is the last block posted to Ethereum (about 13 minutes behind the head), and that
  * is the line we post at.
  *
  * Sources:
  * - ERC20 deposits: Transfer logs into a wallet, except the ones that are a leg of that wallet's own
  *   swap in the same transaction (the pool manager paying out), which the Swapped event covers.
- * - Native HYPE deposits: the wallet's NativeReceived, since a plain send emits no log.
+ * - Native ETH deposits: the wallet's NativeReceived, since a plain send emits no log.
  * - Withdrawals: the wallet's Withdrawn. Only the owner can cause one.
  * - Swaps: the wallet's Swapped, posted as two legs.
  */
@@ -36,7 +36,7 @@ export interface Token {
 export interface IndexerConfig {
   chainId: number
   tokens: Token[]
-  /** the gas token; leave out to ignore native HYPE */
+  /** the gas token; leave out to ignore native ETH */
   native?: { symbol: string; decimals: number }
   /** 'safe' reads up to the node's safe block; a number reads that many blocks behind the head */
   finality: 'safe' | number
@@ -74,8 +74,8 @@ export async function finalHead(rpc: Rpc, finality: IndexerConfig['finality']): 
   return parseInt(await rpc.call<string>('eth_blockNumber', []), 16) - finality
 }
 
-// Elysium's public RPC caps a query at 10,000 logs, whatever the block span
-const TOO_MANY = /limit exceeded|too many|more than \d+ results|response size/i
+// Robinhood Chain's public RPC caps a query at 10,000 logs and 10 million blocks, and other nodes say it in other words
+const TOO_MANY = /limit exceeded|exceeds limit|query spans|too many|more than \d+ results|response size/i
 
 type Filter = Record<string, unknown>
 

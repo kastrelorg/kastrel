@@ -14,7 +14,7 @@ const POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://rpc.elysium.kinetiq.xyz",
+  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://rpc.mainnet.chain.robinhood.com https://4663.rpc.thirdweb.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
