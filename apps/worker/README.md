@@ -1,6 +1,6 @@
 # worker
 
-The long-lived process. Vercel cannot hold a WebSocket open, so prices, the engine, the wallet indexer and funding live here.
+The long-lived process. Vercel cannot hold a WebSocket open, so prices, the engine, the wallet indexer and funding live here. The Hyperliquid feed itself is `packages/market/src/feed.ts`, which the web app uses too.
 
 ```
 pnpm --filter @kastrel/worker start
@@ -8,7 +8,6 @@ pnpm --filter @kastrel/worker start
 
 | File | Holds |
 |---|---|
-| `src/feed.ts` | One WebSocket to Hyperliquid: asset contexts (about once a second, the source of quotes), books, trades, candles. Pings to stay alive, reconnects with backoff, resubscribes |
 | `src/writer.ts` | The single writer. Every change to paper state goes through one queue; a failed write stops it for good |
 | `src/store.ts` | What the writer needs from Postgres, and an in-memory version for tests and local runs |
 | `src/kastr.ts` | Reads the KASTR pool through Uniswap v4's StateView, keeps a 5 minute TWAP as mark, halts on a sudden move |
