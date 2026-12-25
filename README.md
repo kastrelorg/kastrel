@@ -116,6 +116,7 @@ pnpm --filter @kastrel/chain attack     # hostile hooks and callers against the 
 | [Security review](docs/AUDIT.md) | What we found in our own code, what was fixed and what is open |
 | [Research](docs/RESEARCH.md) | Data sources, the chain, the math |
 | [Roadmap](docs/ROADMAP.md) | What works, what comes next, what is undecided |
+| [Changelog](CHANGELOG.md) | What changed, day by day |
 
 ## Security
 

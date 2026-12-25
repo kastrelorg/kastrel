@@ -1,0 +1,40 @@
+# Changelog
+
+By day, newest first. Kastrel was called Kestrel until 2026-12-21.
+
+## 2026-12-25
+
+- The wallet moved from Elysium to **Robinhood Chain**. The factory is live at `0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`.
+- Swaps are between ETH and USDG. Three Uniswap v4 pools are asked, and the best answer is taken.
+- A wallet's address is worked out in the browser, never taken from a node.
+- `robots.txt` and a sitemap for the site.
+- The worker keeps state in memory only when it is told to.
+- License, security policy, contribution guide, roadmap, and checks on every push.
+
+## 2026-12-22
+
+- The chat runs on Claude, with a daily budget and one per visitor.
+- A wallet of your own: create, deposit, swap, withdraw. Every step is signed by its owner.
+- Second version of the contracts: owner actions cancel waiting relays, swaps carry a deadline, addresses are the same on every chain.
+- Risk sizing, partial closes, trailing stops, price alerts, and lines you can drag on the chart.
+- A statistics page: volume, funding, and which side the large accounts are on.
+- The landing page replays real candles and shows real public trades instead of samples.
+- An [internal security review](docs/AUDIT.md), with what is still open.
+
+## 2026-12-21
+
+- **Kestrel is now Kastrel**, at [kastrel.org](https://kastrel.org).
+- User docs with search, at `/docs`.
+- The logo opens the app. Preview images for shared links.
+
+## 2026-12-19
+
+- The first screen: live chart, practice account, agent notes, public history.
+- Economic calendar on the chart, for the agent, and as a guard on new orders.
+- Sixteen indicators in one menu, and a fib tool.
+- One button and one input for the agent instead of four modes.
+- A wallet contract per user, with the agent limited to swaps.
+
+## 2026-12-18
+
+- First commit. Paper perpetuals up to 2000x, market structure, season scoring, the agent's tools and policy, and a backtest that runs the app's own code on real data.
