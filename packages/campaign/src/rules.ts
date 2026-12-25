@@ -152,7 +152,7 @@ export interface SeasonPool {
 /** 2% of supply for every season together. */
 export const REWARD_SUPPLY_BPS = 200
 
-/** Placeholder split until the owner sets it: 1% for each of two seasons. */
+/** Not final: 1% for each of two seasons, half of the cap apiece. */
 export const SEASON_POOLS: SeasonPool[] = [
   { season: 1, supplyBps: 100 },
   { season: 2, supplyBps: 100 },

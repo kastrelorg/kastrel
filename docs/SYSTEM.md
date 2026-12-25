@@ -279,14 +279,14 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 
 **Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or ETH that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
 
-**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Robinhood Chain's live pools. The factory is named in `packages/chain/deployments/robinhood.json`, and the Wallet page opens once it is. Every swap is quoted by running it in three pools on the chain without sending it, goes to the one that pays most, carries a minimum 0.5% below that quote, and is refused when it costs more than 2% against Hyperliquid's ETH price. No operator is set on any wallet, so the agent path of the contract is unused. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
+**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Robinhood Chain's live pools. The factory has been live there since 2026-12-25, at the address in `packages/chain/deployments/robinhood.json`. Every swap is quoted by running it in three pools on the chain without sending it, goes to the one that pays most, carries a minimum 0.5% below that quote, and is refused when it costs more than 2% against Hyperliquid's ETH price. No operator is set on any wallet, so the agent path of the contract is unused. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
 
 ## 7. Campaign
 
 **Built** in `packages/campaign/src/rules.ts` (what it takes to enter and what takes you out) and `points.ts` (scoring).
 
 - **Lifecycle.** upcoming → live → scoring → published (72 hour dispute window) → claimable → closed.
-- **Pool.** 2% of supply in total, set as basis points per season (`SEASON_POOLS`). The placeholder is 1% for season 1 and 1% for season 2; the owner sets the final split. `validatePools` refuses a split that adds up to more than 2%, and each pool is rounded down to token base units.
+- **Pool.** 2% of supply in total, set as basis points per season (`SEASON_POOLS`). The code starts from 1% for season 1 and 1% for season 2; the final split is not decided. `validatePools` refuses a split that adds up to more than 2%, and each pool is rounded down to token base units.
 - **Start.** $100,000 of paper USD for everyone, no refills (section 4).
 - **Score components.**
   - Consistency (40%): share of season days active, plus counted trades per day up to 10.
@@ -390,17 +390,16 @@ Full tables in [BACKTEST.md](BACKTEST.md); regenerate with `pnpm backtest`.
 - **The leverage caps work as designed.** See section 4.
 - **The season rules pay the people they are meant to.** See section 7.
 
-## 14. Open decisions and things to verify
+## 14. Settled, open, and to verify
 
-Decisions:
+Settled: equal $100,000 start with no refills; $10M minimum eligible volume; loss lines of 30% overall and 10% a day, plus the conduct reasons; 2% of supply for rewards, a wallet contract per user instead of an embedded-wallet provider, with native ETH counted from its `NativeReceived` event.
 
-Settled: equal $100,000 start with no refills; $10M minimum eligible volume; loss lines of 30% overall and 10% a day, plus the conduct reasons; 2% of supply for rewards, 1% and 1% as the placeholder split; a wallet contract per user instead of an embedded-wallet provider, with native ETH counted from its `NativeReceived` event.
+Open, besides what the [roadmap](ROADMAP.md) lists:
 
 1. Final pool split, number of seasons and their length (the code takes any split up to 2%).
 2. Claim vesting schedule.
 3. Daily agent budget per account, and whether holders get more.
-4. Token launch path, total supply, final name and ticker (from PLAN.md).
-5. Default agent allowance the wallet page suggests (the contract starts at zero), and which pools it offers to approve.
+4. Default agent allowance the wallet page suggests (the contract starts at zero), and which pools it offers to approve.
 
 To verify before building on it:
 
