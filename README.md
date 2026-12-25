@@ -1,53 +1,134 @@
-# Kastrel
+<div align="center">
 
-An agentic trading chart. A Claude agent watches the big caps and $KASTR, draws structure on your chart with its own cursor, explains what it sees, and trades only inside limits you sign.
+<a href="https://kastrel.org"><img src="marketing/banners/github.jpg" alt="Kastrel" width="100%"></a>
 
-Live at [kastrel.org](https://kastrel.org): live prices, a practice account kept in your browser, and a chat that runs on Claude. The wallet factory is on Elysium mainnet. You can deposit, swap between HYPE and USDC, and withdraw, and you sign each step yourself. The contracts have tests, a simulation against the live chain and an [internal review](docs/AUDIT.md), and no outside audit.
+<h3>A trading chart with an agent that works on it beside you</h3>
+
+<p>It reads the market, draws on your chart, writes down why, and waits for your yes.</p>
+
+<p>
+<a href="https://kastrel.org"><img alt="Website" src="https://img.shields.io/badge/kastrel.org-F0A24C?style=for-the-badge&logo=googlechrome&logoColor=0D0D0D&labelColor=F0A24C"></a>
+<a href="https://kastrel.org/app"><img alt="Open the app" src="https://img.shields.io/badge/Open_the_app-0D0D0D?style=for-the-badge&logo=vercel&logoColor=F0A24C"></a>
+<a href="https://kastrel.org/docs"><img alt="User docs" src="https://img.shields.io/badge/User_docs-0D0D0D?style=for-the-badge&logo=gitbook&logoColor=F0A24C"></a>
+</p>
+
+<!--
+  Social badges. Put the real names in and take this line and the closing one away.
+<p>
+<a href="https://x.com/NAME"><img alt="X" src="https://img.shields.io/badge/@NAME-0D0D0D?style=for-the-badge&logo=x&logoColor=FFFFFF"></a>
+<a href="https://t.me/NAME"><img alt="Telegram" src="https://img.shields.io/badge/Telegram-0D0D0D?style=for-the-badge&logo=telegram&logoColor=26A5E4"></a>
+<a href="https://discord.gg/NAME"><img alt="Discord" src="https://img.shields.io/badge/Discord-0D0D0D?style=for-the-badge&logo=discord&logoColor=5865F2"></a>
+</p>
+-->
+
+<p>
+<a href="LICENSE"><img alt="License: BUSL 1.1" src="https://img.shields.io/badge/license-BUSL_1.1-F0A24C?style=flat-square&labelColor=1A1714"></a>
+<a href="packages/chain"><img alt="Robinhood Chain, 4663" src="https://img.shields.io/badge/Robinhood_Chain-4663-F0A24C?style=flat-square&logo=ethereum&logoColor=F0A24C&labelColor=1A1714"></a>
+<a href="packages/chain/contracts"><img alt="Solidity 0.8.28" src="https://img.shields.io/badge/Solidity-0.8.28-F0A24C?style=flat-square&logo=solidity&logoColor=F0A24C&labelColor=1A1714"></a>
+<img alt="Uniswap v4" src="https://img.shields.io/badge/Uniswap-v4-F0A24C?style=flat-square&labelColor=1A1714">
+<img alt="Claude" src="https://img.shields.io/badge/agent-Claude-F0A24C?style=flat-square&logo=claude&logoColor=F0A24C&labelColor=1A1714">
+</p>
+<p>
+<img alt="TypeScript 6" src="https://img.shields.io/badge/TypeScript-6-F0A24C?style=flat-square&logo=typescript&logoColor=F0A24C&labelColor=1A1714">
+<img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-F0A24C?style=flat-square&logo=nextdotjs&logoColor=F0A24C&labelColor=1A1714">
+<img alt="React 19" src="https://img.shields.io/badge/React-19-F0A24C?style=flat-square&logo=react&logoColor=F0A24C&labelColor=1A1714">
+<img alt="Node 22.18 or newer" src="https://img.shields.io/badge/Node-22.18+-F0A24C?style=flat-square&logo=nodedotjs&logoColor=F0A24C&labelColor=1A1714">
+<img alt="pnpm 11" src="https://img.shields.io/badge/pnpm-11-F0A24C?style=flat-square&logo=pnpm&logoColor=F0A24C&labelColor=1A1714">
+<a href=".github/workflows/ci.yml"><img alt="Tests run on every push" src="https://img.shields.io/badge/tests-every_push-F0A24C?style=flat-square&logo=githubactions&logoColor=F0A24C&labelColor=1A1714"></a>
+<a href="SECURITY.md"><img alt="Security policy" src="https://img.shields.io/badge/security-policy-F0A24C?style=flat-square&logo=shieldsdotio&logoColor=F0A24C&labelColor=1A1714"></a>
+</p>
+
+</div>
+
+<br>
+
+![The Kastrel chart, with levels and a note the agent wrote](apps/web/public/shots/trading.webp)
+
+## What it does
+
+| | |
+|---|---|
+| **Reads the chart with you** | Structure, levels, fair value gaps, indicators, news and what the big accounts hold. It uses its own cursor, so you see what it looks at. |
+| **Writes down why** | Notes pinned to the candle they are about, each with the price that would prove it wrong. When a read changes, it answers its own note. |
+| **Asks first** | Every order it builds waits for you. How much it may do, and up to which size, leverage and daily loss, is your setting, and code outside the model enforces it. |
+| **Practises on real prices** | A paper account with up to 2000x leverage, an order book, funding and liquidations that follow the live market. |
+| **Keeps your money yours** | A wallet contract per user on Robinhood Chain that swaps between ETH and USDG. Only your key can take anything out. Kastrel holds none. |
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  prices[(Live prices)] --> chart[Your chart]
+  chart --> agent[Agent on Claude]
+  agent -- proposes --> limits{Your limits}
+  limits -- draws, writes --> chart
+  limits -- an order --> yes([Your yes])
+  yes --> paper[Paper account]
+  yes -- signed by your key --> wallet
+
+  subgraph chain [Robinhood Chain]
+    wallet[Your wallet contract] <--> pools[Uniswap v4 pools]
+  end
+```
+
+The model only ever proposes. Each tool call is checked by ordinary code before it does anything, and nothing reaches the chain without your signature.
 
 ## Layout
 
-```
-apps/web               Next.js app: landing, user docs, dapp, API routes
-apps/worker            market feed, engine writer, KASTR pool watcher, deposit indexer
-packages/agent         Claude tools, policy, prompt, tool loop, server tools
-packages/market        market structure, Hyperliquid client, pool math
-packages/paper-engine  paper perps up to 2000x: math, order book, bot guards, venue
-packages/campaign      season scoring, entry rules, referral, sybil checks, public position rules
-packages/backtest      replays real data through the engine and the campaign
-packages/db            Postgres schema
-packages/chain         Elysium config and contracts
-design/landing         landing page, served at / by the web app
-scripts                tooling
-docs                   plan, system design, research
-```
+| Path | What is in it |
+|---|---|
+| [`apps/web`](apps/web) | The site: landing page, user docs, the app and its API routes |
+| [`apps/worker`](apps/worker) | Market feed, engine writer, pool watcher, wallet indexer |
+| [`packages/agent`](packages/agent) | Claude's tools, the policy, the prompt and the tool loop |
+| [`packages/market`](packages/market) | Market structure, indicators, Hyperliquid client, pool math |
+| [`packages/paper-engine`](packages/paper-engine) | Perpetuals on paper: margin, funding, liquidation, order book, bot guards |
+| [`packages/campaign`](packages/campaign) | Season scores, entry rules, referrals, sybil checks |
+| [`packages/backtest`](packages/backtest) | Replays real data through the engine |
+| [`packages/chain`](packages/chain) | The wallet contracts, their tests and tools |
+| [`packages/db`](packages/db) | Postgres schema |
+| [`design`](design), [`marketing`](marketing) | The landing page, the logo, banners and posters |
 
-## Docs
+## Run it
 
-For users: `/docs` on the site, written in `apps/web/src/docs`. For developers:
+You need Node 22.18 or newer, which runs the TypeScript sources directly, and pnpm.
 
-- [Plan](docs/PLAN.md): architecture, phases, open decisions
-- [System design](docs/SYSTEM.md): trading screen, agent, engine, anti-bot, wallets, campaign, referral, own and public history
-- [Research](docs/RESEARCH.md): data APIs, Elysium, paper perps math, custody
-- [Backtest](docs/BACKTEST.md): the setups, leverage and season rules on real Hyperliquid data
-- [Internal security review](docs/AUDIT.md): what was found, what was fixed, what is still open
-
-## Develop
-
-Node 22.18 or newer runs the TypeScript sources directly.
-
-```
+```sh
 pnpm install
-pnpm --filter @kastrel/web dev        # http://localhost:3000, app at /app, docs at /docs
-pnpm test        # every package
-pnpm typecheck
-pnpm backtest    # fetches public Hyperliquid data (cached), rewrites docs/BACKTEST.md
-pnpm --filter @kastrel/worker start   # live feed into the paper engine, in memory
+pnpm --filter @kastrel/web dev     # http://localhost:3000, the app at /app
 ```
 
-The web app starts without keys. It reads public Hyperliquid data and a public economic calendar. The chat needs `ANTHROPIC_API_KEY` in `apps/web/.env.local`; without it the short commands still work.
+It starts without any key. For free chat, put `ANTHROPIC_API_KEY` in `apps/web/.env.local`; without it the short commands still work. All settings are listed in [`.env.example`](.env.example).
 
-The Wallet page uses the factory named in `packages/chain/deployments/elysium.json`. How it got there: [packages/chain](packages/chain/README.md#deploy).
+```sh
+pnpm test                               # every package, the Solidity tests too
+pnpm typecheck
+pnpm backtest                           # fetches public data, rewrites docs/BACKTEST.md
+pnpm --filter @kastrel/chain simulate   # a wallet's whole life against the live chain, sends nothing
+pnpm --filter @kastrel/chain attack     # hostile hooks and callers against the real Uniswap bytecode
+```
+
+## Read more
+
+| | |
+|---|---|
+| [System design](docs/SYSTEM.md) | How each part works, and why |
+| [Backtest](docs/BACKTEST.md) | What the setups did on real data. None of them clearly beat a coin flip after fees, and the agent says so |
+| [Security review](docs/AUDIT.md) | What we found in our own code, what was fixed and what is open |
+| [Research](docs/RESEARCH.md) | Data sources, the chain, the math |
+| [Plan](docs/PLAN.md) | Phases and open decisions |
 
 ## Security
 
-Never commit secrets. Copy `.env.example` to `.env.local`. Report vulnerabilities privately (contact to be added in `SECURITY.md` before the repo goes public).
+Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain and reviewed by us. Nobody outside has audited them yet. Where the factory stands is written in [`packages/chain/deployments/robinhood.json`](packages/chain/deployments/robinhood.json); while that file has no address, the app shows no deposit address either.
+
+## Contributing
+
+Bug reports and small fixes are welcome. For anything larger, open an issue first. Keep a pull request to one thing, run `pnpm test` and `pnpm typecheck`, and never include a key, not even an old one. What you send in comes under the license below.
+
+## License
+
+[Business Source License 1.1](LICENSE). Read it, run it for yourself, change it and test it freely. Offering it to others, or something built from it, needs our permission until 25 December 2030. From then on it is MIT. Files with an MIT header are MIT today.
+
+The name Kastrel, the logo and the pictures in `design/brand` and `marketing` are not part of that license. Charts are drawn with [TradingView Lightweight Charts](https://www.tradingview.com/lightweight-charts/) (Apache 2.0).
+
+<sub>Kastrel is independent. It is not run, backed or endorsed by Robinhood, Uniswap, Hyperliquid, Paxos or Anthropic; their names say what it works with. Nothing here is financial advice.</sub>
