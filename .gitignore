@@ -3,6 +3,7 @@
 # Before a push:  git ls-files -ci --exclude-standard   must print nothing.
 
 /*
+!/.editorconfig
 !/.env.example
 !/.gitattributes
 !/.github/

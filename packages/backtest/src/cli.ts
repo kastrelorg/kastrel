@@ -161,8 +161,8 @@ results.lossLines = [[0.1, 0.05], [0.2, 0.1], [0.3, 0.1], [0.5, 0.2]].map(([maxD
 results.data.push(...season.map((m, i) => ({ coin: COINS[i], interval: '5m' as Interval, from: m.candles[0].t, to: m.candles.at(-1)!.t, bars: m.candles.length })))
 
 await mkdir(new URL('backtest/', OUT), { recursive: true })
-await writeFile(new URL('backtest/results.json', OUT), JSON.stringify(results, null, 1))
-await writeFile(new URL('backtest/base-rates.json', OUT), JSON.stringify(results.baseRates, null, 1))
-await writeFile(new URL('backtest/filter-evidence.json', OUT), JSON.stringify(evidence, null, 1))
+await writeFile(new URL('backtest/results.json', OUT), JSON.stringify(results, null, 1) + '\n')
+await writeFile(new URL('backtest/base-rates.json', OUT), JSON.stringify(results.baseRates, null, 1) + '\n')
+await writeFile(new URL('backtest/filter-evidence.json', OUT), JSON.stringify(evidence, null, 1) + '\n')
 await writeFile(new URL('BACKTEST.md', OUT), render(results))
 log(`done: ${tagged.length} trades. See docs/BACKTEST.md`)
