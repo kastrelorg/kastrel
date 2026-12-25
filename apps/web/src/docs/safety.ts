@@ -11,30 +11,32 @@ export const safetyPages: DocPage[] = [
     body: `
 ## The idea
 
-Every user gets a wallet contract of their own on Elysium. It belongs to the key you connect, and we hold no key to it. You can deposit, swap between HYPE and USDC, and withdraw. This is real money, apart from the practice account.
+Every user gets a wallet contract of their own on Robinhood Chain. It belongs to the key you connect, and we hold no key to it. You can deposit, swap between ETH and USDG, and withdraw. USDG is a dollar stablecoin issued by Paxos. This is real money, apart from the practice account.
 
 ## Using it
 
-1. **Connect** your browser wallet on the [Wallet page](/app/wallet), for example MetaMask or Rabby. The page adds the Elysium network for you.
-2. **Create** your wallet. That is one transaction, and you pay only the network fee, in HYPE.
-3. **Deposit** HYPE or USDC, from the page or by sending it to your address on the Elysium network. The address is shown on that page and nowhere else.
-4. **Swap** between HYPE and USDC. What you buy lands in the same wallet.
+1. **Connect** your browser wallet on the [Wallet page](/app/wallet), for example MetaMask or Rabby. The page adds the Robinhood Chain network for you.
+2. **Create** your wallet. That is one transaction, and you pay only the network fee, in ETH.
+3. **Deposit** ETH or USDG, from the page or by sending it to your address on Robinhood Chain. The address is shown on that page and nowhere else.
+4. **Swap** between ETH and USDG. What you buy lands in the same wallet.
 5. **Withdraw** whenever you want. The page sends it back to the account that owns the wallet.
 
 Every deposit, swap and withdrawal is listed under **Activity**, read from the chain itself.
 
+You need a little ETH on Robinhood Chain for the first step. ETH on Ethereum or another network is not the same balance: move it with a bridge first, for example Relay, to the account you connect here.
+
 ## Before you sign a swap
 
 | Line | What it means |
-| **You get about** | The same swap, tried on the chain a moment ago without sending it. The pool's fee of 0.3% is in it. |
+| **You get about** | The same swap, tried on the chain a moment ago without sending it. The pool's fee is in it. |
 | **At least** | Half a percent below that. If the price moves further, the contract cancels the swap and you keep what you had. |
-| **Cost against Hyperliquid** | What you lose compared with the live HYPE price there, with fee and price impact in it. Above ${pct(MAX_COST, 0)} the app refuses. |
+| **Cost against Hyperliquid** | What you lose compared with the live ETH price there, with fee and price impact in it. Above ${pct(MAX_COST, 0)} the app refuses. |
 
-The pool is still small. A swap of a few hundred dollars barely moves it, a large one does, and the cost line shows it.
+The app asks three Uniswap pools each time and takes the one that pays most. When we measured them on 25 December 2026, selling 3 ETH moved the price by about 0.1% and selling 100 ETH by about 1.2%. The cost line shows what yours does.
 
 ## Asking Kastrel for a swap
 
-Once your wallet is connected, you can write "sell 0.5 of my HYPE for USDC" in the chat. Kastrel looks at the wallet, works out the same three lines and shows you a card. **Approve** opens your own wallet app, and only your signature there sends anything. It never offers a swap by itself.
+Once your wallet is connected, you can write "sell 0.1 of my ETH for USDG" in the chat. Kastrel looks at the wallet, works out the same three lines and shows you a card. **Approve** opens your own wallet app, and only your signature there sends anything. It never offers a swap by itself.
 
 ## Who can do what
 
@@ -63,7 +65,7 @@ Once your wallet is connected, you can write "sell 0.5 of my HYPE for USDC" in t
 
 - The contracts have their own set of tests, run before every release. They cover each role, the daily limits, signatures, and pools that try to cheat.
 - We break the code on purpose, one line at a time, to see that a test notices.
-- Before a deployment the whole life of a wallet, from the first deposit through a swap to the last withdrawal, runs against the live state of Elysium without sending anything.
+- Before a deployment the whole life of a wallet, from the first deposit through a swap to the last withdrawal, runs against the live state of Robinhood Chain without sending anything.
 - The deployment tool compares the code on the chain with the code in the repository, byte for byte, before the app will use it.
 
 ## Limits outside the model
@@ -93,12 +95,12 @@ We keep no copy of it. The other side of that: we cannot restore it. Clearing th
 | Hyperliquid | Prices, candles, the order book and trades. They see your IP address, as with any website. |
 | Our own server | The economic calendar, the big accounts and the public history. It gets no information about your account for those. |
 | Claude, through our server | Only when you use the chat. See below. |
-| Elysium | On the Wallet page, and when you ask the chat about your wallet: balances, quotes and activity of the account you connect. |
+| Robinhood Chain | On the Wallet page, and when you ask the chat about your wallet: balances, quotes and activity of the account you connect. |
 | Google Fonts | The typeface on the landing page only. |
 
 ## When you use the chat
 
-Your question goes through our server to Claude, by Anthropic, together with what Claude looks up to answer it: the chart you have open, and your practice positions, orders and recent trades. When you ask about your wallet, its HYPE and USDC balances go along too, never the address. Anthropic handles it under its own terms and keeps it for a limited time.
+Your question goes through our server to Claude, by Anthropic, together with what Claude looks up to answer it: the chart you have open, and your practice positions, orders and recent trades. When you ask about your wallet, its ETH and USDG balances go along too, never the address. Anthropic handles it under its own terms and keeps it for a limited time.
 
 Our server does not store the conversation. It is handed back to your browser and is gone when you close the page. To hold everyone to a fair share, the server counts questions per IP address, in memory only.
 
@@ -143,7 +145,7 @@ It says so itself, under its notes. Its setups do not beat a coin flip after fee
 
 ## Your wallet is real money
 
-Swaps there are final. HYPE can fall while you hold it, a small pool gives a worse price on a big swap, and a contract can have a mistake nobody found yet. Put in what you can afford to lose.
+Swaps there are final. ETH can fall while you hold it, a big swap gets a worse price than a small one, a stablecoin can lose its dollar, and a contract can have a mistake nobody found yet. Put in what you can afford to lose.
 
 ## Three habits that help
 

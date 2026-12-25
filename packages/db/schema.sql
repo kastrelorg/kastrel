@@ -37,7 +37,7 @@ create table passkeys (
 -- funds out of it.
 create table wallets (
   account_id     uuid primary key references accounts,
-  chain_id       int not null,                    -- 99901 Elysium mainnet
+  chain_id       int not null,                    -- 4663 Robinhood Chain
   address        text not null unique check (address = lower(address)),  -- CREATE2 from the factory, salted by the owner
   owner_address  text not null check (owner_address = lower(owner_address)),  -- the sign-in wallet, accounts.owner_address
   operator       text,                            -- the agent's signer while the owner allows it
@@ -66,9 +66,9 @@ create table chain_entries (
 create index chain_entries_recent on chain_entries (block_number) where status = 'posted';
 
 -- The season's deposit rule follows the money entry by entry (heldDepositUsd in apps/worker/src/store.ts).
--- It is no sum over this table: a sum would still count HYPE that left through a swap in someone's own pool.
+-- It is no sum over this table: a sum would still count ETH that left through a swap in someone's own pool.
 
--- Owner actions the platform submits for the user (KastrelWallet.relay), so a user with no HYPE for
+-- Owner actions the platform submits for the user (KastrelWallet.relay), so a user with no ETH for
 -- gas can still withdraw or change settings. The owner's signature is the authority: we can delay
 -- one, never alter it. In the factory of 2026-12-22 a direct call does not cancel a waiting signature,
 -- so no relayer may run on it; the next version of the wallet cancels them all.
@@ -92,7 +92,7 @@ create unique index relays_live on relays (wallet, nonce) where status in ('queu
 create table ledger_entries (
   id          bigint generated always as identity primary key,
   account_id  uuid not null references accounts,
-  asset       text not null,                      -- KASTR, HYPE, USDC on chain; USD is the paper trading balance
+  asset       text not null,                      -- KASTR, ETH, USDG on chain; USD is the paper trading balance
   amount      numeric(38, 18) not null,           -- signed
   kind        text not null check (kind in (
                 'deposit', 'withdrawal', 'swap', 'season_grant',

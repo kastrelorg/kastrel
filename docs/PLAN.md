@@ -13,7 +13,7 @@ dapp     /app                              /api/market   proxy + cache for candl
   agent overlay: cursor, drawings          paper-engine  fills, funding, liquidations
   chat + proposal cards  ---- approve ---> policy engine (limits, allowlist, chain ID)
   wallet panel                             relayer       gas for owner-signed actions
-                                           Elysium       a wallet contract per user: the owner signs, the agent can only offer a swap
+                                           Robinhood     a wallet contract per user: the owner signs, the agent can only offer a swap
                                            Postgres      ledger, journal, season scores
 ```
 
@@ -33,7 +33,7 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | `packages/campaign` | Season scoring, entry rules and allocation, referral rules, sybil clusters, rules for public positions and mirroring |
 | `packages/backtest` | Replays real Hyperliquid data through the engine and campaign code; writes `docs/BACKTEST.md` |
 | `packages/db` | Postgres schema |
-| `packages/chain` | Elysium config, the per-user wallet contract and its factory (Foundry), their ABI and calldata helpers; later the $KASTR token and season claim |
+| `packages/chain` | Robinhood Chain config, the per-user wallet contract and its factory (Foundry), their ABI and calldata helpers; later the $KASTR token and season claim |
 | `design/landing` | The landing page, one self-contained file; `apps/web` copies it to `/` on every build |
 | `scripts` | One-off tooling (card video export, data backfills) |
 | `docs` | This plan, research, security notes |
@@ -47,7 +47,7 @@ The full design (screen anatomy, agent turn, engine, anti-bot, wallets, campaign
 | 2 | Dapp shell, paper only | Live chart from Hyperliquid, agent chats, draws and moves its cursor through real tool calls |
 | 3 | Paper engine + $KASTR perps | Isolated margin up to 2000x, TWAP mark, funding, liquidations, order book, bot guards, ledger, history and share cards |
 | 4 | Wallets | Wallet contract tested and audited, factory deployed, deposits indexed, owner withdrawals and relays, agent swaps within caps, kill switch, journal |
-| 5 | Token + season | $KASTR on Elysium, 2% season pool, referrals, verified X link for the KOL badge, Merkle claim with vesting |
+| 5 | Token + season | $KASTR on Robinhood Chain, 2% season pool, referrals, verified X link for the KOL badge, Merkle claim with vesting |
 | 6 | Live trading | Gated behind an external audit and legal review |
 
 Paper comes first on purpose: it is the campaign, and it lets the agent prove itself on leverage before it touches real funds.
@@ -55,18 +55,18 @@ Paper comes first on purpose: it is the campaign, and it lets the agent prove it
 ## Decisions needed from you
 
 1. Final ticker (working: $KASTR).
-2. Token launch path: our own contract on Elysium, or a launchpad (Montra, Ascend) with locked liquidity.
+2. Token launch path: our own contract on Robinhood Chain, or a launchpad there, with locked liquidity.
 3. Total supply, so the 2% season pool becomes a real number.
-4. Where live auto-trading happens later: Hyperliquid perps through an agent wallet is the natural fit.
+4. Where live auto-trading happens later: Lighter's perps on Robinhood Chain fit best: a key can be limited to trading, to named markets and to an end date (RESEARCH.md section 1). Hyperliquid through an agent wallet is the other candidate.
 5. Season length, number of seasons and the final split of the 2% (placeholder: 1% and 1%).
 6. Legal review before live trading: an agent placing leveraged trades, plus token rewards, is regulated in many places.
 
-Settled: max leverage 2000x; every balance in USD; chain 99901 (measured on the public RPC, see RESEARCH.md); season entry is joining, a $100 deposit, $10M of eligible volume and 5 eligible trades; everyone starts with $100,000 of paper USD, no refills; out of the season at 30% below peak or 10% down in a day, or for conduct (SYSTEM.md sections 4, 5 and 7); custody is a wallet contract per user that only the user's key can withdraw from, with the agent as a swap-only operator inside daily caps the user sets, instead of Privy or Turnkey (SYSTEM.md section 6).
+Settled: max leverage 2000x; every balance in USD; Robinhood Chain, 4663, since 2026-12-25 (measured on the public RPC, see RESEARCH.md); season entry is joining, a $100 deposit, $10M of eligible volume and 5 eligible trades; everyone starts with $100,000 of paper USD, no refills; out of the season at 30% below peak or 10% down in a day, or for conduct (SYSTEM.md sections 4, 5 and 7); custody is a wallet contract per user that only the user's key can withdraw from, with the agent as a swap-only operator inside daily caps the user sets, instead of Privy or Turnkey (SYSTEM.md section 6).
 
 ## Security baseline for the public repo
 
 - Secrets only in Vercel env vars and `.env.local`; `.env.example` lists names, never values.
-- Secret scanning (gitleaks) in pre-commit and CI; Dependabot on.
+- GitHub's secret scanning and push protection on; Dependabot on; tests and typecheck on every push.
 - Auth by wallet signature (SIWE); rate limits and a per-user Claude token budget on `/api/agent`.
 - Treat token names, news and chat content as untrusted input to the model. The policy engine, not the prompt, is the boundary.
-- `SECURITY.md` with a disclosure contact before the repo goes public.
+- `SECURITY.md` says how to report a problem in private.

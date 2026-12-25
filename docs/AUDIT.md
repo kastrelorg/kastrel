@@ -6,7 +6,7 @@ This is our own review, not an outside audit. It was done on 2026-12-22 with Cla
 
 | Part | Read | Tried |
 |---|---|---|
-| Contracts and chain tooling | `packages/chain`: the wallet, its factory, deploy scripts, call data helpers | Proofs of concept in a JavaScript EVM against the real PoolManager bytecode, and `eth_call` with state overrides on live Elysium |
+| Contracts and chain tooling | `packages/chain`: the wallet, its factory, deploy scripts, call data helpers | Proofs of concept in a JavaScript EVM against the real PoolManager bytecode, and `eth_call` with state overrides on the live chain, Elysium at the time |
 | Indexer and season | `apps/worker`, `packages/campaign`, `packages/paper-engine`, `packages/db` | Scripts that feed crafted logs, orders and price paths |
 | Web, API and agent | `apps/web`, `packages/agent`, `packages/market` | Requests in parallel, oversized and replayed requests, hostile calendar and coin names, a faulty wallet and RPC |
 
@@ -16,7 +16,7 @@ No finding lets anyone but the owner take funds out of a wallet.
 
 ## Findings
 
-Severity is about funds and fairness as the code stood when it was read. "Second version" is the next release of the wallet contracts, on the branch `factory-v2`; the factory of 2026-12-22 does not have those fixes.
+Severity is about funds and fairness as the code stood when it was read. "Second version" is the wallet contract in this repository today, the one for Robinhood Chain. The review read the first version, whose factory on Elysium never made a wallet and is retired. HYPE was the gas token there.
 
 ### Contracts and chain
 
@@ -25,7 +25,7 @@ Severity is about funds and fairness as the code stood when it was read. "Second
 | C1 | medium | A call the owner sends directly does not cancel a relay signature still waiting. A relayer could then withdraw a second time, or put a removed agent back | Fixed in the second version. No relayer runs, and the app never asks for such a signature |
 | C2 | low | The same wallet address does not exist on HyperEVM, so HYPE sent there by mistake is lost | Fixed in the second version: the factory can exist at the same address on both chains |
 | C3 | low | An owner whose account carries EIP-7702 code cannot use relays | Fixed in the second version |
-| C4 | low | Selling native HYPE reverts when a pool's hook leaves a token synced in the pool manager. Funds stay in the wallet | Fixed in the second version. The pool the app offers has no hook |
+| C4 | low | Selling native HYPE reverts when a pool's hook leaves a token synced in the pool manager. Funds stay in the wallet | Fixed in the second version, and tested against such a hook |
 | C5 | low | The app checks a deposit address with the same RPC that supplied it | Fixed in the second version: the app works the address out itself |
 | C6 | low | The deploy script could send twice, or replace a factory already in use | Fixed in the second version |
 | C7 | low | The guardian is one key and is handed over in one step. It can stop agents, never touch funds | Open: move it to a multisig |
@@ -65,7 +65,7 @@ The season is not open. These had to be closed before it can be.
 | W5 | medium | A slow answer could bring back the account the user had just left | Fixed |
 | W6 | medium | A deposit cancelled in the wallet app was shown as done | Fixed |
 | W7 | medium | Spending counters live in each server instance, not in one place | Accepted for now. The limit set in the Anthropic Console is the real ceiling |
-| W8 | low | Pages had no content security policy | Fixed: they talk to this site, Hyperliquid and Elysium only |
+| W8 | low | Pages had no content security policy | Fixed: they talk to this site, Hyperliquid and the chain only |
 | W9 | low | A wallet on another chain could be asked to sign | Fixed |
 | W10 | low | Event titles from the calendar reached the model unfiltered | Fixed: one line of plain characters |
 | W11 | low | A failing source was asked again by every visitor | Fixed: it rests for half a minute |
@@ -78,16 +78,27 @@ The season is not open. These had to be closed before it can be.
 - A swap cannot take more or give less than it says. The wallet compares real balances.
 - Hooks cannot reenter anything that matters. Relays cannot be replayed or altered.
 - The guardian can stop agents and nothing else. Withdrawals cannot be paused.
-- Both pool managers carry the canonical Uniswap v4 bytecode, byte for byte.
+- The pool manager carries the canonical Uniswap v4 bytecode, byte for byte.
 - No secret was found in the git history.
 - Not broken in the attempt: spoofed client addresses, forged sessions, compressed bombs, injection through coin names, use of the chat from other sites, framing, script injection, open redirects, server-side request forgery, double approval.
+
+## The move to Robinhood Chain, 2026-12-25
+
+The contracts changed after the review, so the changed parts were read and tried again.
+
+| Id | Severity | Point | Status |
+|---|---|---|---|
+| R1 | info | The wallet now knows one pool manager instead of two, which removes code and a parameter an owner could get wrong | The attacks in `packages/chain/contracts/test/Attack.t.sol` pass against that manager's bytecode as it is on the chain |
+| R2 | low | Two of the three pools the app uses have a hook written by others, one of them upgradeable. A hook can refuse a swap or raise its fee | Accepted: the rights of a hook are fixed in its address, and neither has one that lets it take from a swap. The minimum and the price check cover the fee, and the third pool has no hook |
+| R3 | info | Two nodes instead of one answer the app | A deposit address is still worked out in the browser, never taken from a node |
+| R4 | info | The deployer's bridge script signs a transaction written by Relay's API | It is signed only when contract, call, amount, chain and receiver are the ones asked for |
 
 ## Before the next step
 
 | Before | Needed |
 |---|---|
-| Larger pools or amounts in the wallet | External audit of the contracts, the second version live, a multisig as guardian |
+| Larger pools or amounts in the wallet | External audit of the contracts, a multisig as guardian |
 | Opening the season | S8 to S11, and an RPC provider that is not the public one |
 | More chat traffic | Counters in a shared store (W7) |
 
-Run the checks: `pnpm test` and `pnpm --filter @kastrel/chain simulate`.
+Run the checks: `pnpm test`, `pnpm --filter @kastrel/chain attack` and `pnpm --filter @kastrel/chain simulate`.

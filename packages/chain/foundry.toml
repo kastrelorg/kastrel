@@ -4,7 +4,7 @@ test = "contracts/test"
 out = "out"
 cache_path = "cache"
 solc_version = "0.8.28"
-# Elysium runs Arbitrum Nitro with Cancun opcodes; Uniswap v4 there already relies on them
+# Robinhood Chain runs Arbitrum Nitro with Cancun opcodes; Uniswap v4 there already relies on them
 evm_version = "cancun"
 optimizer = true
 optimizer_runs = 10000

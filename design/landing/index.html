@@ -569,7 +569,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <div class="screen"><canvas data-scene="4"></canvas></div>
       <div class="vbar"><span class="tc">0:00</span><i><b></b></i><span>0:12</span></div>
       <h3>Only you can withdraw</h3>
-      <p>Your own wallet contract on Elysium. Kastrel can offer a swap but holds no key, so nothing moves until you sign.</p>
+      <p>Your own wallet contract on Robinhood Chain. Kastrel can offer a swap but holds no key, so nothing moves until you sign.</p>
     </article>
     <article class="card w12" data-reveal>
       <div class="screen"><canvas data-scene="5"></canvas></div>
@@ -610,7 +610,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <li data-min="0"><i></i>Read prices, candles and news<em>always</em></li>
       <li data-min="1"><i></i>Draw levels and pin notes on your chart<em>from Draw</em></li>
       <li data-min="2"><i></i>Build an order for you to approve<em>Suggest orders</em></li>
-      <li data-min="2"><i></i>Offer a HYPE and USDC swap for you to sign<em>Suggest orders</em></li>
+      <li data-min="2"><i></i>Offer an ETH and USDG swap for you to sign<em>Suggest orders</em></li>
       <li data-min="9" class="never"><i></i>Place an order without your tap<em>never</em></li>
       <li data-min="9" class="never"><i></i>Go past your leverage, size or loss limits<em>never</em></li>
       <li data-min="9" class="never"><i></i>Withdraw or send funds out of your wallet<em>never</em></li>
@@ -701,11 +701,11 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
 
 <section id="token"><div class="wrap">
   <div class="head">
-    <h2 class="split">$KASTR launches on Elysium.</h2>
-    <p class="sub" data-reveal>Kinetiq's Layer 2 for the Hyperliquid ecosystem: HYPE for gas and settlement to HyperEVM, next to the deepest on-chain perp liquidity there is.</p>
+    <h2 class="split">$KASTR launches on Robinhood Chain.</h2>
+    <p class="sub" data-reveal>A Layer 2 that settles to Ethereum, with ETH for gas, eight blocks a second and fees of about a cent. Kastrel is independent and builds on it like anyone can.</p>
   </div>
   <div class="cells four" data-reveal>
-    <div class="cell"><small>Network</small><b>Elysium</b></div><div class="cell"><small>Chain ID</small><b>99901</b></div><div class="cell"><small>Gas token</small><b>HYPE</b></div><div class="cell"><small>Settles to</small><b>HyperEVM</b></div>
+    <div class="cell"><small>Network</small><b>Robinhood Chain</b></div><div class="cell"><small>Chain ID</small><b>4663</b></div><div class="cell"><small>Gas token</small><b>ETH</b></div><div class="cell"><small>Settles to</small><b>Ethereum</b></div>
   </div>
   <div class="duo flip" id="season" style="margin-top:clamp(64px,8vw,120px)">
     <div data-reveal>
@@ -741,7 +741,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       <li><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6Z"/></svg><b>Limits are checked outside the model</b><p>Max leverage, max size, the daily loss stop and the market list are enforced by code.</p></li>
       <li><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M6.5 6.5a8 8 0 1 0 11 0"/></svg><b>One tap stops everything</b><p>The kill switch stops every agent action at once. Open positions stay yours to manage.</p></li>
     </ul>
-    <p class="sample">The wallet is live on Elysium, with HYPE and USDC swaps inside it. <a class="inl" href="/app/wallet">Open yours</a> or see <a class="inl" href="/docs/wallet">how it is built</a></p>
+    <p class="sample">The wallet is live on Robinhood Chain, with ETH and USDG swaps inside it. <a class="inl" href="/app/wallet">Open yours</a> or see <a class="inl" href="/docs/wallet">how it is built</a></p>
   </div>
   <div class="rings" data-reveal>
     <svg class="r-spin" viewBox="0 0 500 500" aria-hidden="true"><circle cx="250" cy="250" r="230" fill="none" stroke="#f0a24c" stroke-width="1.5" stroke-dasharray="2 14"/></svg>
@@ -797,7 +797,7 @@ footer{position:relative;z-index:3;color:var(--g2);font-size:15px}
       </div>
       <nav aria-label="Product"><h3>Product</h3><ul><li><a href="/app">Chart</a></li><li><a href="/app/history">Public history</a></li><li><a href="/app/season">Season</a></li><li><a href="/app/wallet">Wallet</a></li></ul></nav>
       <nav aria-label="Learn"><h3>Learn</h3><ul><li><a href="/docs">Docs</a></li><li><a href="#features">Features</a></li><li><a href="#model">How it works</a></li><li><a href="#perps">Paper perps</a></li><li><a href="#security">Security</a></li></ul></nav>
-      <nav aria-label="Token"><h3>Token</h3><ul><li><a href="#token">Elysium</a></li><li><a href="#season">Rewards</a></li><li><a href="/docs/season">Season rules</a></li></ul></nav>
+      <nav aria-label="Token"><h3>Token</h3><ul><li><a href="#token">Robinhood Chain</a></li><li><a href="#season">Rewards</a></li><li><a href="/docs/season">Season rules</a></li></ul></nav>
       <form id="jump" action="/app">
         <h3><label for="coin">Jump straight to a chart</label></h3>
         <div class="jump"><input id="coin" name="coin" placeholder="BTC, ETH, SOL or HYPE" autocomplete="off" spellcheck="false" maxlength="9"><button aria-label="Open this chart"><svg aria-hidden="true"><use href="#arr"/></svg></button></div>
@@ -854,7 +854,7 @@ addEventListener('resize',measure);addEventListener('load',measure);document.fon
 /* live prices. If they do not load, the strip stays hidden rather than showing invented numbers */
 const MK=['BTC','ETH','SOL','HYPE'],cells=$('#cells');
 const pxf=v=>v.toLocaleString('en-US',v>=10000?{maximumFractionDigits:0}:v>=1000?{minimumFractionDigits:1,maximumFractionDigits:1}:{minimumFractionDigits:2,maximumFractionDigits:2});
-cells.innerHTML=MK.map(m=>`<div class="cell"><small>${m}</small><b></b><span></span></div>`).join('')+'<div class="cell own"><small>KASTR</small><b>No pool yet</b><span>Opens on Elysium</span></div>';
+cells.innerHTML=MK.map(m=>`<div class="cell"><small>${m}</small><b></b><span></span></div>`).join('')+'<div class="cell own"><small>KASTR</small><b>No pool yet</b><span>Opens on Robinhood Chain</span></div>';
 async function prices(){try{const r=await fetch('https://api.hyperliquid.xyz/info',{method:'POST',headers:{'content-type':'application/json'},body:'{"type":"metaAndAssetCtxs"}'});if(!r.ok)throw new Error('prices '+r.status);const[meta,ctx]=await r.json();
   MK.forEach((m,i)=>{const c=ctx[meta.universe.findIndex(u=>u.name===m)],el=cells.children[i],p=+c.markPx;if(!i)onBtc(p);const ch=(p/+c.prevDayPx-1)*100;el.children[1].textContent=pxf(p);el.children[2].textContent=`${ch>=0?'+':'-'}${Math.abs(ch).toFixed(2)}% today`});
   if($('#strip').hidden){$('#strip').hidden=false;measure()}}catch(e){console.warn('live prices did not load',e)}}

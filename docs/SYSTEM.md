@@ -4,15 +4,15 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 
 | Piece | Where | State |
 |---|---|---|
-| Perps math, virtual order book, bot guards, engine, venue | `packages/paper-engine` | built, 32 tests |
-| Market structure (swings, BOS, CHoCH, levels, RBS/SBR, FVG), indicators, sessions, sweeps, economic calendar, Hyperliquid client and live feed, pool math and TWAP | `packages/market` | built, 42 tests |
-| Season rules and scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built, 21 tests |
-| Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built, 33 tests |
-| Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, 9 tests, results in [BACKTEST.md](BACKTEST.md) |
-| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | built, on Elysium mainnet, 36 tests plus a simulation on live state |
-| Worker: market feed, single writer, KASTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store, 21 tests |
+| Perps math, virtual order book, bot guards, engine, venue | `packages/paper-engine` | built |
+| Market structure (swings, BOS, CHoCH, levels, RBS/SBR, FVG), indicators, sessions, sweeps, economic calendar, Hyperliquid client and live feed, pool math and TWAP | `packages/market` | built |
+| Season rules and scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built |
+| Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built |
+| Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, results in [BACKTEST.md](BACKTEST.md) |
+| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | built, with a simulation on live state |
+| Worker: market feed, single writer, KASTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
-| Web app | `apps/web` | preview built, 29 tests: chart, notes, practice account, public history, user docs. No sign-in, database, worker or Claude behind it yet, see "The preview" |
+| Web app | `apps/web` | built: chart, notes, chat on Claude, practice account, wallet, statistics, public history, user docs. No sign-in, database or worker behind it yet, see "The preview" |
 | Claim contract | `packages/chain` | designed below |
 
 ## 1. Map
@@ -24,7 +24,7 @@ chart + agent overlay   <--- SSE ----  /api/stream  prices, positions  <----  ma
 order book, trades tape                                                         KASTR pool watcher (per block)
 order ticket           ---- POST --->  /api/orders  auth, nonce, rate  ---->  one engine writer for every market
 agent panel            <--- SSE ----   /api/agent   tool loop          ---->  Claude API
-  approval cards       ---- POST --->  /api/agent/answer                      indexer: wallet contracts on Elysium
+  approval cards       ---- POST --->  /api/agent/answer                      indexer: wallet contracts on Robinhood Chain
 wallet page            ---- POST --->  /api/relay  owner's signature   ---->  relayer pays gas, wallet checks the signature
                                        Postgres (ledger, journal)  Redis (rate limits, fan-out, nonces)
 ```
@@ -37,10 +37,10 @@ What `apps/web` runs today, until sign-in, the database and a hosted worker exis
 
 - **Prices** come from Hyperliquid straight into each browser (`src/lib/live.ts`), one socket per visitor.
 - **The practice account** runs the real venue from `packages/paper-engine` in the browser and is kept in localStorage. One tab holds it at a time. When it opens again, the candles it missed are replayed, so closing the tab never dodges a liquidation. Nothing in it counts for a season.
-- **The agent** is the rule-based read in `src/lib/read-chart.ts`: the same tool calls as the Claude loop, built from `detectStructure`, each one through `validate` and `authorize` and into the journal. Free chat needs `/api/agent`, which needs sign-in and a token budget per user first.
-- **The wallet is live.** The page creates a wallet, deposits, swaps HYPE and USDC, and withdraws, each signed by the owner in their own wallet app. The chat can offer a swap (`wallet_swap`); the browser runs it, so the server never sees a signature or an address.
+- **The agent** answers through `POST /api/agent`, which runs Claude with a budget per day and per visitor in place of sign-in. The short commands and **Read this chart** use the rule-based read in `src/lib/read-chart.ts`: the same tool calls, built from `detectStructure`. Both go through `validate` and `authorize` and into the journal.
+- **The wallet is live.** The page creates a wallet, deposits, swaps ETH and USDG, and withdraws, each signed by the owner in their own wallet app. The chat can offer a swap (`wallet_swap`); the browser runs it, so the server never sees a signature or an address.
 - **The user docs** at `/docs` are text in `src/docs/*.ts`. Limits, fees, leverage steps, indicator names and backtest results are read from the packages when the site is built, so a page cannot keep an old number. `test/docs.test.ts` checks the links, the figures, and that the chat understands every phrase the docs promise. The search runs in the browser on `/docs/search.json`.
-- **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/wallet`, `GET /api/calendar`, `GET /api/public-history`.
+- **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/stats`, `/app/wallet`, `POST /api/agent`, `GET /api/calendar`, `GET /api/positioning`, `GET /api/public-history`.
 
 ## 2. The trading screen
 
@@ -186,7 +186,7 @@ Claude is called on events, not on price ticks. The cached prefix (tools and sys
 
 The venue (`venue.ts`) is the only way in: it runs the guards in a fixed order (nonce, halted market, stale or diverging price, rate, cooldown, open position cap) before the engine sees an open. Closes skip the rate limits, because reducing risk should never be blocked, but are still refused on a stale price.
 
-- **Prices.** Big caps use Hyperliquid's mark and book from one WebSocket. KASTR trades on a Uniswap v4 pool on Elysium. v4 keeps no price oracle, so the worker reads spot and liquidity through the StateView contract every second and keeps its own 5 minute time-weighted average as the mark. When spot runs more than 5% from that average the market halts: no opens, no stops, no liquidations until it settles. A pool pushed for one block cannot liquidate anyone.
+- **Prices.** Big caps use Hyperliquid's mark and book from one WebSocket. KASTR will trade on a Uniswap v4 pool on Robinhood Chain. v4 keeps no price oracle, so the worker reads spot and liquidity through the StateView contract every second and keeps its own 5 minute time-weighted average as the mark. When spot runs more than 5% from that average the market halts: no opens, no stops, no liquidations until it settles. A pool pushed for one block cannot liquidate anyone.
 - **Orders.** Market, limit, stop; attached TP and SL; reduce-only; partial closes.
 - **Fills.** The worse of spot and mark for the side taking liquidity, then the price impact of walking the book for the order's size. An order the book cannot fill is rejected. A close that runs past the book fills at the deepest level. A liquidation fills at the liquidation price with nothing returned.
 - **Each tick.** Liquidation is checked first, then stop loss, then take profit, then resting orders.
@@ -210,7 +210,7 @@ The backtest shows what the caps do. With a structural stop, almost nothing can 
 
 ### Paper balance
 
-All balances are in USD. Deposits are valued in USD when credited (USDC at 1, HYPE at Hyperliquid's mid, KASTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block).
+All balances are in USD. Deposits are valued in USD when credited (USDG at 1, ETH at Hyperliquid's mid, KASTR at the pool's TWAP mark, so a deposit cannot be inflated by pushing the pool for one block).
 
 **Equal start, decided.** Every account that joins a season gets the same $100,000 of paper USD (`DEFAULT_RULES.startBalanceUsd`). There are no refills. The real deposit is the entry ticket: it qualifies the account for rewards and is never at risk, because paper losses never touch it. A size-based balance (where the deposit's value became the paper balance) was dropped for three reasons:
 
@@ -244,42 +244,42 @@ Signals are stored as hashes only (`account_signals`) and never shown to anyone.
 
 **Sign-in.** The user signs in with their own wallet (SIWE). That wallet's key owns everything below.
 
-**The wallet is a contract the user owns.** Each account gets one `KastrelWallet` on Elysium (`packages/chain/contracts`), deployed by `KastrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). It replaces the embedded-wallet provider of the earlier design: no third party holds a key to it, and neither do we.
+**The wallet is a contract the user owns.** Each account gets one `KastrelWallet` on Robinhood Chain (`packages/chain/contracts`), deployed by `KastrelWalletFactory` at an address known in advance (CREATE2, salted by the owner). It replaces the embedded-wallet provider of the earlier design: no third party holds a key to it, and neither do we.
 
 | Role | Who | Can |
 |---|---|---|
 | owner | the user's sign-in wallet | Everything: withdraw any token anywhere at any time, approve pools, set the agent's daily allowance per token, enable or remove the agent. Nothing can pause the owner. |
-| operator | the agent's signer, once the owner sets it | `swap` only: exact input, through one of the two Uniswap v4 PoolManagers fixed at deployment, in a pool the owner approved, within the owner's daily allowance for the token sold (zero until set). The wallet builds the swap itself and takes the output back to itself. No operator path sends anything out. |
+| operator | the agent's signer, once the owner sets it | `swap` only: exact input, through the Uniswap v4 PoolManager fixed at deployment, in a pool the owner approved, within the owner's daily allowance for the token sold (zero until set). The wallet builds the swap itself and takes the output back to itself. No operator path sends anything out. |
 | guardian | the platform, on the factory | Stop every operator at once (`setPaused`). It cannot touch funds or settings. |
 
-**Why a full contract per user, not a proxy.** A proxy's delegatecall costs more than the 2300 gas a Solidity `transfer` forwards, so HYPE sent that way from an exchange or a contract would bounce. The wallet's `receive()` reads no storage and fits.
+**Why a full contract per user, not a proxy.** A proxy's delegatecall costs more than the 2300 gas a Solidity `transfer` forwards, so ETH sent that way from an exchange or a contract would bounce. The wallet's `receive()` reads no storage and fits.
 
 **What a swap checks.** After the pool manager settles, the wallet compares real balances and reverts if more than `amountIn` left or less than `minOut` arrived. The server sets `minOut` from the pool's spot price less the agent's slippage allowance (`spotOut` and `minOut` in `packages/chain/src/wallet.ts`), so a swap that would move a thin pool too far reverts instead of filling badly. Both sides of the pool delta are settled whatever their sign, so a hook that charges on the other side cannot leave a debt open.
 
 **If the agent's key leaks.** Whoever holds it can only swap, only in the approved pools, and only up to that day's allowance per token. Because the caller sets `minOut`, they could sell that allowance into a bad price, so the allowance is the most a leak can cost per token per UTC day, which means up to twice that within minutes around midnight. Nothing leaves the wallet. The guardian pause stops every operator at once while owners remove it, and the operator key is held apart from every other server secret.
 
-**Create.** The user's own account calls `factory.create(owner)` from the Wallet page and pays the gas; anyone else may pay for it, and the result is the same. The page shows the address only once the contract is there: HYPE sent to an address with no code yet arrives without the `NativeReceived` event. The owner can still withdraw it, but it would not be counted.
+**Create.** The user's own account calls `factory.create(owner)` from the Wallet page and pays the gas; anyone else may pay for it, and the result is the same. The page shows the address only once the contract is there: ETH sent to an address with no code yet arrives without the `NativeReceived` event. The owner can still withdraw it, but it would not be counted.
 
 **Deposit.**
-1. The wallet page shows the wallet address and a QR code, with the accepted tokens (HYPE, KASTR, USDC on Elysium).
-2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads up to the node's `safe` block, the last one posted to HyperEVM (about 8 minutes behind the head on Elysium's 0.14 s blocks). A range that hits the RPC's 10,000-log cap is split in halves until it fits, and a single block that still does not fit is asked for again with the wallets named, so nobody can stop the indexer by filling a block with look-alike events. What happened in a wallet before the app knew it is read once it does.
-3. ERC20 deposits are `Transfer` logs into a wallet. Native HYPE is the wallet's own `NativeReceived` event. A transfer from the wallet to itself, and the pool manager's payout inside the wallet's own swap (the same transaction as its `Swapped` event), are not deposits.
+1. The wallet page shows the wallet address and a QR code, with the accepted tokens (ETH, KASTR, USDG on Robinhood Chain).
+2. The indexer in the worker (**built**, `apps/worker/src/indexer.ts`) reads up to the node's `safe` block, the last one posted to Ethereum (about 13 minutes behind the head on Robinhood Chain's 0.12 s blocks). A range that hits one of the RPC's caps, 10,000 logs or 10 million blocks, is split in halves until it fits, and a single block that still does not fit is asked for again with the wallets named, so nobody can stop the indexer by filling a block with look-alike events. What happened in a wallet before the app knew it is read once it does.
+3. ERC20 deposits are `Transfer` logs into a wallet. Native ETH is the wallet's own `NativeReceived` event. A transfer from the wallet to itself, and the pool manager's payout inside the wallet's own swap (the same transaction as its `Swapped` event), are not deposits.
 4. Each entry is valued in USD (the TWAP mark for KASTR, so a one-block pump cannot inflate it) and written with its ledger row in one transaction, keyed by chain, transaction and log index. Posting twice is a no-op.
 5. Entries from the last 15,000 blocks (about 30 minutes) are re-checked every minute. If the block at that height has another hash, the entry is marked `reorged`, a negated ledger row is posted and the blocks are read again. A node that gives no answer changes nothing.
 
-**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is the USD paid in, at the time of each deposit, for what is still in the wallet (`heldDepositUsd` in `apps/worker/src/store.ts`). A price fall changes nothing. A withdrawal takes its share along, so an empty wallet holds nothing. A swap moves the paid amount to the bought token but never more than that token was worth, less an allowance of 5% of all deposits for honest costs: selling HYPE for junk in a pool of one's own counts as taking it out.
+**Deposits and the season.** The deposit does not fund paper trading: everyone starts a season with the same $100,000 (section 4). The deposit is the entry ticket. What counts is the USD paid in, at the time of each deposit, for what is still in the wallet (`heldDepositUsd` in `apps/worker/src/store.ts`). A price fall changes nothing. A withdrawal takes its share along, so an empty wallet holds nothing. A swap moves the paid amount to the bought token but never more than that token was worth, less an allowance of 5% of all deposits for honest costs: selling ETH for junk in a pool of one's own counts as taking it out.
 
 **Withdraw.**
 1. Only the owner can withdraw: `withdraw(token, to, amount)`, signed with the user's own key in their own wallet app.
-2. A user with no HYPE for gas signs an EIP-712 `Relay` message instead, and our relayer submits it and pays the gas (`relays`). The signature covers the exact call, a nonce and a deadline, so the relayer can delay a relay but never change it. In the factory of 2026-12-22 a call the user sends directly does not cancel a signature that is still waiting, so no relayer runs on it ([AUDIT.md](AUDIT.md), C1).
+2. A user with no ETH for gas signs an EIP-712 `Relay` message instead, and our relayer submits it and pays the gas (`relays`). The signature covers the exact call, a nonce and a deadline, so the relayer can delay a relay but never change it. Any call the user sends directly cancels every signature still waiting ([AUDIT.md](AUDIT.md), C1). No relayer runs yet.
 3. The indexer posts the wallet's `Withdrawn` event as a negative entry. The destination joins the sybil signals (section 5).
 4. The agent has no path into any of this: no tool, no address field, and the contract refuses every operator call except `swap`.
 
 The passkey, the 24-hour address delay and manual review from the earlier design protected funds a provider held for the user. With a wallet only the user can withdraw from, they no longer apply. A stolen sign-in key is the user's risk, as with any self-custody wallet, and the app says so at sign-up.
 
-**Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or HYPE that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
+**Reconciliation.** An hourly job compares ledger sums per token with each wallet's on-chain balance. More on chain than in the ledger (a token we do not list, or ETH that arrived without an event) is reported, never credited. Less on chain than in the ledger means an outflow was missed: the account's season entry is held and the team is paged.
 
-**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Elysium's live pools on both managers. The factory is on Elysium since 2026-12-22 (`packages/chain/deployments/elysium.json`), and the Wallet page creates wallets, deposits, swaps and withdraws. Every swap is quoted by running it on the chain without sending it, carries a minimum 0.5% below that quote, and is refused when it costs more than 2% against Hyperliquid's HYPE price. No operator is set on any wallet, so the agent path of the contract is unused. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
+**Status.** The Solidity suite passes (`pnpm --filter @kastrel/chain test`), and `pnpm --filter @kastrel/chain simulate` runs a whole wallet life against Robinhood Chain's live pools. The factory is named in `packages/chain/deployments/robinhood.json`, and the Wallet page opens once it is. Every swap is quoted by running it in three pools on the chain without sending it, goes to the one that pays most, carries a minimum 0.5% below that quote, and is refused when it costs more than 2% against Hyperliquid's ETH price. No operator is set on any wallet, so the agent path of the contract is unused. Still open: the agent's signer, the relayer and the indexer against live wallets, a multisig as guardian, and an external audit before inviting real deposits.
 
 ## 7. Campaign
 
@@ -304,7 +304,7 @@ The passkey, the 24-hour address delay and manual review from the earlier design
 - **Tested against farming.** The season simulation in [BACKTEST.md](BACKTEST.md) plays 64 synthetic traders through the real venue on real prices. Churners, wash pairs, lazy accounts, underfunded accounts and accounts that never joined all got nothing. Without the protections, the careful traders would have received 27% of the pool instead of all of it.
 - **Losing traders still rank.** Scores are relative, so the pool is paid out to the qualified field even in a season where most of it lost money, provided they stayed inside the loss lines.
 - **Allocation.** Referral bonuses are applied, then the pool is split by score in token base units with largest-remainder rounding, so the sum is exact to the last unit.
-- **Claim.** The snapshot becomes a Merkle tree of (wallet address, amount); its root goes to a claim contract on Elysium. Claims vest: part at claim, the rest linear (schedule is an open decision).
+- **Claim.** The snapshot becomes a Merkle tree of (wallet address, amount); its root goes to a claim contract on Robinhood Chain. Claims vest: part at claim, the rest linear (schedule is an open decision).
 - **Transparency.** Scores, the method and every exclusion reason are published, so anyone can recompute the result.
 
 ## 8. Referral
@@ -394,7 +394,7 @@ Full tables in [BACKTEST.md](BACKTEST.md); regenerate with `pnpm backtest`.
 
 Decisions:
 
-Settled: equal $100,000 start with no refills; $10M minimum eligible volume; loss lines of 30% overall and 10% a day, plus the conduct reasons; 2% of supply for rewards, 1% and 1% as the placeholder split; a wallet contract per user instead of an embedded-wallet provider, with native HYPE counted from its `NativeReceived` event.
+Settled: equal $100,000 start with no refills; $10M minimum eligible volume; loss lines of 30% overall and 10% a day, plus the conduct reasons; 2% of supply for rewards, 1% and 1% as the placeholder split; a wallet contract per user instead of an embedded-wallet provider, with native ETH counted from its `NativeReceived` event.
 
 1. Final pool split, number of seasons and their length (the code takes any split up to 2%).
 2. Claim vesting schedule.
@@ -405,6 +405,6 @@ Settled: equal $100,000 start with no refills; $10M minimum eligible volume; los
 To verify before building on it:
 
 - The wallet contracts: an external audit. The suite and the mainnet simulation pass.
-- The KASTR pool reader against a real Uniswap v4 deployment on Elysium: the StateView address, the pool id, and which side KASTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
+- The KASTR pool reader against the real Uniswap v4 deployment on Robinhood Chain: the StateView address, the pool id, and which side KASTR sits on. It is tested against encoded call results only, since the pool does not exist yet.
 - X API access tier and cost for OAuth sign-in with `users.read`.
 - Hyperliquid agent wallets being trade-only, before any live trading.

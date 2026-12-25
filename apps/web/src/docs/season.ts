@@ -91,7 +91,7 @@ They have to meet the [season rules](/docs/season) themselves, stay inside the l
   },
   {
     slug: 'token',
-    title: '$KASTR and Elysium',
+    title: '$KASTR and Robinhood Chain',
     lead: 'What is planned for the token, and what is still open.',
     body: `
 $KASTR has not launched. Its contract address will be on this page first. There is no presale.
@@ -99,12 +99,14 @@ $KASTR has not launched. Its contract address will be on this page first. There 
 ## What is planned
 
 | Item | Plan |
-| Network | Elysium, a Layer 2 by Kinetiq for the Hyperliquid ecosystem |
-| Chain ID | 99901 |
-| Gas token | HYPE |
-| Settles to | HyperEVM |
+| Network | Robinhood Chain, a Layer 2 built with Arbitrum technology |
+| Chain ID | 4663 |
+| Gas token | ETH |
+| Settles to | Ethereum |
 | Season rewards | ${pool} of supply |
 | KASTR market in the app | Opens when a pool exists. Until then the KASTR tab says "No pool yet". |
+
+Kastrel is an independent project. Robinhood does not run it, back it or endorse it; we build on their public network, as anyone can.
 
 ## What is still open
 

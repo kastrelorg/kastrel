@@ -35,7 +35,7 @@ export const helpPages: DocPage[] = [
     body: `
 ## Is this real money?
 
-The chart and the order ticket trade with practice money, on real prices. The [Wallet page](/app/wallet) is real: what you deposit and swap there is your own HYPE and USDC.
+The chart and the order ticket trade with practice money, on real prices. The [Wallet page](/app/wallet) is real: what you deposit and swap there is your own ETH and USDG.
 
 ## Do I need a wallet or an account?
 
