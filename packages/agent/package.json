@@ -13,7 +13,7 @@
     "test": "node --test \"test/*.test.ts\""
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.22.0",
+    "@anthropic-ai/sdk": "^1.24.0",
     "@kastrel/market": "workspace:*"
   }
 }

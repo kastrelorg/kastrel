@@ -10,6 +10,6 @@
     "@kastrel/chain": "workspace:*",
     "@kastrel/market": "workspace:*",
     "@kastrel/paper-engine": "workspace:*",
-    "viem": "^2.58.14"
+    "viem": "^2.58.15"
   }
 }
