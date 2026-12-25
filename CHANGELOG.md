@@ -2,7 +2,7 @@
 
 By day, newest first. Kastrel was called Kestrel until 2026-12-21.
 
-## 2026-12-25
+## 2026-12-25, v0.1.0
 
 - The wallet moved from Elysium to **Robinhood Chain**. The factory is live at `0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`.
 - Swaps are between ETH and USDG. Three Uniswap v4 pools are asked, and the best answer is taken.
