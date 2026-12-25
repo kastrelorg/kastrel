@@ -8,6 +8,7 @@
 !/.gitattributes
 !/.github/
 !/.gitignore
+!/CONTRIBUTING.md
 !/LICENSE
 !/README.md
 !/SECURITY.md

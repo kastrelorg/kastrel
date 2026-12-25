@@ -123,7 +123,7 @@ Found something? Please report it in private: [SECURITY.md](SECURITY.md). The co
 
 ## Contributing
 
-Bug reports and small fixes are welcome. For anything larger, open an issue first. Keep a pull request to one thing, run `pnpm test` and `pnpm typecheck`, and never include a key, not even an old one. What you send in comes under the license below.
+Bug reports and small fixes are welcome, and for anything larger an issue comes first. [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the checks and how we write code.
 
 ## License
 
