@@ -15,7 +15,7 @@ What works today, what comes next, and what is still undecided. There are no dat
 ## Next
 
 1. **Sign-in and a database.** Sign in with a wallet, and keep the practice account on the server instead of in one browser. The schema is written; the Postgres store is not.
-2. **The season.** Scoring, entry rules, referrals and sybil checks exist as tested code. It opens after sign-in, and after the open points S8 to S11 in the [security review](AUDIT.md).
+2. **The season.** Scoring, entry rules, referrals and sybil checks exist as tested code. It opens after sign-in, and after the open points S8 to S10 in the [security review](AUDIT.md).
 3. **$KASTR.** The token and its paper perpetual on Robinhood Chain, then the claim contract for the season.
 4. **Live perpetuals.** Lighter on Robinhood Chain is the first candidate, because a key there can be limited to trading, to named markets and to an end date. Not before an outside audit and a legal review.
 

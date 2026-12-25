@@ -52,7 +52,7 @@ The season is not open. These had to be closed before it can be.
 | S8 | medium | A restart of the engine forgets who is out of the season, used nonces and loss limits | Open: they have to be stored before the season opens |
 | S9 | low | Sending dust from the same source can tie an innocent wallet to a cluster | Open: clusters stay a flag for a person to judge, never an automatic removal |
 | S10 | low | Orders may arrive unsigned, and cancels are never signed | Open: require both once sign-in exists |
-| S11 | low | The worker only refuses an in-memory store when `NODE_ENV` is `production` | Open: set it in the deployment |
+| S11 | low | The worker only refuses an in-memory store when `NODE_ENV` is `production` | Fixed: it starts on memory only with `WORKER_STORE=memory`, and never in production |
 
 ### Web, API and agent
 
@@ -98,7 +98,7 @@ The contracts changed after the review, so the changed parts were read and tried
 | Before | Needed |
 |---|---|
 | Larger pools or amounts in the wallet | External audit of the contracts, a multisig as guardian |
-| Opening the season | S8 to S11, and an RPC provider that is not the public one |
+| Opening the season | S8 to S10, and an RPC provider that is not the public one |
 | More chat traffic | Counters in a shared store (W7) |
 
 Run the checks: `pnpm test`, `pnpm --filter @kastrel/chain attack` and `pnpm --filter @kastrel/chain simulate`.

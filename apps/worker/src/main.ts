@@ -11,10 +11,12 @@ import { every, settleFunding } from './scheduler.ts'
 import { memoryStore, type WriterEvent } from './store.ts'
 import { createWriter } from './writer.ts'
 
-// Wires the worker from env. Runs on the in-memory store until the Postgres store lands with the web app.
+// Wires the worker from env. There is no Postgres store yet, and memory forgets everything on a restart,
+// so it has to be asked for by name and is never used in production.
 
 const env = process.env
-if (env.NODE_ENV === 'production') throw new Error('no Postgres store yet; refusing to keep production state in memory')
+if (env.WORKER_STORE !== 'memory') throw new Error('there is no Postgres store yet; set WORKER_STORE=memory to run on one that forgets everything on a restart')
+if (env.NODE_ENV === 'production') throw new Error('no Postgres store yet; refusing to keep state in memory in production')
 
 export type Topics = {
   quote: { market: string; quote: Quote }
