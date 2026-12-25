@@ -7,7 +7,7 @@ import '../styles/trade.css'
 import '../styles/pages.css'
 import '../styles/stats.css'
 
-const sans = Google_Sans_Flex({ subsets: ['latin'], axes: ['opsz'], variable: '--font-sans' })
+const sans = Google_Sans_Flex({ subsets: ['latin'], axes: ['opsz'], variable: '--font-sans', adjustFontFallback: false }) // Next has no metrics for this font yet
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://kastrel.org'),
