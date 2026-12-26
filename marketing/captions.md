@@ -117,15 +117,9 @@ Alt: A thick block of clear glass with a gold sphere inside and a thin gold ring
 
 Alt: A gold key leaning into the picture, its bow shaped around the Kastrel mark.
 
-## 11. The code
+## After that
 
-No picture, or the README's. Post it when the repository is public.
-
-> The code behind Kastrel is public now. The agent's limits, the wallet contracts, the tests, and our own list of what we got wrong and fixed.
->
-> Read it before you trust it.
-
-Then the link to the repository as the first reply. Say "public code", not "open source": the license allows reading, running and changing it, but not offering it to others before 2030.
+Posts about single features, the chain and the public code are in [updates/captions.md](updates/captions.md), with their own pictures.
 
 ## Profile
 

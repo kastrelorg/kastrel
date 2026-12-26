@@ -16,6 +16,19 @@ Pictures for the profile, posts and the repository. Everything is modelled in 3D
 | [posters/macro.jpg](posters/macro.jpg) | 1080 x 1080 | No words. For a quiet day |
 | [posters/stair.jpg](posters/stair.jpg) | 1080 x 1920 | Stories and phone screens |
 
+Updates, one picture for each thing that got built. Their captions are in [updates/captions.md](updates/captions.md).
+
+| Picture | Shown at | For |
+|---|---|---|
+| [updates/release.jpg](updates/release.jpg) | 1080 x 1350 | v0.1.0 |
+| [updates/ask.jpg](updates/ask.jpg) | 1080 x 1080 | The chat |
+| [updates/calendar.jpg](updates/calendar.jpg) | 1080 x 1350 | News on the chart |
+| [updates/size.jpg](updates/size.jpg) | 1080 x 1350 | Size from risk |
+| [updates/crowd.jpg](updates/crowd.jpg) | 1080 x 1350 | The statistics page |
+| [updates/chain.jpg](updates/chain.jpg) | 1080 x 1350 | Robinhood Chain |
+| [updates/code.jpg](updates/code.jpg) | 1600 x 900 | The public repository |
+| [updates/review.jpg](updates/review.jpg) | 1080 x 1350 | Our own security review |
+
 ## Look
 
 - Near black `#0D0D0D`, amber `#F0A24C`, warm white `#FFFAF3`. One light source that matters, everything else in the dark.
