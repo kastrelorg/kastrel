@@ -1,6 +1,6 @@
 import type { Level, ToolDef } from './tools.ts'
 
-/** Set by the user in the agent panel. Stored server-side; the model only ever reads them. */
+/** The user picks the level and the stop button, the numbers are fixed for now. The model only ever reads them. */
 export interface Limits {
   level: Level
   killSwitch: boolean

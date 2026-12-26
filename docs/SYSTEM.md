@@ -111,7 +111,7 @@ Sources and their limits: the weekly feed at `nfs.faireconomy.media` gives time,
 
 Four levels in a row of buttons confused new users, so the app shows three plain choices under Help (only talk, draw, suggest orders), which are levels 0 to 2, with the third as the default. Level 3 stays in the policy and is not offered in the preview: nothing the rule-based reader finds is sure enough to act on alone, and a saved level 3 is read back as 2.
 
-Limits the user sets: market allowlist, max leverage (default 20x, can be raised to 2000x), max margin per trade, max open positions, daily loss stop, confidence threshold, kill switch. They live in `agent_limits` and are read by the server on every call; the model only ever sees them as text.
+Beside the level and the stop button there are numbers: market allowlist, max leverage, max margin per trade, max open positions, daily loss stop, confidence threshold. Today they are fixed in `DEFAULT_LIMITS` (`packages/agent/src/policy.ts`), and the browser keeps only the level and the stop button. Making them the user's own needs accounts; the table `agent_limits` is ready for that. The model only ever sees them as text.
 
 ### Tools
 

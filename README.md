@@ -50,7 +50,7 @@
 |---|---|
 | **Reads the chart with you** | Structure, levels, fair value gaps, indicators, news and what the big accounts hold. It uses its own cursor, so you see what it looks at. |
 | **Writes down why** | Notes pinned to the candle they are about, each with the price that would prove it wrong. When a read changes, it answers its own note. |
-| **Asks first** | Every order it builds waits for you. How much it may do, and up to which size, leverage and daily loss, is your setting, and code outside the model enforces it. |
+| **Asks first** | Every order it builds waits for you. You choose whether it may talk, draw or suggest orders. Size, leverage and daily loss have fixed limits, and code outside the model enforces them. |
 | **Practises on real prices** | A paper account with up to 2000x leverage, an order book, funding and liquidations that follow the live market. |
 | **Keeps your money yours** | A wallet contract per user on Robinhood Chain that swaps between ETH and USDG. Only your key can take anything out. Kastrel holds none. |
 
@@ -60,7 +60,7 @@
 flowchart LR
   prices[(Live prices)] --> chart[Your chart]
   chart --> agent[Agent on Claude]
-  agent -- proposes --> limits{Your limits}
+  agent -- proposes --> limits{Hard limits}
   limits -- draws, writes --> chart
   limits -- an order --> yes([Your yes])
   yes --> paper[Paper account]
