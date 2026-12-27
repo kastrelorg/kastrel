@@ -169,7 +169,7 @@ function Activity({ wallet, moved }: { wallet: NonNullable<Me['wallet']>; moved:
   return (
     <div className="wallet-log">
       <h3>Activity</h3>
-      {failed && <p className="mute">Robinhood Chain did not answer, so this list may be missing something.</p>}
+      {failed && <p className="mute elsewhere">This list could not be read in full right now. <a href={`${ROBINHOOD.blockExplorers.default.url}/address/${wallet}`} target="_blank" rel="noopener noreferrer">See everything on Blockscout</a>.</p>}
       {list?.length === 0 && !failed && <p className="mute">Nothing yet.</p>}
       {!!list?.length && <ul>{list.map(e => <li key={e.id}><span>{TELL[e.kind](e)}</span><a className="mute" href={`${ROBINHOOD.blockExplorers.default.url}/tx/${e.tx}`} target="_blank" rel="noopener noreferrer">{when(e.at)} UTC</a></li>)}</ul>}
     </div>

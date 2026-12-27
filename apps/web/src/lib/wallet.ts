@@ -1,5 +1,5 @@
-import { decodeWalletLog, ETH_USDG, FACTORY, FACTORY_ABI, FACTORY_BLOCK, LOG_SPAN, minOut, NATIVE, ROBINHOOD, sellsZero, SPARE_RPC, swapCall, USDG, WALLET_ABI, walletFor, withdrawCall, type PoolKey } from '@kastrel/chain'
-import { createPublicClient, encodeFunctionData, erc20Abi, fallback, formatUnits, getAbiItem, getAddress, http, maxUint256, numberToHex, parseUnits, zeroAddress, type Address, type Hash, type Hex } from 'viem'
+import { decodeWalletLog, eitherOf, ETH_USDG, FACTORY, FACTORY_ABI, FACTORY_BLOCK, LOG_SPAN, minOut, NATIVE, patient, ROBINHOOD, sellsZero, SPARE_RPC, swapCall, USDG, WALLET_ABI, walletFor, withdrawCall, type PoolKey } from '@kastrel/chain'
+import { createPublicClient, encodeFunctionData, erc20Abi, formatUnits, getAbiItem, getAddress, http, maxUint256, numberToHex, parseUnits, zeroAddress, type Address, type Hash, type Hex } from 'viem'
 import { decimal } from './amount.ts'
 import { ctxs } from './live.ts'
 import { saved } from './saved.ts'
@@ -41,7 +41,9 @@ export const me = signal<Me | null>(null)
 export const working = signal<string | null>(null)
 export const trouble = signal<string | null>(null)
 
-const client = createPublicClient({ chain: ROBINHOOD, transport: fallback([undefined, SPARE_RPC].map(url => http(url, { timeout: 10_000, retryCount: 1 })), { retryCount: 0 }) })
+// The spare one turns away whoever asks a lot at once, so it gets more tries. It is never asked for logs:
+// it only has those of the last few minutes.
+const client = createPublicClient({ chain: ROBINHOOD, transport: eitherOf(http(undefined, { timeout: 10_000, retryCount: 1 }), patient(http(SPARE_RPC, { timeout: 10_000, retryCount: 2, retryDelay: 800, methods: { exclude: ['eth_getLogs'] } }))) })
 let used: Injected | null = null
 /** Goes up whenever another account, or none, takes over. An answer asked for before that is dropped. */
 let era = 0
