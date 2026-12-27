@@ -9,7 +9,7 @@ How the app works end to end: the trading screen, the agent, the paper engine, w
 | Season rules and scoring, allocation, referral, sybil clusters, KOL feed rules | `packages/campaign` | built |
 | Agent tools, input validation, policy, system prompt, tool loop, server tools | `packages/agent` | built |
 | Backtest on real Hyperliquid data, filter study, season simulation, base rates | `packages/backtest` | built, results in [BACKTEST.md](BACKTEST.md) |
-| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | built, with a simulation on live state |
+| Wallet contract and factory (Solidity), their ABI and calldata helpers | `packages/chain` | on Robinhood Chain, simulated and used once with real money |
 | Worker: market feed, single writer, KASTR pool watcher, wallet indexer, calendar, funding | `apps/worker` | built on an in-memory store |
 | Database | `packages/db/schema.sql` | written, not yet migrated; the Postgres store is not written |
 | Web app | `apps/web` | built: chart, notes, chat on Claude, practice account, wallet, statistics, public history, user docs. No sign-in, database or worker behind it yet, see "The preview" |
@@ -111,7 +111,9 @@ Sources and their limits: the weekly feed at `nfs.faireconomy.media` gives time,
 
 Four levels in a row of buttons confused new users, so the app shows three plain choices under Help (only talk, draw, suggest orders), which are levels 0 to 2, with the third as the default. Level 3 stays in the policy and is not offered in the preview: nothing the rule-based reader finds is sure enough to act on alone, and a saved level 3 is read back as 2.
 
-Beside the level and the stop button there are numbers: market allowlist, max leverage, max margin per trade, max open positions, daily loss stop, confidence threshold. Today they are fixed in `DEFAULT_LIMITS` (`packages/agent/src/policy.ts`), and the browser keeps only the level and the stop button. Making them the user's own needs accounts; the table `agent_limits` is ready for that. The model only ever sees them as text.
+Beside the level and the stop button there are numbers: market allowlist, max leverage, max margin per trade, max open positions, daily loss stop, confidence threshold. The user sets the four about size and loss in the app, under Help, inside `LIMIT_RANGE`; `DEFAULT_LIMITS` (`packages/agent/src/policy.ts`) holds what we suggest. Until there are accounts the browser keeps them, and sends them along with each chat request, where they are checked and told to the model as text. The table `agent_limits` is ready for later.
+
+The limits bind the agent, not the user. On the approval card the user can change margin, leverage, stop and target, also past the limits; then only the engine's own rules apply, the journal says the user changed it, and the model is told which numbers were used.
 
 ### Tools
 

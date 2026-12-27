@@ -40,9 +40,11 @@ What it guards against:
 | `scripts/deploy.ts` | deploys the factory from your browser wallet |
 | `scripts/bridge.ts` | HYPE on HyperEVM to ETH on Robinhood Chain through Relay, signed only when the transaction is exactly what was asked for |
 | `scripts/deployer.ts` | the same from a throwaway account kept outside the repo, encrypted by Windows |
+| `scripts/tryout.ts` | a wallet's whole life with a little real money: create, deposit, swap there and back, withdraw, and what must be refused in between |
 | `src/abi.ts` | the ABIs, checked by a test against the compiler's own output |
 | `src/wallet.ts` | pool keys and ids, swap direction, spot quote and minimum output, swap and withdraw calldata, relay typed data, event decoding for the indexer |
 | `src/robinhood.ts` | the chain, the PoolManager, USDG, the ETH/USDG pools the app may use, and where the factory is |
+| `src/rpc.ts` | what to do when a node lags behind or cannot be reached |
 
 ## Tests
 
@@ -71,7 +73,15 @@ pnpm run deployer bridge    # when there is HYPE on HyperEVM: turns 0.02 of it i
 pnpm run deployer deploy --guardian 0x...
 ```
 
-Running either one twice is safe: the address follows from the code and the guardian, so there is never a second factory. A factory that has made wallets is not replaced.
+Then once with real money, about 0.0004 ETH including fees, most of which comes back:
+
+```
+pnpm run deployer tryout
+```
+
+If it stops halfway, run it again. `tryout --out` only takes everything back out. A node that turns the questions away can be swapped with `ROBINHOOD_RPC_URL`.
+
+Deploying twice is safe: the address follows from the code and the guardian, so there is never a second factory. A factory that has made wallets is not replaced.
 
 The account that signs becomes the guardian, unless `--guardian` names another. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/robinhood.json` afterwards: the app opens its wallet page once a factory is named there.
 
@@ -81,6 +91,22 @@ The app asks three ETH/USDG pools and takes the best answer. Two of them have a 
 
 ## Status
 
-On Robinhood Chain since 2026-12-25, at the address in `deployments/robinhood.json`. Tested, and simulated against the live chain right before. Not reviewed by anyone outside. Get an external audit before inviting real deposits.
+On Robinhood Chain since 2026-12-25, at the address in `deployments/robinhood.json`. Tested, simulated against the live chain, and used once with real money. Not reviewed by anyone outside. Get an external audit before inviting real deposits.
+
+### The first wallet, 2026-12-27
+
+[`0x1913F25a9643fBe5E2342C2BB938Db3fA17c786e`](https://robinhoodchain.blockscout.com/address/0x1913F25a9643fBe5E2342C2BB938Db3fA17c786e), made and used with `scripts/tryout.ts`.
+
+| Step | Result | Fee in ETH | Transaction |
+|---|---|---|---|
+| Create | at the address worked out before | 0.0000444 | [0x0b181d65](https://robinhoodchain.blockscout.com/tx/0x0b181d6549653642ddce7c82d60897c481ae61e24ca96f0608a60d1c9399db0e) |
+| Deposit | 0.0003 ETH in | 0.0000005 | [0xda07c66b](https://robinhoodchain.blockscout.com/tx/0xda07c66b946cb3d104737921dda4cadb160bbcc37a60c338a351d12a805a47f3) |
+| Swap | 0.00015 ETH to 0.239393 USDG, 0.04% off Hyperliquid's price | 0.0000031 | [0x6ccaf9bb](https://robinhoodchain.blockscout.com/tx/0x6ccaf9bb5713bf26149b1907e9e5d42b03587f26dacff2c117f49bf1e2c19001) |
+| Swap back | 0.239393 USDG to 0.000149955789245567 ETH | 0.0000031 | [0xb84784f3](https://robinhoodchain.blockscout.com/tx/0xb84784f360e687f88af7e8fabddf81e2551e4b17d86a3aac08789332fb9b6bf9) |
+| Withdraw | everything out, the wallet is empty | 0.0000008 | [0xe20d6aa8](https://robinhoodchain.blockscout.com/tx/0xe20d6aa84fa97687557bad380e694e033069231e7130f689d886e5f92b8dad88) |
+
+With the money inside, the chain was also asked what must never work. It refused all of it, with the error that belongs to it: a stranger withdrawing, swapping, or making themselves the agent; the factory withdrawing; a relay with a made-up signature; a second wallet for the same owner; a swap after its deadline or under its minimum; and taking out more than there is.
+
+Not tried with real money: an agent set as operator, relays, and the guardian's pause. Those are covered by the tests and the simulation.
 
 Two earlier factories are on Elysium (chain 99901): `0x10454D9D03916b18EEe04527775445958Fb7e186` and `0x07C16cB3698611e9a524892D6c474a312f779De4`. Neither ever made a wallet, and nothing uses them.

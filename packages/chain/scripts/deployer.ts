@@ -2,19 +2,21 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { formatEther, getAddress, isAddress, parseEther, type Address, type Hex } from 'viem'
+import { BaseError, formatEther, getAddress, HttpRequestError, isAddress, parseEther, type Address, type Hex } from 'viem'
 import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts'
 import { FACTORY, ROBINHOOD } from '../src/robinhood.ts'
 import { bridge, hyperEvm } from './bridge.ts'
 import { client, deployment, factoryAddress, verify } from './factory.ts'
+import { tryout } from './tryout.ts'
 
 /*
- * A throwaway account for the one transaction that deploys the factory. Windows only.
+ * A throwaway account that deploys the factory and tries it with a little real money. Windows only.
  *
  *   node scripts/deployer.ts create                      makes the key once, prints the address to fund
  *   node scripts/deployer.ts status                      address, balances, what the deployment costs now
  *   node scripts/deployer.ts bridge [0.02]               HYPE on HyperEVM to ETH on Robinhood Chain, same address
  *   node scripts/deployer.ts deploy [--guardian 0x...]   sends it and checks the result; safe to run again
+ *   node scripts/deployer.ts tryout [--out]              a wallet of its own, 0.0003 ETH through it and back out; --out: only out
  *
  * The key lives outside the repo, encrypted by Windows for this user on this computer (DPAPI), and is
  * never printed. Without --guardian this account becomes the guardian and can hand the role on later.
@@ -93,8 +95,12 @@ try {
   else if (what === 'status') await status()
   else if (what === 'bridge' && /^(0?\.\d{1,18}|[1-9]\d{0,2}(\.\d{1,18})?)$/.test(flag ?? '0.02')) await bridge(account(), parseEther(flag ?? '0.02'))
   else if (what === 'deploy' && (flag === undefined || (flag === '--guardian' && value))) await deploy(value)
-  else throw new Error('Use: create, status, bridge [amount], or deploy [--guardian 0x...]')
+  else if (what === 'tryout' && (flag === undefined || flag === '--out')) await tryout(account(), flag === '--out')
+  else throw new Error('Use: create, status, bridge [amount], deploy [--guardian 0x...], or tryout [--out]')
 } catch (e) {
   console.error((e as { shortMessage?: string }).shortMessage ?? (e as Error).message)
+  // which question the node did not answer, and why. Not its address: that can hold a key.
+  const http = e instanceof BaseError ? e.walk(x => x instanceof HttpRequestError) : null
+  if (http instanceof HttpRequestError) console.error(`${(http.body as { method?: string } | undefined)?.method ?? 'request'}, status ${http.status ?? 'none'}: ${http.details}`)
   process.exitCode = 1
 }

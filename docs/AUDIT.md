@@ -93,6 +93,16 @@ The contracts changed after the review, so the changed parts were read and tried
 | R3 | info | Two nodes instead of one answer the app | A deposit address is still worked out in the browser, never taken from a node |
 | R4 | info | The deployer's bridge script signs a transaction written by Relay's API | It is signed only when contract, call, amount, chain and receiver are the ones asked for |
 
+## The first real use, 2026-12-27
+
+One wallet was created on Robinhood Chain and took 0.0003 ETH through a deposit, two swaps and a withdrawal. Balances, events and refusals were as expected at every step. The transactions are in [packages/chain/README.md](../packages/chain/README.md#the-first-wallet-2026-12-27). This shows that the contracts work as described on the live chain. It does not replace an audit.
+
+| Id | Severity | Point | Status |
+|---|---|---|---|
+| L1 | medium | Where a provider blocks Robinhood's public node, the app waited up to 20 seconds for it on every question, and the wallet page never finished loading | Fixed: one short question decides which node is used |
+| L2 | low | The spare node is many machines, and one that lags answers with an error that was taken as final | Fixed: the question is asked again |
+| L3 | low | The spare node has no old logs, so the activity list cannot be read where the first one is blocked | Accepted: the page says so and links to the explorer. Balances, swaps and withdrawals do not depend on it |
+
 ## Before the next step
 
 | Before | Needed |

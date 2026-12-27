@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { concat, createPublicClient, encodeDeployData, getContractAddress, http, padHex, parseAbiItem, type Address, type Hash } from 'viem'
 import { FACTORY_ABI } from '../src/abi.ts'
 import { LOG_SPAN, POOL_MANAGER, ROBINHOOD } from '../src/robinhood.ts'
+import { patient } from '../src/rpc.ts'
 import { build } from './solidity.ts'
 
 /*
@@ -21,7 +22,13 @@ const SALT = padHex('0x', { size: 32 })
 const { contracts, solc } = build({ tests: false })
 const factory = contracts.KastrelWalletFactory
 
-export const client = createPublicClient({ chain: ROBINHOOD, transport: http(process.env.ROBINHOOD_RPC_URL, { timeout: 30_000 }) })
+// public nodes refuse a burst of questions, so they go out one by one
+let next = 0
+const pace = async () => {
+  const at = (next = Math.max(next + 400, Date.now()))
+  await new Promise(r => setTimeout(r, at - Date.now()))
+}
+export const client = createPublicClient({ chain: ROBINHOOD, transport: patient(http(process.env.ROBINHOOD_RPC_URL, { timeout: 30_000, retryCount: 5, retryDelay: 1000, onFetchRequest: pace })) })
 const initCode = (guardian: Address) => encodeDeployData({ abi: factory.abi, bytecode: factory.bytecode, args: [POOL_MANAGER, guardian] })
 
 export const deployment = (guardian: Address) => ({ to: PROXY, data: concat([SALT, initCode(guardian)]) }) as const
