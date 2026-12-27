@@ -25,6 +25,7 @@
 <a href="LICENSE"><img alt="License: BUSL 1.1" src="https://img.shields.io/badge/license-BUSL_1.1-F0A24C?style=flat-square&labelColor=1A1714"></a>
 <a href="packages/chain"><img alt="Robinhood Chain, 4663" src="https://img.shields.io/badge/Robinhood_Chain-4663-F0A24C?style=flat-square&logo=ethereum&logoColor=F0A24C&labelColor=1A1714"></a>
 <a href="packages/chain/contracts"><img alt="Solidity 0.8.28" src="https://img.shields.io/badge/Solidity-0.8.28-F0A24C?style=flat-square&logo=solidity&logoColor=F0A24C&labelColor=1A1714"></a>
+<a href="https://repo.sourcify.dev/4663/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A"><img alt="Contract source verified on Sourcify" src="https://img.shields.io/badge/source-verified_on_Sourcify-F0A24C?style=flat-square&logo=ethereum&logoColor=F0A24C&labelColor=1A1714"></a>
 <img alt="Uniswap v4" src="https://img.shields.io/badge/Uniswap-v4-F0A24C?style=flat-square&labelColor=1A1714">
 <img alt="Claude" src="https://img.shields.io/badge/agent-Claude-F0A24C?style=flat-square&logo=claude&logoColor=F0A24C&labelColor=1A1714">
 </p>
@@ -120,7 +121,7 @@ pnpm --filter @kastrel/chain attack     # hostile hooks and callers against the 
 
 ## Security
 
-Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain, reviewed by us, and [used once with real money](packages/chain/README.md#the-first-wallet-2026-12-27). Nobody outside has audited them yet. The factory that makes the wallets is at [`0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`](https://robinhoodchain.blockscout.com/address/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) on Robinhood Chain. Its code is what [`packages/chain`](packages/chain) compiles to, byte for byte.
+Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain, reviewed by us, and [used once with real money](packages/chain/README.md#the-first-wallet-2026-12-27). Nobody outside has audited them yet. The factory that makes the wallets is at [`0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`](https://robinhoodchain.blockscout.com/address/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) on Robinhood Chain. Its code is what [`packages/chain`](packages/chain) compiles to, byte for byte, and [Sourcify](https://repo.sourcify.dev/4663/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) has confirmed that on its own.
 
 ## Contributing
 

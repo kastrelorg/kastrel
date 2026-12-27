@@ -67,6 +67,8 @@ Once your wallet is connected, you can write "sell 0.1 of my ETH for USDG" in th
 - We break the code on purpose, one line at a time, to see that a test notices.
 - Before a deployment the whole life of a wallet, from the first deposit through a swap to the last withdrawal, runs against the live state of Robinhood Chain without sending anything.
 - The deployment tool compares the code on the chain with the code in the repository, byte for byte, before the app will use it.
+- You can check that yourself. [Sourcify](https://repo.sourcify.dev/4663/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A), an independent service, compiled the public source again and found the same code on the chain.
+- On 27 December 2026 the first wallet went through all of it with real ETH: created, filled, swapped both ways and emptied. [See it on Blockscout](https://robinhoodchain.blockscout.com/address/0x1913F25a9643fBe5E2342C2BB938Db3fA17c786e).
 
 ## Limits outside the model
 

@@ -10,6 +10,7 @@ By day, newest first. Kastrel was called Kestrel until 2026-12-21.
 - Raising the allowed leverage no longer makes a suggested order smaller.
 - The first wallet on Robinhood Chain went through its whole life with real money: create, deposit, swap there and back, withdraw. [The transactions](packages/chain/README.md#the-first-wallet-2026-12-27).
 - The wallet page works where a provider blocks Robinhood's public node.
+- The code is public, and the source of the contracts is [verified on Sourcify](https://repo.sourcify.dev/4663/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A).
 
 ## 2026-12-25, v0.1.0
 

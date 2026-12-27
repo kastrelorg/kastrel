@@ -41,6 +41,7 @@ What it guards against:
 | `scripts/bridge.ts` | HYPE on HyperEVM to ETH on Robinhood Chain through Relay, signed only when the transaction is exactly what was asked for |
 | `scripts/deployer.ts` | the same from a throwaway account kept outside the repo, encrypted by Windows |
 | `scripts/tryout.ts` | a wallet's whole life with a little real money: create, deposit, swap there and back, withdraw, and what must be refused in between |
+| `scripts/sourcify.ts` | hands the source to Sourcify, which compiles it again and compares it with the code on the chain |
 | `src/abi.ts` | the ABIs, checked by a test against the compiler's own output |
 | `src/wallet.ts` | pool keys and ids, swap direction, spot quote and minimum output, swap and withdraw calldata, relay typed data, event decoding for the indexer |
 | `src/robinhood.ts` | the chain, the PoolManager, USDG, the ETH/USDG pools the app may use, and where the factory is |
@@ -83,6 +84,8 @@ If it stops halfway, run it again. `tryout --out` only takes everything back out
 
 Deploying twice is safe: the address follows from the code and the guardian, so there is never a second factory. A factory that has made wallets is not replaced.
 
+Then `pnpm run verify` lets [Sourcify](https://sourcify.dev) compare the source with the code on the chain. For a wallet, add its address and the transaction that created it.
+
 The account that signs becomes the guardian, unless `--guardian` names another. Hand that role to a multisig with `setGuardian` when there is one. Commit `deployments/robinhood.json` afterwards: the app opens its wallet page once a factory is named there.
 
 ## Pools
@@ -92,6 +95,8 @@ The app asks three ETH/USDG pools and takes the best answer. Two of them have a 
 ## Status
 
 On Robinhood Chain since 2026-12-25, at the address in `deployments/robinhood.json`. Tested, simulated against the live chain, and used once with real money. Not reviewed by anyone outside. Get an external audit before inviting real deposits.
+
+Sourcify found an exact match for [the factory](https://repo.sourcify.dev/4663/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) and for [the first wallet](https://repo.sourcify.dev/4663/0x1913F25a9643fBe5E2342C2BB938Db3fA17c786e). That says which source runs there. It does not say that the source is free of mistakes.
 
 ### The first wallet, 2026-12-27
 

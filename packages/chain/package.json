@@ -9,7 +9,8 @@
     "simulate": "node scripts/simulate.ts",
     "attack": "node --test scripts/attack.ts",
     "deploy:factory": "node scripts/deploy.ts",
-    "deployer": "node scripts/deployer.ts"
+    "deployer": "node scripts/deployer.ts",
+    "verify": "node scripts/sourcify.ts"
   },
   "dependencies": {
     "viem": "^2.58.15"

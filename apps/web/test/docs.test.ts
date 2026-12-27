@@ -31,11 +31,15 @@ test('every page parses, has its own address, and no long dashes or gaps', () =>
   }
 })
 
-test('every link inside the docs leads somewhere', () => {
+/** the only places outside the docs may send a reader: both show what is on the chain */
+const OUTSIDE = ['https://repo.sourcify.dev/4663/0x', 'https://robinhoodchain.blockscout.com/address/0x']
+
+test('every link in the docs leads somewhere', () => {
   const targets = new Set(PAGES.flatMap(p => [hrefOf(p.slug), ...parse(p.body).flatMap(b => (b.kind === 'h2' || b.kind === 'h3' ? [`${hrefOf(p.slug)}#${b.id}`] : []))]))
   for (const p of PAGES) {
     for (const [, href] of p.body.matchAll(/\]\(([^)]+)\)/g)) {
-      if (href.startsWith('/docs')) assert.ok(targets.has(href), `${p.slug || 'first page'} links to ${href}`)
+      if (href.startsWith('/docs') || href.startsWith('#')) assert.ok(targets.has(href[0] === '#' ? hrefOf(p.slug) + href : href), `${p.slug || 'first page'} links to ${href}`)
+      else if (!href.startsWith('/')) assert.ok(OUTSIDE.some(o => href.startsWith(o)), `${p.slug} links to ${href}`)
       else assert.ok(existsSync(new URL(`../src/app${href}/page.tsx`, import.meta.url)), `${p.slug} links to ${href}`)
     }
   }
