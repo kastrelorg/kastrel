@@ -2,7 +2,7 @@
 
 One post per picture, in an order that works as a first two weeks. Every text fits a free account (280 characters, a link counts as 23). The alt text goes into the picture's description field.
 
-Two rules keep these true. Never promise a profit. Post the ones marked **after launch** only when the wallet is open on Robinhood Chain and a first swap has gone through.
+One rule keeps these true: never promise a profit. The two about the wallet waited for a first real swap, and that went through on 2026-12-27.
 
 ## 1. Hello
 
@@ -93,7 +93,7 @@ Alt: A valley of metal columns with a glowing line of light running through it.
 
 Alt: A winding stair of amber glass candlesticks around a gold rod with a glowing sphere at the top.
 
-## 9. The wallet, **after launch**
+## 9. The wallet
 
 `banners/vault.jpg`
 
@@ -105,7 +105,7 @@ Alt: A winding stair of amber glass candlesticks around a gold rod with a glowin
 
 Alt: A thick block of clear glass with a gold sphere inside and a thin gold ring around it.
 
-## 10. The key, **after launch**
+## 10. The key
 
 `banners/key.jpg`
 

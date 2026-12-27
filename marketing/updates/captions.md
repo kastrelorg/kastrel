@@ -2,7 +2,7 @@
 
 One post per thing that got built. They come after the first posts in [captions.md](../captions.md), one every day or two, in this order. Every text fits a free account (280 characters, a link counts as 23). The alt text goes into the picture's description field.
 
-Three of them wait for something. Post them only once the line next to their title is true.
+All of them are true as of 2026-12-27: the first real swap went through and the code is public.
 
 ## 1. First version
 
@@ -76,7 +76,7 @@ Alt: Two tall glasses filled with balls, gold ones on the left and dark ones on 
 
 Best posted with a screenshot of the page as the first reply. The numbers move, so take it right before.
 
-## 6. Robinhood Chain, **after the first real swap has gone through**
+## 6. Robinhood Chain
 
 `chain.jpg`
 
@@ -95,7 +95,7 @@ First reply:
 >
 > Kastrel is independent. Robinhood does not run or back it.
 
-## 7. The code, **after the repository is public**
+## 7. The code
 
 `code.jpg`
 
@@ -107,13 +107,13 @@ Alt: The Kastrel mark in gold between two gold curly braces.
 
 First reply: the link to the repository. Say "public code", not "open source": the license allows reading, running and changing it, but not offering it to others before 2030.
 
-## 8. Our own review, **after the repository is public**
+## 8. Our own review
 
 `review.jpg`
 
 > We went through our own code looking for ways to break it.
 >
-> 36 findings. What we fixed, what we live with, and four that are still open. All of it is written down where you can read it.
+> 36 findings in the first round. What we fixed, what we live with, and four that are still open. All of it is written down where you can read it.
 
 Alt: A gold magnifying glass held over the Kastrel mark. Its dot looks larger through the lens.
 
