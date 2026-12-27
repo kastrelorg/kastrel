@@ -36,6 +36,7 @@ export const tradingPages: DocPage[] = [
 | Target | Closes the position in profit. Optional. |
 | Stop | Closes the position at a loss you chose. Optional, but [use one](/docs/risks#three-habits-that-help). |
 | Risk | Fills in the margin for you. [How it works](#size-from-what-you-can-lose) |
+| Suggest a size and stop | Kastrel fills in the rest for the side you picked. [How it works](#ask-for-a-size-and-a-stop) |
 | Size | Margin times leverage, and the most you may open at this leverage. |
 | Liquidation | The price where the margin is used up. |
 | If the stop is hit, If the target is hit | What the trade would do to your balance, both fees included, and how many times the win is bigger than the loss. |
@@ -45,6 +46,16 @@ export const tradingPages: DocPage[] = [
 Most people pick a size first and find out later what it can cost. The **Risk** buttons turn that around: set a stop, press 1%, and the margin is filled in so that a hit on that stop costs 1% of your equity, fees included.
 
 A stop further away gives a smaller position, a closer one a bigger position. The loss stays the same. If your free balance or the size limit is reached first, the app says so.
+
+## Ask for a size and a stop
+
+You know the side but not the numbers? Pick Long or Short and press **Suggest a size and stop**. Kastrel then fills in:
+
+- **The stop**, just past the last dip for a long, or the last peak for a short, with half an average candle of room. If you already set a stop, it keeps yours.
+- **The margin and the leverage**, so that a hit on that stop costs about half a percent of your equity, on the lowest leverage that does it. If [the limits you gave Kastrel](/docs/limits#limits-you-set) are reached first, the size is smaller.
+- **The target**, twice as far away as the stop. If you already set one, it keeps yours.
+
+Everything it fills in is yours to change, and nothing is sent until you press the button at the bottom. It works out a size. It does not say whether the trade is a good one.
 
 ## Order types
 

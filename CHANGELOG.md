@@ -2,6 +2,15 @@
 
 By day, newest first. Kastrel was called Kestrel until 2026-12-21.
 
+## 2026-12-27
+
+- You set the limits for what Kastrel may suggest: leverage, margin, open positions, and the loss that ends its day.
+- The numbers on an order it suggests are fields. Change them on the card or in the ticket before you approve.
+- **Suggest a size and stop** in the ticket, for a trade of your own.
+- Raising the allowed leverage no longer makes a suggested order smaller.
+- The first wallet on Robinhood Chain went through its whole life with real money: create, deposit, swap there and back, withdraw. [The transactions](packages/chain/README.md#the-first-wallet-2026-12-27).
+- The wallet page works where a provider blocks Robinhood's public node.
+
 ## 2026-12-25, v0.1.0
 
 - The wallet moved from Elysium to **Robinhood Chain**. The factory is live at `0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`.

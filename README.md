@@ -50,7 +50,7 @@
 |---|---|
 | **Reads the chart with you** | Structure, levels, fair value gaps, indicators, news and what the big accounts hold. It uses its own cursor, so you see what it looks at. |
 | **Writes down why** | Notes pinned to the candle they are about, each with the price that would prove it wrong. When a read changes, it answers its own note. |
-| **Asks first** | Every order it builds waits for you. You choose whether it may talk, draw or suggest orders. Size, leverage and daily loss have fixed limits, and code outside the model enforces them. |
+| **Asks first** | Every order it builds waits for you. Change the size, the leverage or the stop first if you like. You also set the limits for what it may suggest, and code outside the model enforces them. |
 | **Practises on real prices** | A paper account with up to 2000x leverage, an order book, funding and liquidations that follow the live market. |
 | **Keeps your money yours** | A wallet contract per user on Robinhood Chain that swaps between ETH and USDG. Only your key can take anything out. Kastrel holds none. |
 
@@ -60,7 +60,7 @@
 flowchart LR
   prices[(Live prices)] --> chart[Your chart]
   chart --> agent[Agent on Claude]
-  agent -- proposes --> limits{Hard limits}
+  agent -- proposes --> limits{Limits you set}
   limits -- draws, writes --> chart
   limits -- an order --> yes([Your yes])
   yes --> paper[Paper account]
@@ -120,7 +120,7 @@ pnpm --filter @kastrel/chain attack     # hostile hooks and callers against the 
 
 ## Security
 
-Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain and reviewed by us. Nobody outside has audited them yet. The factory that makes the wallets is at [`0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`](https://robinhoodchain.blockscout.com/address/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) on Robinhood Chain. Its code is what [`packages/chain`](packages/chain) compiles to, byte for byte.
+Found something? Please report it in private: [SECURITY.md](SECURITY.md). The contracts are tested, simulated against the live chain, reviewed by us, and [used once with real money](packages/chain/README.md#the-first-wallet-2026-12-27). Nobody outside has audited them yet. The factory that makes the wallets is at [`0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A`](https://robinhoodchain.blockscout.com/address/0xeD1858DD8E337858c5963cEA3653Bb3f0a232a4A) on Robinhood Chain. Its code is what [`packages/chain`](packages/chain) compiles to, byte for byte.
 
 ## Contributing
 

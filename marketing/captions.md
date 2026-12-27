@@ -50,7 +50,7 @@ Alt: A dark monumental chevron with a low amber sun glowing underneath it.
 
 `posters/bell.jpg`
 
-> You choose how far it goes: talk, draw, or suggest an order. Opening one is always up to you.
+> You set how far it goes: how much leverage, how much margin, how big a loss before it stops for the day.
 >
 > It can't talk its way past that. The limits sit in plain code around it, not in its instructions.
 
@@ -64,7 +64,7 @@ Alt: The gold Kastrel mark and its glowing eye under a glass bell.
 >
 > The chart it reads.
 > The notes it leaves.
-> The limits it can't cross.
+> The limits you set.
 > The wallet only you can open.
 
 Alt: Four floating sheets of glass and metal: a price line, a zone between two levels, rings around a point, and the Kastrel mark.

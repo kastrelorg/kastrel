@@ -1,4 +1,4 @@
-import { DEFAULT_LIMITS } from '@kastrel/agent/policy'
+import { DEFAULT_LIMITS, LIMIT_RANGE } from '@kastrel/agent/policy'
 import { DEFAULT_STRUCTURE } from '@kastrel/market'
 import rates from '../../../../docs/backtest/base-rates.json' with { type: 'json' }
 import { num, pct, usd } from '../lib/format.ts'
@@ -6,6 +6,7 @@ import { EXAMPLES, MAY } from '../lib/words.ts'
 import { rows, type DocPage } from './page.ts'
 
 const l = DEFAULT_LIMITS
+const upTo = (k: keyof typeof LIMIT_RANGE) => LIMIT_RANGE[k][1]
 const SETUP: Record<string, string> = { choch_retest: 'CHoCH retest', flip_retest: 'RBS or SBR retest', fvg_retrace: 'Return into an FVG' }
 const r2 = (x: number) => `${x < 0 ? '\u2212' : '+'}${num(Math.abs(x))}R`
 const hits = rates.map(r => r.winRate)
@@ -59,7 +60,7 @@ All of these have to be true:
 - The stop is neither too tight nor too far to make sense.
 - It is allowed to. See [what it may do](/docs/limits).
 
-It then fills in the ticket: the stop goes just past the level, the target is twice as far as the stop, and the size is chosen so that a hit stop costs about half a percent of your account, often less. You press **Approve** or **Decline**. A plan older than two minutes is dropped, because price has moved on.
+It then fills in the ticket: the stop goes just past the level, the target is twice as far as the stop, and the size is chosen so that a hit stop costs about half a percent of your account, often less. [Change any of those numbers](/docs/limits#change-an-order-before-you-approve-it) if you like, then press **Approve** or **Decline**. A plan older than two minutes is dropped, because price has moved on.
 
 The confidence it shows is not a feeling. It is how often the same setup worked in [our backtest](/docs/backtest), which is about one time in three.
 
@@ -92,7 +93,7 @@ Before it answers it looks things up, and the line under the chat says what it i
 | A drawing or a note | It appears on the chart, in amber. |
 | An alert | "Tell me when BTC moves 2%" sets one on each side. |
 | Another chart or an indicator | It opens or shows it. |
-| An order | It fills in the ticket and shows you the plan. Nothing opens until you press **Approve**. |
+| An order | It fills in the ticket and shows you the plan. You can change its numbers. Nothing opens until you press **Approve**. |
 | Moving a stop, closing a part, cancelling an order | The same: it asks first, and says why. |
 | A swap in your wallet | It shows what you get, at least how much, and the cost. After **Approve** you sign it in your own wallet app. Real money. |
 
@@ -134,7 +135,7 @@ The Indonesian words work too, such as "baca ETH 1h", "apa itu RBS", "berita", "
   {
     slug: 'limits',
     title: 'What Kastrel may do',
-    lead: 'Three choices, a few hard limits, and one button that stops everything.',
+    lead: 'Three choices, limits you set, and one button that stops everything.',
     body: `
 ## Three choices
 
@@ -145,18 +146,32 @@ ${rows(MAY.map(x => [`**${x.name}**`, x.does]))}
 
 "${MAY[2].name}" is on at the start. There is no choice that lets it open an order without you.
 
-## Limits it cannot cross
+## Limits you set
 
-These are checked by code for every order it builds, and again at the moment you press Approve.
+Open **Help** and look for **Its limits**. Type a number and leave the field: it holds from then on, also after a reload. The values we suggest stay in sight, and one tap brings them back.
 
-| Limit | Value |
-| Leverage | ${l.maxLeverage}x at most |
-| Margin for one trade | ${usd(l.maxMarginPerTrade, 0)} at most |
-| Open positions | no new order while ${l.maxOpenPositions} are open |
-| Bad day | no new order after ${usd(l.dailyLossStop, 0)} of closed losses in one UTC day |
-| Big US news | every order waits for you, [news guard](/docs/news#what-kastrel-does-around-news) |
+| Limit | What it stops | We suggest | You can set |
+| Leverage | a suggestion with more leverage | ${l.maxLeverage}x | 1x to ${upTo('maxLeverage')}x |
+| Margin a trade | a suggestion that puts in more | ${usd(l.maxMarginPerTrade, 0)} | ${usd(LIMIT_RANGE.maxMarginPerTrade[0], 0)} to ${usd(upTo('maxMarginPerTrade'), 0)} |
+| Open positions | a new order while this many are open | ${l.maxOpenPositions} | 1 to ${upTo('maxOpenPositions')} |
+| Loss in a day | a new order after this much in closed losses, per UTC day | ${usd(l.dailyLossStop, 0)} | ${usd(LIMIT_RANGE.dailyLossStop[0], 0)} to ${usd(upTo('dailyLossStop'), 0)} |
 
-They apply to Kastrel only. Your own orders follow [the limits for everyone](/docs/fair-play). They cannot be changed in the app yet.
+Code checks them for every order Kastrel builds, and again at the moment you press Approve. Around [big US news](/docs/news#what-kastrel-does-around-news) every order waits for you, whatever the limits say.
+
+They apply to Kastrel only. Your own orders follow [the limits for everyone](/docs/fair-play).
+
+## Change an order before you approve it
+
+What Kastrel suggests is a starting point. The margin, the leverage, the stop and the target on the card are fields: type your own number, and the size, the liquidation price and what a hit stop costs follow at once. The ticket shows the same plan, so you can change it there as well.
+
+@plan A suggested order with a size of your own. What Kastrel had in mind stays below it.
+
+- What was suggested stays on the card. **Put back** restores it.
+- Your numbers may go past the limits above, because those hold Kastrel and not you.
+- A plan keeps a stop. For an order without one, use the ticket.
+- If the app would refuse your numbers, the card says why and stays open.
+
+You can also ask for a size on a trade of your own: [Suggest a size and stop](/docs/orders#ask-for-a-size-and-a-stop).
 
 ## The Stop button
 
@@ -170,7 +185,7 @@ Everything Kastrel tries to do is written to **Agent journal**, under the chart:
 
 - Withdraw, send or transfer anything. There is no such tool, and a test fails if somebody adds one.
 - Swap in your wallet without your signature. It holds no key to it.
-- Change its own limits. A prompt can be talked out of a rule. These checks run outside it.
+- Change its own limits. Only you can, under Help. A prompt can be talked out of a rule. These checks run outside it.
 - Turn itself back on after you stopped it.
 `,
   },
