@@ -1,12 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { BIG_CAPS, liquidationPrice, submitOpen, type Quote } from '@kastrel/paper-engine'
+import { DEFAULT_LIMITS, LIMIT_RANGE } from '@kastrel/agent/policy'
+import { BIG_CAPS, DEFAULT_GUARDS, liquidationPrice, submitOpen, type Quote } from '@kastrel/paper-engine'
 import { INTERVAL_MS, type Candle } from '@kastrel/market'
 import { toolByName } from '@kastrel/agent/tools'
 import { validate } from '@kastrel/agent/validate'
 import { accountEquity, closedTrade, eligibleTrades, eligibleVolume, freshSnapshot, ME, replay, venueFrom } from '../src/lib/ledger.ts'
-import { readChart, verdict, type ReadArgs } from '../src/lib/read-chart.ts'
+import { readChart, suggestTrade, verdict, type ReadArgs } from '../src/lib/read-chart.ts'
 import { openPositions, roundTrips, xHandle, type Fill } from '../src/lib/public-history.ts'
 
 const btc = BIG_CAPS.BTC
@@ -112,6 +113,39 @@ test('every step of a read is a valid tool call the agent could have made', () =
     assert.ok(steps.filter(s => s.tool === 'write_note').length <= 3, 'three notes at most')
   }
   assert.ok(notes > 200 && orders > 0, `notes ${notes}, orders ${orders}`)
+})
+
+test('a suggested size is one the engine takes, whatever the user allows', () => {
+  let swings = 0
+  for (let seed = 1; seed <= 60; seed++) for (const side of ['long', 'short'] as const) for (const [maxMargin, maxLeverage] of [[500, 20], [50, 2000], [20_000, 100], [10, 1]]) {
+    const candles = walk(seed)
+    const entry = candles.at(-1)!.c
+    const s = suggestTrade({ ...args(candles), side, entry, maxMargin, maxLeverage })
+    assert.ok('margin' in s, s.why)
+    if (/last (dip|peak)/.test(s.why)) swings++
+    assert.ok(s.margin <= maxMargin && s.leverage <= maxLeverage)
+    const v = venueFrom(freshSnapshot(100_000, t0))
+    const e = submitOpen(v, { account: ME, market: btc.id, side, margin: s.margin, leverage: s.leverage, stopLoss: s.stop, takeProfit: s.target, by: 'user' }, { market: btc, now: t0, id, quote: quote(entry, t0) })
+    assert.equal(e.type, 'opened', JSON.stringify([seed, side, maxMargin, maxLeverage, s, e]))
+  }
+  assert.ok(swings > 100, `only ${swings} stops came from the chart`)
+})
+
+test('a suggested size keeps a stop the user already set, unless it is on the wrong side', () => {
+  const candles = walk(3)
+  const entry = candles.at(-1)!.c
+  const a = { ...args(candles), side: 'long' as const, entry }
+  const mine = suggestTrade({ ...a, stop: entry - 250 })
+  assert.ok('stop' in mine && mine.stop === entry - 250 && mine.target > entry && /kept your stop/.test(mine.why))
+  const wrong = suggestTrade({ ...a, stop: entry + 250 })
+  assert.ok('stop' in wrong && wrong.stop < entry)
+  assert.ok(!('margin' in suggestTrade({ ...a, candles: candles.slice(0, 20) })))
+})
+
+test('the user cannot allow more than the engine takes from anyone', () => {
+  assert.equal(LIMIT_RANGE.maxLeverage[1], btc.maxLeverage)
+  assert.ok(LIMIT_RANGE.maxOpenPositions[1] <= DEFAULT_GUARDS.maxOpenPositions)
+  assert.ok(DEFAULT_LIMITS.markets.length)
 })
 
 test('a read never uses the candle that is still forming', () => {

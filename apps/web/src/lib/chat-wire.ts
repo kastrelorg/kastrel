@@ -1,3 +1,5 @@
+import type { UserLimits } from '@kastrel/agent/policy'
+
 /** What the browser and /api/agent say to each other. One request is one step of Claude. */
 
 export const MAX_QUESTION = 600
@@ -17,6 +19,8 @@ export interface ChatRequest {
   coin: string
   interval: string
   level: number
+  /** what the user set; a page from before that was possible leaves it out */
+  limits?: UserLimits
 }
 
 export type ChatEvent =

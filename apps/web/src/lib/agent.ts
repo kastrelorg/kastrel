@@ -1,4 +1,4 @@
-import { authorize, DEFAULT_LIMITS, type AccountView, type Decision, type Limits, type WalletView } from '@kastrel/agent/policy'
+import { authorize, DEFAULT_LIMITS, inRange, LIMIT_NAMES, type AccountView, type Decision, type Limits, type UserLimits, type WalletView } from '@kastrel/agent/policy'
 import { toolByName } from '@kastrel/agent/tools'
 import { validate } from '@kastrel/agent/validate'
 import { DEFAULT_RULES } from '@kastrel/campaign'
@@ -8,13 +8,15 @@ import rates from '../../../../docs/backtest/base-rates.json'
 import { access, account, equityNow, journal, markOf, openPosition, placeOrder, refusal, type Ticket } from './account.ts'
 import type { Intent } from './chat.ts'
 import { INDICATORS, type IndicatorId } from './chart/indicators.ts'
+import { decimal } from './amount.ts'
 import { duration, price, reasonText, signedUsd, usd } from './format.ts'
 import { calendar, type Coin } from './live.ts'
 import { addMark, addNote, board, clearAgent, comment, openNote, removeItem, standing, type Mark, type Note } from './marks.ts'
-import { FIB_BASIS, fibSteps, readChart, type DrawInput, type NoteInput, type OrderInput, type Point, type Step } from './read-chart.ts'
+import { formOf, isChanged, planOf, type PlanForm } from './plan.ts'
+import { FIB_BASIS, fibSteps, readChart, suggestTrade, type DrawInput, type NoteInput, type OrderInput, type Point, type Step } from './read-chart.ts'
 import { saved } from './saved.ts'
 import { signal } from './signal.ts'
-import { indicators, keyOf, marketId, now, ticket, view } from './view.ts'
+import { indicators, keyOf, marketId, now, ticket, view, type TicketForm } from './view.ts'
 
 /*
  * Kastrel in the browser: what it may do, what it is doing, and the read it makes by rule. Every step
@@ -30,8 +32,12 @@ export interface Outcome { ok: boolean; text: string; told?: string }
 export interface Approval {
   tool: string
   input: object
-  /** a new order, which the chart and the card draw in full */
+  /** a new order, which the chart and the card draw in full. The user's numbers once they changed them; input keeps Kastrel's. */
   order?: OrderInput
+  /** its numbers as they stand in the fields of the card */
+  form?: PlanForm
+  /** what is wrong with them. Nothing can be approved until it is gone. */
+  problem?: string
   /** what is about to happen, for anything that is not a new order */
   title: string
   /** the app's own numbers about it, never the model's */
@@ -39,7 +45,7 @@ export interface Approval {
   text: string
   /** why it has to ask */
   reason: string
-  go(): Outcome | Promise<Outcome>
+  go(order?: OrderInput): Outcome | Promise<Outcome>
   madeAt: number
 }
 
@@ -70,8 +76,10 @@ export const wait = (ms: number) => new Promise(r => setTimeout(r, matchMedia('(
 
 export function loadLimits() {
   try {
-    const s = JSON.parse(saved(LIMITS_KEY) ?? '{}') as Partial<Pick<Limits, 'level' | 'killSwitch'>>
-    limits.set({ ...DEFAULT_LIMITS, level: Math.min(s.level ?? TOP_LEVEL, TOP_LEVEL) as Limits['level'], killSwitch: s.killSwitch ?? false })
+    const s = JSON.parse(saved(LIMITS_KEY) ?? '{}') as Partial<Limits>
+    const mine = LIMIT_NAMES.filter(k => s[k] !== undefined)
+    if (!mine.every(k => inRange(k, s[k]))) throw new Error('limits out of range')
+    limits.set({ ...DEFAULT_LIMITS, ...Object.fromEntries(mine.map(k => [k, s[k]])), level: Math.min(s.level ?? TOP_LEVEL, TOP_LEVEL) as Limits['level'], killSwitch: s.killSwitch ?? false })
   } catch (e) {
     // unreadable settings must never mean more freedom than the user gave
     console.error(e)
@@ -79,10 +87,10 @@ export function loadLimits() {
   }
 }
 
-export function setLimits(change: Partial<Pick<Limits, 'level' | 'killSwitch'>>) {
+export function setLimits(change: Partial<Pick<Limits, 'level' | 'killSwitch'> & UserLimits>) {
   limits.update(l => ({ ...l, ...change }))
-  const { level, killSwitch } = limits.get()
-  localStorage.setItem(LIMITS_KEY, JSON.stringify({ level, killSwitch }))
+  const { markets: _, minConfidence: __, ...mine } = limits.get()
+  localStorage.setItem(LIMITS_KEY, JSON.stringify(mine))
   if (change.killSwitch) {
     stopRun()
     row('stop', 'Stopped. I will not draw, type or propose anything until you turn me back on. Your open positions are untouched.')
@@ -155,9 +163,9 @@ const WHY: Record<string, string> = {
   below_confidence_threshold: 'My confidence is under 70%, so I ask first.',
   high_impact_event: 'A high-impact US release is close, or the calendar did not load.',
   market_not_allowed: 'This market is not on my list.',
-  leverage_over_limit: 'That is over my leverage limit.',
-  margin_over_limit: 'That is over my margin limit.',
-  too_many_positions: 'Three open positions is my limit.',
+  leverage_over_limit: 'That is more leverage than you allow me. You can raise it under Help.',
+  margin_over_limit: 'That is more margin than you allow me. You can raise it under Help.',
+  too_many_positions: 'You have as many open positions as you allow me. You can raise that under Help.',
   daily_loss_stop: 'The account lost enough today that I stop opening trades.',
   owner_signs: 'Real money, from your own wallet. After you approve, your wallet app asks you to sign.',
   no_wallet: 'There is no wallet connected. Open the Wallet page first.',
@@ -193,14 +201,15 @@ export function askUser(a: Omit<Approval, 'madeAt'>): Promise<Outcome> {
     waiting = done
     doing.set(null)
     cursor.set(null)
-    approval.set({ ...a, reason: whyText(a.reason), madeAt: Date.now() })
+    approval.set({ ...a, ...(a.order && { form: formOf(a.order) }), reason: whyText(a.reason), madeAt: Date.now() })
   })
 }
 
 export async function answerApproval(yes: boolean) {
   const a = approval.get()
-  if (!a) return
-  const input = JSON.stringify(plain(a.input))
+  if (!a || (yes && a.problem)) return
+  const mine = changedOrder(a)
+  const input = JSON.stringify(plain(yes && mine ? mine : a.input))
   if (!yes) {
     journal({ tool: a.tool, input, decision: 'declined', why: 'user' })
     return settle({ ok: false, text: 'Understood, I leave it.', told: 'The user declined.' })
@@ -209,14 +218,17 @@ export async function answerApproval(yes: boolean) {
   // the world may have changed since the proposal, so the policy is asked again
   const again = authorize(toolByName.get(a.tool)!, plain(a.input), limits.get(), accountView())
   if (again.kind === 'deny') return settle({ ok: false, text: `I cannot do it any more. ${whyText(again.reason)}`, told: `Denied after approval: ${again.reason}.` })
-  journal({ tool: a.tool, input, decision: 'approved', why: 'user' })
+  // the limits bind Kastrel. Numbers the user chose only have to be ones the engine takes, and the card stays to fix them.
+  const bad = mine && refusal(asTicket(mine))
+  if (bad) return approval.set({ ...a, problem: reasonText(bad) })
+  journal({ tool: a.tool, input, decision: 'approved', why: mine ? 'user_changed_it' : 'user' })
   // off the screen before it starts: a second tap must not start it twice, and nothing may answer for it
   const done = waiting
   waiting = null
   approval.set(null)
   let o: Outcome
   try {
-    const going = a.go()
+    const going = a.go(a.order)
     if (going instanceof Promise) doing.set('Waiting for your wallet')
     o = await going
   } catch (e) {
@@ -224,12 +236,40 @@ export async function answerApproval(yes: boolean) {
     o = { ok: false, text: 'That did not work, and I cannot tell how far it got. Check before you try again.', told: 'It broke off halfway, and it is not known how far it got. The app told the user to check first.' }
   }
   // said here and not by the asker: real money may have moved after the user stopped listening
-  if (o.ok) row('act', o.text)
+  if (o.ok) {
+    row('act', o.text)
+    if (mine) o = { ...o, told: `${o.text} The user changed your numbers first: ${lineOf(mine)}.` }
+  }
   else if (a.tool === 'wallet_swap') {
     row('say', o.text)
     o = { ...o, told: o.told ?? `It did not happen. The app already told the user why: ${o.text}` }
   }
   done?.(o)
+}
+
+const changedOrder = (a: Approval) => (a.order && a.form && isChanged(a.form, a.input as OrderInput) ? a.order : undefined)
+
+function putForm(a: Approval, form: PlanForm) {
+  const o = planOf(a.input as OrderInput, form)
+  approval.set({ ...a, form, ...(typeof o === 'string' ? { problem: o } : { order: o, problem: undefined }) })
+}
+
+/** The ticket is set up for the very trade on the card, so both show one plan. */
+const inTicket = (o: OrderInput, market: string, t: TicketForm) => o.market === market && o.side === t.side && o.type === t.type
+
+/** A number changed on the card. */
+export function editPlan(change: Partial<PlanForm>) {
+  const a = approval.get()
+  if (!a?.order || !a.form) return
+  putForm(a, { ...a.form, ...change })
+  if (inTicket(a.order, marketId(view.get().coin), ticket.get())) ticket.update(t => ({ ...t, ...change }))
+}
+
+/** A number changed in the ticket. */
+export function followTicket(market: string, t: TicketForm) {
+  const a = approval.get()
+  if (!a?.order || !inTicket(a.order, market, t)) return
+  putForm(a, { margin: t.margin, leverage: t.leverage, price: t.type === 'market' ? '' : t.price, sl: t.sl, tp: t.tp })
 }
 
 /** The plan is already in the ticket, so an order sent from there settles it: approving it as well would open it twice. */
@@ -258,13 +298,54 @@ export async function buildOrder(o: OrderInput, here: () => boolean): Promise<st
     ['order.sl', { sl: String(o.stop_loss) }], ['order.tp', { tp: o.take_profit === undefined ? '' : String(o.take_profit) }],
   ]
   view.update(v => (marketId(v.coin) === o.market ? v : { ...v, coin: o.market.replace('-PERP', '') as Coin }))
+  await typeIn(fields, here)
+  return null
+}
+
+async function typeIn(fields: [string, Partial<TicketForm>][], here: () => boolean) {
   for (const [field, change] of fields) {
     cursor.set({ target: field })
     await wait(340)
-    if (!here()) return null
+    if (!here()) return
     ticket.update(t => ({ ...t, ...change }))
   }
-  return null
+}
+
+/** The most margin a suggestion may use: what the user allows, and what the account has with room for the fee. */
+const marginLeft = () => Math.min(limits.get().maxMarginPerTrade, Math.floor(account.get().balance * 0.95))
+
+/** Fills in a stop and a size for the side the user picked in the ticket. Returns what it did, or why it did not. */
+export async function suggestTicket(): Promise<string> {
+  const l = limits.get()
+  if (l.killSwitch) return 'I am stopped. Turn me back on first.'
+  if (l.level < 2) return 'I may not fill in orders right now. You can allow it under Help.'
+  if (approval.get()) return 'My plan is still waiting for you. Its numbers are yours to change.'
+  if (busy.get()) return 'One moment, I am still on the last one.'
+  const v = view.get()
+  const t = ticket.get()
+  const market = BIG_CAPS[v.coin]
+  if (now.key !== keyOf(v) || !now.candles.length) return 'The candles are still loading. Try again in a moment.'
+  const entry = t.type === 'market' ? markOf(market.id) : Number(decimal(t.price) ?? 0)
+  if (!entry) return t.type === 'market' ? reasonText('no_price') : 'Write the price of the order first.'
+  const equity = equityNow()
+  if (equity === null) return reasonText('no_price')
+  const s = suggestTrade({
+    market, barMs: INTERVAL_MS[v.interval], candles: now.candles, now: Date.now(), side: t.side, entry, stop: Number(decimal(t.sl) ?? 0) || undefined,
+    equity, maxMargin: marginLeft(), maxLeverage: l.maxLeverage,
+  })
+  if (!('margin' in s)) return s.why
+  const turn = startTurn()
+  try {
+    await typeIn([
+      ['order.margin', { margin: String(s.margin) }], ['order.leverage', { leverage: String(s.leverage) }], ['order.sl', { sl: String(s.stop) }],
+      ...(t.tp.trim() ? [] : [['order.tp', { tp: String(s.target) }] as [string, Partial<TicketForm>]]),
+    ], () => turn.here() && view.get().coin === v.coin)
+    if (!turn.here()) return ''
+    row('act', `Filled in a size for your ${t.side} on ${market.id}. ${s.why}`)
+    return s.why
+  } finally {
+    turn.end()
+  }
 }
 
 export function placeForAgent(o: OrderInput): Outcome {
@@ -281,7 +362,7 @@ async function propose(o: OrderInput, d: Decision, here: () => boolean) {
   if (bad) return void row('say', `There was a setup here, but price has moved past it. ${bad} So no order from me.`)
   row('act', `Built an order and stopped for you: ${lineOf(o)}`)
   // the read ends here; the card stays until it is answered
-  void askUser({ tool: 'propose_order', input: o, order: o, title: '', text: o.thesis, reason: d.kind === 'ask' ? d.reason : 'needs_approval', go: () => placeForAgent(o) })
+  void askUser({ tool: 'propose_order', input: o, order: o, title: '', text: o.thesis, reason: d.kind === 'ask' ? d.reason : 'needs_approval', go: mine => placeForAgent(mine ?? o) })
     .then(r => { if (!r.ok && r.text) row('say', r.text) })
 }
 
@@ -326,7 +407,7 @@ export const readNow = () => play(v => {
   return readChart({
     market: BIG_CAPS[v.coin], interval: v.interval, barMs: INTERVAL_MS[v.interval], candles: now.candles, rates,
     events: calendar.get().events, now: Date.now(), price: markOf(marketId(v.coin)), equity: equityNow() ?? account.get().balance,
-    maxMargin: l.maxMarginPerTrade, maxLeverage: l.maxLeverage,
+    maxMargin: marginLeft(), maxLeverage: l.maxLeverage,
   })
 }, () => {
   if (calendar.get().state === 'error') row('say', 'The economic calendar did not load, so I cannot see whether news is near. Check it yourself before trading.')

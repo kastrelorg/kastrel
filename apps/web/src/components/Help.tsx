@@ -5,6 +5,7 @@ import { ask } from '../lib/ask.ts'
 import { useSignal } from '../lib/signal.ts'
 import { EXAMPLES, MAY, WORDS } from '../lib/words.ts'
 import { Icon } from './icons.tsx'
+import { LimitFields } from './LimitFields.tsx'
 
 /** Everything a newcomer may wonder about, behind one button, so the chat itself stays a chat. */
 export function Help() {
@@ -17,7 +18,7 @@ export function Help() {
       <ol>
         <li>Ask anything about the chart in your own words, in any language. Or tap <b>Read this chart</b> for a quick read with levels and notes.</li>
         <li>Tap a note to see what would prove it wrong.</li>
-        <li>If it finds a setup, it fills in an order for you. Nothing is placed or changed until you approve.</li>
+        <li>If it finds a setup, it fills in an order for you. Change the size, the leverage or the stop as you like. Nothing is placed until you approve.</li>
       </ol>
 
       <h3>Try asking</h3>
@@ -29,6 +30,9 @@ export function Help() {
           <button key={x.name} role="radio" aria-checked={l.level === i} onClick={() => setLimits({ level: i as Level })}><i /><span><b>{x.name}</b>{x.does}</span></button>
         ))}
       </div>
+
+      <h3>Its limits</h3>
+      <LimitFields />
 
       <h3>Words on the chart</h3>
       <dl>{WORDS.map(w => <div key={w.name}><dt>{w.name}</dt><dd>{w.text}</dd></div>)}</dl>

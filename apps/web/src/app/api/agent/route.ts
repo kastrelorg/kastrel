@@ -1,4 +1,4 @@
-import { begin, connect, costOf, DEFAULT_LIMITS, lengthOf, mostOf, resume, setup, troubleOf, WEB_PROMPT, WEB_TOOLS, type Deps, type Session, type TurnState } from '@kastrel/agent'
+import { begin, connect, costOf, DEFAULT_LIMITS, lengthOf, mostOf, resume, setup, troubleOf, userLimits, WEB_PROMPT, WEB_TOOLS, type Deps, type Session, type TurnState } from '@kastrel/agent'
 import { MAX_QUESTION, MAX_RESULT, MAX_RESULTS, type ChatAnswer, type ChatEvent, type ChatRequest, type ChatTrouble } from '../../../lib/chat-wire.ts'
 import { duration } from '../../../lib/format.ts'
 import { makeBudget } from '../../../lib/server/budget.ts'
@@ -56,6 +56,7 @@ function parse(raw: string): ChatRequest | null {
   if (!b || typeof b !== 'object') return null
   if (!COINS.includes(b.coin) || !INTERVALS.includes(b.interval) || !Number.isInteger(b.level) || b.level < 0 || b.level > TOP_LEVEL) return null
   if (b.session !== undefined && typeof b.session !== 'string') return null
+  if (b.limits !== undefined && !userLimits(b.limits)) return null
   const asks = typeof b.text === 'string' && b.text.trim().length > 0 && b.text.length <= MAX_QUESTION
   const answers = Array.isArray(b.answers) && b.answers.length > 0 && b.answers.length <= 40 && b.answers.every(a => a && typeof a.id === 'string')
   return asks !== answers ? b : null
@@ -63,10 +64,10 @@ function parse(raw: string): ChatRequest | null {
 
 /** The operator's own words to Claude, made here from checked values: nothing the visitor typed gets in. */
 async function stateOf(b: ChatRequest): Promise<TurnState> {
-  const l = DEFAULT_LIMITS
+  const l = userLimits(b.limits) ?? DEFAULT_LIMITS
   const state: TurnState = {
     level: b.level, market: `${b.coin}-PERP`, interval: b.interval,
-    limits: `up to ${l.maxLeverage}x leverage, $${l.maxMarginPerTrade} margin per trade and ${l.maxOpenPositions} open positions; no new orders after losing $${l.dailyLossStop} in a day; the user approves every order`,
+    limits: `up to ${l.maxLeverage}x leverage, $${l.maxMarginPerTrade} margin per trade and ${l.maxOpenPositions} open positions; no new orders after losing $${l.dailyLossStop} in a day; the user approves every order and can change its numbers first`,
   }
   try {
     const now = Date.now()

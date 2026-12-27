@@ -1,6 +1,6 @@
 import type { Level, ToolDef } from './tools.ts'
 
-/** The user picks the level and the stop button, the numbers are fixed for now. The model only ever reads them. */
+/** All of it is the user's: the level, the stop button and the numbers. The model only ever reads them. */
 export interface Limits {
   level: Level
   killSwitch: boolean
@@ -23,6 +23,28 @@ export const DEFAULT_LIMITS: Limits = {
   maxOpenPositions: 3,
   dailyLossStop: 1000,
   minConfidence: 0.7,
+}
+
+/** The numbers the user sets for the agent. DEFAULT_LIMITS holds what we suggest. */
+export type UserLimits = Pick<Limits, 'maxLeverage' | 'maxMarginPerTrade' | 'maxOpenPositions' | 'dailyLossStop'>
+
+/** Whole numbers, from and up to. The upper ends are what the paper engine allows anyone. */
+export const LIMIT_RANGE: Record<keyof UserLimits, readonly [least: number, most: number]> = {
+  maxLeverage: [1, 2000],
+  maxMarginPerTrade: [10, 100_000],
+  maxOpenPositions: [1, 20],
+  dailyLossStop: [10, 100_000],
+}
+export const LIMIT_NAMES = Object.keys(LIMIT_RANGE) as (keyof UserLimits)[]
+
+export const inRange = (name: keyof UserLimits, x: unknown): x is number =>
+  Number.isInteger(x) && (x as number) >= LIMIT_RANGE[name][0] && (x as number) <= LIMIT_RANGE[name][1]
+
+/** Limits that come from outside, all four or nothing. Anything else in there is left behind. */
+export function userLimits(x: unknown): UserLimits | null {
+  if (!x || typeof x !== 'object') return null
+  const all = LIMIT_NAMES.map(name => [name, (x as Record<string, unknown>)[name]] as const)
+  return all.every(([name, value]) => inRange(name, value)) ? (Object.fromEntries(all) as unknown as UserLimits) : null
 }
 
 export interface AccountView {

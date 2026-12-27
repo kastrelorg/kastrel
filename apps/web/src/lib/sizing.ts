@@ -1,4 +1,4 @@
-import { pnl, tierFor, type Market, type Position, type Side } from '@kastrel/paper-engine'
+import { liquidationPrice, pnl, tierFor, type Market, type Position, type Side } from '@kastrel/paper-engine'
 
 /*
  * How big a trade should be, from what it may cost. The size comes from the distance to the stop;
@@ -37,6 +37,25 @@ export function marginForRisk(m: Market, p: Omit<Plan, 'margin'>, risk: number, 
   const margin = Math.floor(Math.min(wanted, bySize, byBalance) * 100) / 100
   if (margin * p.leverage < m.minNotional) return { problem: 'too_small' }
   return { margin, ...(wanted > Math.min(bySize, byBalance) && { limit: bySize < byBalance ? 'size' as const : 'balance' as const }) }
+}
+
+/**
+ * The size at which a hit on the stop costs `risk` before fees, on the lowest leverage that reaches it
+ * with `maxMargin`. When a limit bites first it is the biggest size that fits. Liquidation always stays
+ * clear of the stop.
+ */
+export function sizeFor(m: Market, a: { side: Side; entry: number; stop: number; risk: number; maxMargin: number; maxLeverage: number }): { margin: number; leverage: number; wanted: number } | undefined {
+  const away = Math.abs(a.entry - a.stop)
+  const wanted = (a.risk * a.entry) / away
+  let size = 0
+  let at = 1
+  for (let leverage = 1; leverage <= Math.min(a.maxLeverage, m.maxLeverage); leverage++) {
+    if (Math.abs(a.entry - liquidationPrice(a.side, a.entry, leverage / a.entry, 1, leverage)) < 1.1 * away) break
+    const most = Math.min(wanted, a.maxMargin * leverage, tierFor(m, leverage)?.maxNotional ?? 0)
+    if (most > size) [size, at] = [most, leverage]
+  }
+  const margin = Math.floor(size / at)
+  return margin * at >= m.minNotional ? { margin, leverage: at, wanted } : undefined
 }
 
 /** What closing all of an open position at `exit` would leave, with everything it already paid. */

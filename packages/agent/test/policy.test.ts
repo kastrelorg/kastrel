@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { authorize, DEFAULT_LIMITS, type AccountView, type Limits } from '../src/policy.ts'
+import { authorize, DEFAULT_LIMITS, LIMIT_RANGE, userLimits, type AccountView, type Limits } from '../src/policy.ts'
 import { toolByName } from '../src/tools.ts'
 
 const t = (name: string) => toolByName.get(name)!
@@ -48,6 +48,14 @@ test('near a high-impact release even level 3 waits for a tap, and closing does 
 
 test('the user can raise leverage limits up to the market cap', () => {
   assert.deepEqual(authorize(t('propose_order'), { ...order, leverage: 2000 }, at(3, { maxLeverage: 2000 }), view), { kind: 'allow' })
+})
+
+test('limits from outside are taken whole and in range, or not at all', () => {
+  const mine = { maxLeverage: 50, maxMarginPerTrade: 2000, maxOpenPositions: 5, dailyLossStop: 300 }
+  assert.deepEqual(userLimits({ ...mine, level: 3, markets: ['DOGE-PERP'] }), mine, 'nothing else comes along')
+  for (const bad of [null, 'x', [], {}, { ...mine, maxLeverage: undefined }, { ...mine, maxLeverage: 2001 }, { ...mine, maxLeverage: 0 }, { ...mine, maxMarginPerTrade: 99.5 }, { ...mine, dailyLossStop: '300' }, { ...mine, dailyLossStop: NaN }, { ...mine, maxOpenPositions: Infinity }]) assert.equal(userLimits(bad), null, JSON.stringify(bad))
+  assert.ok(userLimits(DEFAULT_LIMITS), 'what we suggest is itself allowed')
+  assert.equal(userLimits(Object.fromEntries(Object.entries(LIMIT_RANGE).map(([k, r]) => [k, r[1]])))?.maxLeverage, 2000)
 })
 
 test('closing still works after the daily loss stop', () => {

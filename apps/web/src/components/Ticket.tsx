@@ -2,13 +2,14 @@
 import { useState } from 'react'
 import { BIG_CAPS, liquidationPrice, tierFor, worstOf } from '@kastrel/paper-engine'
 import { access, account, equityNow, openPosition, placeOrder, say } from '../lib/account.ts'
-import { placedByHand } from '../lib/agent.ts'
+import { followTicket, limits, placedByHand, suggestTicket } from '../lib/agent.ts'
 import { decimal } from '../lib/amount.ts'
 import { num, price, reasonText, signedUsd, usd } from '../lib/format.ts'
 import { ctxs } from '../lib/live.ts'
 import { marginForRisk, outcome } from '../lib/sizing.ts'
 import { useSignal } from '../lib/signal.ts'
 import { ticket, view, type TicketForm } from '../lib/view.ts'
+import { Logo } from './icons.tsx'
 
 const MAX = 2000
 /** shares of equity a stop may cost, as buttons */
@@ -30,11 +31,15 @@ export function Ticket() {
   const ctx = useSignal(ctxs[coin])
   const s = useSignal(account)
   const who = useSignal(access)
+  const { killSwitch } = useSignal(limits)
   const [error, setError] = useState('')
+  const [tip, setTip] = useState('')
   const market = BIG_CAPS[coin]
   const set = (c: Partial<TicketForm>) => {
     setError('')
+    setTip('')
     ticket.update(x => ({ ...x, ...c }))
+    followTicket(market.id, ticket.get())
   }
 
   const margin = read(t.margin) ?? 0
@@ -68,6 +73,7 @@ export function Ticket() {
     const r = t.type === 'market' ? openPosition(req) : placeOrder({ ...req, kind: t.type, trigger: trigger ?? 0 })
     if (!r.ok) return setError(reasonText(r.reason))
     setError('')
+    setTip('')
     placedByHand(market.id)
     say(t.type === 'market' ? `Opened ${t.side} ${market.id}` : `Placed a ${t.type} order at ${px(trigger!)}`)
   }
@@ -106,6 +112,8 @@ export function Ticket() {
         <span>Risk</span>
         {RISKS.map(r => <button key={r} className="mini" disabled={!stopSet} onClick={() => risk(r)}>{num(r * 100, r < 0.005 ? 2 : r < 0.01 ? 1 : 0)}%</button>)}
       </div>
+      <button className="suggest" disabled={killSwitch || who !== 'ready'} title="Kastrel fills in a stop and a size for the side you picked. You can change all of it." onClick={() => { setTip(''); void suggestTicket().then(setTip) }}><Logo size={15} />Suggest a size and stop</button>
+      {tip && <p className="hint">{tip}</p>}
 
       <dl className="sum">
         <div><dt>Size</dt><dd className={cap !== undefined && notional > cap ? 'down' : ''}>{usd(notional, 0)}{cap !== undefined && <span className="mute"> of {usd(cap, 0)}</span>}</dd></div>

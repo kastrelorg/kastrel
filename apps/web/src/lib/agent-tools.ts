@@ -253,7 +253,7 @@ async function change(name: string, input: Record<string, unknown>, ask: string 
     const bad = await buildOrder(o, here)
     if (bad) return { ok: false, text: `The app would refuse this order: ${bad}` }
     if (!here()) return { ok: false, text: 'The user stopped this.' }
-    return ask === null ? placeForAgent(o) : askUser({ tool: name, input: o, order: o, title: '', text: o.thesis, reason: ask, go: () => placeForAgent(o) })
+    return ask === null ? placeForAgent(o) : askUser({ tool: name, input: o, order: o, title: '', text: o.thesis, reason: ask, go: mine => placeForAgent(mine ?? o) })
   }
   if (name === 'wallet_swap') return offerSwap(input)
   const why = input.reason as string

@@ -1,3 +1,4 @@
+import { userLimits } from '@kastrel/agent/policy'
 import { toolByName } from '@kastrel/agent/tools'
 import { DOING, runTool } from './agent-tools.ts'
 import { appendTo, cursor, doing, limits, row, startTurn } from './agent.ts'
@@ -39,7 +40,8 @@ async function* lines(res: Response): AsyncGenerator<ChatEvent> {
 
 async function post(body: Pick<ChatRequest, 'text' | 'answers'>, signal: AbortSignal): Promise<Response> {
   const { coin, interval } = view.get()
-  const req: ChatRequest = { ...body, session, coin, interval, level: limits.get().level }
+  const l = limits.get()
+  const req: ChatRequest = { ...body, session, coin, interval, level: l.level, limits: userLimits(l) ?? undefined }
   const res = await fetch('/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(req), signal })
   if (res.ok && res.body) return res
   const code = await res.json().then((x: { code?: ChatTrouble }) => x.code, () => undefined)

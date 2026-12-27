@@ -1,6 +1,7 @@
 import { adx, detectStructure, ema, fibPrice, givenBack, highImpactNear, lastLeg, rsi, type Candle, type EconEvent, type Interval, type Level } from '@kastrel/market'
-import { tierFor, type Market } from '@kastrel/paper-engine'
-import { duration, price } from './format.ts'
+import type { Market } from '@kastrel/paper-engine'
+import { decimalsOf, duration, price, usd } from './format.ts'
+import { outcome, sizeFor } from './sizing.ts'
 
 /*
  * The rule-based read: what Kastrel can say about a chart from packages/market alone, without a
@@ -49,6 +50,8 @@ export interface ReadArgs {
 }
 
 export const MIN_CANDLES = 60
+/** the share of equity a stop may cost in anything Kastrel sizes by rule */
+const RISK = 0.005
 const sec = (ms: number) => Math.floor(ms / 1000)
 const tidy = (x: number) => +x.toPrecision(7)
 
@@ -194,16 +197,50 @@ function propose(a: ReadArgs, entry: number, atr: number, f: { long: boolean; le
   const risk = f.long ? entry - stop : stop - entry
   // closer than half a candle is noise, and past the stop there is no trade left
   if (risk < 0.5 * atr || risk > 3 * atr) return undefined
-  const wanted = (a.equity * 0.005) / (risk / entry)
-  const notional = Math.min(wanted, a.maxMargin * a.maxLeverage, tierFor(a.market, a.maxLeverage)?.maxNotional ?? 0)
-  if (notional < 100) return undefined
-  const leverage = Math.max(1, Math.min(a.maxLeverage, Math.ceil(notional / a.maxMargin)))
+  const side = f.long ? 'long' : 'short'
+  const size = sizeFor(a.market, { side, entry, stop, risk: a.equity * RISK, maxMargin: a.maxMargin, maxLeverage: a.maxLeverage })
+  if (!size || size.margin * size.leverage < 100) return undefined
   return {
-    market: a.market.id, side: f.long ? 'long' : 'short', type: 'market',
-    margin: Math.floor(notional / leverage), leverage,
+    market: a.market.id, side, type: 'market', margin: size.margin, leverage: size.leverage,
     stop_loss: tidy(stop), take_profit: tidy(f.long ? entry + 2 * risk : entry - 2 * risk),
     confidence: +r.winRate.toFixed(2),
     thesis: `${f.name} retest at ${price(a.market.id, f.level)}. Wrong past ${price(a.market.id, stop)}. My confidence is only the base rate from ${r.n} past cases, so this is a coin flip with a plan, not an edge.`,
+  }
+}
+
+export interface SizeArgs extends Pick<ReadArgs, 'market' | 'barMs' | 'candles' | 'now' | 'equity' | 'maxMargin' | 'maxLeverage'> {
+  side: 'long' | 'short'
+  entry: number
+  /** the user's own stop, kept when it is on the right side of the entry */
+  stop?: number
+}
+export type Suggested = { margin: number; leverage: number; stop: number; target: number; why: string } | { why: string }
+
+/** A stop and a size for a trade the user picked. It says nothing about whether the trade is a good one. */
+export function suggestTrade(a: SizeArgs): Suggested {
+  const c = a.candles.filter(k => k.t + a.barMs <= a.now).slice(-500)
+  if (c.length < MIN_CANDLES) return { why: `Only ${c.length} closed candles here. I need ${MIN_CANDLES} to find a place for the stop.` }
+  const { swings, atr } = detectStructure(c)
+  const long = a.side === 'long'
+  const px = (x: number) => price(a.market.id, x)
+  const below = (x: number) => (long ? a.entry - x : x - a.entry)
+  const past = (from: number, by: number) => +(long ? from - by : from + by).toFixed(decimalsOf(a.market.id))
+
+  const kept = a.stop !== undefined && below(a.stop) > 0 ? a.stop : undefined
+  const swing = kept ? undefined : swings.filter(w => w.kind === (long ? 'low' : 'high') && below(w.price) > 0 && below(w.price) <= 2.5 * atr).at(-1)
+  const stop = kept ?? (swing ? past(swing.price, 0.5 * atr) : past(a.entry, 1.5 * atr))
+  const place = kept ? `I kept your stop at ${px(stop)}.`
+    : swing ? `Stop at ${px(stop)}, half an average candle past the last ${long ? 'dip' : 'peak'} at ${px(swing.price)}.`
+    : `No recent ${long ? 'dip' : 'peak'} is close enough, so the stop is one and a half average candles away, at ${px(stop)}.`
+
+  const size = sizeFor(a.market, { ...a, stop, risk: a.equity * RISK })
+  if (!size) return { why: `${place} There is no size that fits it inside my limits.` }
+  const { margin, leverage } = size
+  const loss = outcome(a.market, { side: a.side, entry: a.entry, margin, leverage, stop }).atStop
+  const small = margin * leverage < 0.95 * size.wanted
+  return {
+    margin, leverage, stop, target: past(a.entry, -2 * below(stop)),
+    why: `${place} ${usd(margin, 0)} at ${leverage}x${loss === null ? '' : ` loses about ${usd(-loss, 0)} there`}.${small ? ' My limits keep it that small.' : ''} This is a size, not a reason to trade.`,
   }
 }
 

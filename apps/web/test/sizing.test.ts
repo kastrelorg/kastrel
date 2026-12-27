@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BIG_CAPS, close, newState, open, type Position } from '@kastrel/paper-engine'
-import { breakEven, marginForRisk, netAt, outcome } from '../src/lib/sizing.ts'
+import { BIG_CAPS, close, liquidationPrice, newState, open, tierFor, type Position } from '@kastrel/paper-engine'
+import { breakEven, marginForRisk, netAt, outcome, sizeFor } from '../src/lib/sizing.ts'
 import { byDay, monthGrid } from '../src/lib/my-stats.ts'
 import type { ClosedTrade } from '../src/lib/ledger.ts'
 
@@ -54,6 +54,28 @@ test('sizing from risk loses that much at the stop, and says when a limit came f
   assert.ok('margin' in poor && poor.limit === 'balance' && poor.margin * (1 + 10 * m.takerFee) <= 1000)
   const big = marginForRisk(m, plan, 50_000, 1e6)
   assert.ok('margin' in big && big.limit === 'size' && big.margin * 10 <= 250_000)
+})
+
+test('a size from risk takes the lowest leverage that reaches it, and never one the stop does not survive', () => {
+  const a = { side: 'long' as const, entry: 100, stop: 98, risk: 500, maxMargin: 5000, maxLeverage: 20 }
+  // $500 over 2% is $25,000, which $5,000 reaches at 5x
+  assert.deepEqual(sizeFor(m, a), { margin: 5000, leverage: 5, wanted: 25_000 })
+  // the user allows less: as much as fits
+  assert.deepEqual(sizeFor(m, { ...a, maxMargin: 500 }), { margin: 500, leverage: 20, wanted: 25_000 })
+  assert.deepEqual(sizeFor(m, { ...a, maxMargin: 500, maxLeverage: 3 }), { margin: 500, leverage: 3, wanted: 25_000 })
+  // allowing 2000x must not make the size smaller, or put liquidation before the stop
+  for (const side of ['long', 'short'] as const) for (const maxMargin of [10, 50, 500, 20_000]) for (const away of [0.05, 0.3, 2, 30]) {
+    const stop = side === 'long' ? 100 - away : 100 + away
+    const low = sizeFor(m, { ...a, side, stop, maxMargin })
+    const high = sizeFor(m, { ...a, side, stop, maxMargin, maxLeverage: 2000 })
+    assert.ok(high && (!low || high.margin * high.leverage >= low.margin * low.leverage - 20), `${side} ${maxMargin} ${away}`)
+    const { margin, leverage } = high
+    const liq = liquidationPrice(side, 100, (margin * leverage) / 100, margin, leverage)
+    assert.ok(side === 'long' ? liq < stop : liq > stop, 'the stop comes first')
+    assert.ok(margin <= maxMargin && margin * leverage <= tierFor(m, leverage)!.maxNotional)
+    assert.ok(-outcome(m, { side, entry: 100, margin, leverage, stop }).atStop! < 500 + 0.0011 * margin * leverage, 'the fee is all that comes on top')
+  }
+  assert.equal(sizeFor(m, { ...a, maxMargin: 0 }), undefined)
 })
 
 test('days add up, and a month starts on the right weekday', () => {
