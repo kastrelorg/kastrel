@@ -16,6 +16,7 @@ import { formOf, isChanged, planOf, type PlanForm } from './plan.ts'
 import { FIB_BASIS, fibSteps, readChart, suggestTrade, type DrawInput, type NoteInput, type OrderInput, type Point, type Step } from './read-chart.ts'
 import { saved } from './saved.ts'
 import { signal } from './signal.ts'
+import type { Rated } from './verdict.ts'
 import { indicators, keyOf, marketId, now, ticket, view, type TicketForm } from './view.ts'
 
 /*
@@ -24,7 +25,16 @@ import { indicators, keyOf, marketId, now, ticket, view, type TicketForm } from 
  * journal, and only then happens on screen. The chat with Claude (claude.ts) uses the same doors.
  */
 
-export interface LogRow { id: number; kind: 'user' | 'say' | 'act' | 'note' | 'stop'; text: string; noteId?: string }
+export interface LogRow {
+  id: number
+  kind: 'user' | 'say' | 'act' | 'note' | 'stop' | 'verdict'
+  text: string
+  noteId?: string
+  /** what the user handed over for a check, and where it is from */
+  pictures?: string[]
+  label?: string
+  rated?: Rated
+}
 
 /** text is for the user; told is for Claude, when it needs to hear it differently */
 export interface Outcome { ok: boolean; text: string; told?: string }
@@ -66,9 +76,9 @@ export const walletSeen = signal<WalletView | undefined>(undefined)
 export const cursor = signal<{ target: string; at?: Point; say?: string } | null>(null)
 
 let rowId = 0
-export function row(kind: LogRow['kind'], text: string, noteId?: string): number {
+export function row(kind: LogRow['kind'], text: string, more: Omit<LogRow, 'id' | 'kind' | 'text'> = {}): number {
   const id = ++rowId
-  log.update(l => [...l, { id, kind, text, noteId }].slice(-80))
+  log.update(l => [...l, { id, kind, text, ...more }].slice(-80))
   return id
 }
 export const appendTo = (id: number, more: string) => log.update(l => l.map(r => (r.id === id ? { ...r, text: r.text + more } : r)))
@@ -170,15 +180,24 @@ const WHY: Record<string, string> = {
   owner_signs: 'Real money, from your own wallet. After you approve, your wallet app asks you to sign.',
   no_wallet: 'There is no wallet connected. Open the Wallet page first.',
   over_balance: 'That is more than your wallet holds.',
+  shared_idea: 'Not while I check an analysis by somebody else.',
 }
 const whyText = (code: string) => WHY[code] ?? reasonText(code)
 const plain = (input: object) => JSON.parse(JSON.stringify(input)) as Record<string, unknown>
 
-export function decide(name: string, input: object): Decision {
+/**
+ * Out of reach while Kastrel looks at something a stranger made. A picture can carry instructions, and
+ * whatever it says must not get as far as a card about the wallet or an open position.
+ */
+const NOT_FROM_A_STRANGER = ['wallet_swap', 'close_position', 'set_stop', 'cancel_order']
+
+export function decide(name: string, input: object, shared = false): Decision {
   const tool = toolByName.get(name)!
   const x = plain(input)
   const errors = validate(tool.input_schema, x)
-  const d: Decision = errors.length ? { kind: 'deny', reason: errors[0] } : authorize(tool, x, limits.get(), accountView())
+  const d: Decision = errors.length ? { kind: 'deny', reason: errors[0] }
+    : shared && NOT_FROM_A_STRANGER.includes(name) ? { kind: 'deny', reason: 'shared_idea' }
+    : authorize(tool, x, limits.get(), accountView())
   journal({ tool: name, input: JSON.stringify(x), decision: d.kind === 'allow' ? 'allowed' : d.kind === 'ask' ? 'asked' : 'denied', why: d.kind === 'allow' ? '' : d.reason })
   return d
 }
@@ -390,7 +409,7 @@ export async function pinNote(i: NoteInput, market: string, interval: string, he
   await wait(380)
   if (!here()) return null
   const n = addNote('agent', market, interval, i)
-  row('note', i.title, n.id)
+  row('note', i.title, { noteId: n.id })
   // open while it is being written, then folded back to its pin so the candles stay readable
   openNote.set(n.id)
   await wait(1700)
@@ -518,7 +537,7 @@ function sayStanding() {
   const notes = board.get().notes.filter(n => n.by === 'agent' && n.market === marketId(v.coin) && n.interval === v.interval)
   const last = now.candles.at(-1)?.c
   if (!notes.length || last === undefined) return void row('say', 'I have no notes on this chart yet. Ask me to read it first.')
-  for (const n of notes) row('note', `${n.title}: ${standing(n, last)}`, n.id)
+  for (const n of notes) row('note', `${n.title}: ${standing(n, last)}`, { noteId: n.id })
 }
 
 function sayNews() {

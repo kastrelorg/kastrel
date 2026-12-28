@@ -1,3 +1,5 @@
+import type { VERDICTS } from '@kastrel/agent/tools'
+
 /** The words that show up on the chart and the ticket, for someone who has never traded. */
 export const WORDS: { name: string; match: RegExp; text: string }[] = [
   { name: 'BOS', match: /\bbos\b|break of structure/, text: 'Break of structure. Price closed past its last peak or dip, in the direction it was already going.' },
@@ -18,6 +20,9 @@ export const MAY = [
   { name: 'Draw', does: 'Also marks levels and pins notes on your chart.', line: 'Draws, but never builds orders.' },
   { name: 'Suggest orders', does: 'Also fills in an order. You approve every single one.', line: 'Asks you before every order.' },
 ]
+
+/** What Kastrel can say about somebody else's analysis. */
+export const VERDICT_NAME: Record<(typeof VERDICTS)[number], string> = { holds: 'Holds up', partly: 'Holds up in part', fails: 'Does not hold up', too_late: 'Too late' }
 
 /** Offered in Help and in the docs. Most go to Claude; the short ones are done by rule. */
 export const EXAMPLES = ['Is this a good place to go long?', 'What would prove you wrong?', 'Which side are the big accounts on?', 'Which news is coming?', 'Tell me when BTC moves 2%', 'Review my last trade', 'Draw a fib', 'Show RSI']

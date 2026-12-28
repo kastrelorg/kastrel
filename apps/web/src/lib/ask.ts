@@ -1,6 +1,8 @@
 import { access } from './account.ts'
 import { answer, helpOpen, limits, row, stopRun } from './agent.ts'
 import { commandOf, understand } from './chat.ts'
+import { askWithLink } from './idea.ts'
+import { sourceOf } from './idea-link.ts'
 
 /*
  * Where a typed line goes. Plain commands such as "show RSI" are done by rule: at once, and for free.
@@ -15,6 +17,8 @@ export async function ask(line: string) {
   const command = commandOf(text)
   if (command?.kind === 'help') return helpOpen.set(true)
   helpOpen.set(false)
+  const link = sourceOf(text)
+  if (link && link.found.from !== 'unusable') return askWithLink(link.found.link, link.rest)
   // a new line replaces whatever was still going on, an open order card included
   stopRun()
   row('user', text)

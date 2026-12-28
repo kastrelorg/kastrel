@@ -6,13 +6,14 @@ import rates from '../../../../docs/backtest/base-rates.json'
 import evidence from '../../../../docs/backtest/filter-evidence.json'
 import { account, cancelOrder, closePosition, equityNow, markOf, setStops, type Result } from './account.ts'
 import { addAlert } from './alerts.ts'
-import { askUser, buildOrder, cursor, decide, drawMark, limits, pinNote, placeForAgent, wait, walletSeen, type Outcome } from './agent.ts'
+import { askUser, buildOrder, cursor, decide, drawMark, limits, log, pinNote, placeForAgent, row, wait, walletSeen, type Outcome } from './agent.ts'
 import { INDICATORS, type IndicatorId } from './chart/indicators.ts'
 import { coinOf, price, reasonText } from './format.ts'
 import { calendar, ctxs, isCoin, rest, type Coin } from './live.ts'
 import { board, clearAgent, comment, openNote, removeItem } from './marks.ts'
 import { loadPositioning, type Positioning } from './positioning.ts'
 import type { DrawInput, NoteInput, OrderInput, Point } from './read-chart.ts'
+import { passed, type Rated, type Rating } from './verdict.ts'
 import { bottomTab, indicators, keyOf, marketId, now, ticket, view, type BottomTab, type TicketForm } from './view.ts'
 
 /*
@@ -30,6 +31,19 @@ const coin = (market: string): Coin => {
   return c
 }
 const round = (x: number) => +x.toPrecision(6)
+
+/** Every perpetual on Hyperliquid, for a look at a coin this app does not trade. */
+let perps: { at: number; all: Awaited<ReturnType<typeof rest.contexts>> } | null = null
+async function perp(market: string) {
+  if (!perps || Date.now() - perps.at > 30_000) perps = { at: Date.now(), all: await rest.contexts() }
+  const asked = coinOf(market)
+  const name = [...perps.all.keys()].find(n => n.toUpperCase() === asked.toUpperCase())
+  if (name) return { name, ...perps.all.get(name)! }
+  // small coins are quoted by the thousand there: a price read off another chart has to be multiplied
+  if (perps.all.has(`k${asked}`)) throw new Error(`Hyperliquid quotes ${asked} by the thousand. Ask for k${asked}-PERP; its prices are 1000 times those of one coin.`)
+  throw new Error(`${market} does not trade on Hyperliquid, so there are no prices for it here.`)
+}
+const nameOf = async (market: string): Promise<string> => (isCoin(coinOf(market)) ? coinOf(market) : (await perp(market)).name)
 
 let crowd: { at: number; data: Positioning } | null = null
 async function bigAccounts(market: string) {
@@ -125,19 +139,21 @@ async function offerSwap(input: Record<string, unknown>): Promise<Outcome> {
 
 const reads = makeServerTools({
   async candles(market, interval, limit) {
-    const key = keyOf({ coin: coin(market), interval })
+    const name = await nameOf(market)
+    const key = keyOf({ coin: name, interval })
     if (now.key === key && now.candles.length >= limit) return now.candles.slice(-limit)
-    return (await rest.candles(coin(market), interval, Date.now() - limit * INTERVAL_MS[interval])).slice(-limit)
+    return (await rest.candles(name, interval, Date.now() - limit * INTERVAL_MS[interval])).slice(-limit)
   },
   async book(market, depth) {
-    const b = await rest.book(coin(market))
+    const b = await rest.book(await nameOf(market))
     return { bids: b.bids.slice(0, depth), asks: b.asks.slice(0, depth) }
   },
   async stats(market) {
-    const c = ctxs[coin(market)].get()
+    const name = coinOf(market)
+    const c = isCoin(name) ? ctxs[name].get() : await perp(market)
     if (!c) throw new Error('no live price yet')
     return {
-      mark: c.mark, mid: c.mid, index: c.oracle, change24hPercent: +((c.mark / c.prevDay - 1) * 100).toFixed(2),
+      ...(!isCoin(name) && { note: 'Not traded in this app: you can describe it, not build an order for it.' }), mark: c.mark, ...('mid' in c && { mid: c.mid }), index: c.oracle, change24hPercent: +((c.mark / c.prevDay - 1) * 100).toFixed(2),
       fundingPerHourPercent: +(c.funding * 100).toFixed(5), minutesToFunding: 60 - new Date().getUTCMinutes(),
       openInterestUsd: Math.round(c.openInterest * c.mark), volume24hUsd: Math.round(c.dayVolume),
     }
@@ -161,8 +177,9 @@ const reads = makeServerTools({
   },
 })
 
-export async function runTool(name: string, input: Record<string, unknown>, here: () => boolean): Promise<ToolResult> {
-  const d = decide(name, input)
+/** shared: the turn is about an analysis by somebody else. */
+export async function runTool(name: string, input: Record<string, unknown>, here: () => boolean, shared = false): Promise<ToolResult> {
+  const d = decide(name, input, shared)
   if (d.kind === 'deny') return { output: `Denied: ${d.reason}.`, failed: true }
   try {
     const { runs } = toolByName.get(name)!
@@ -237,6 +254,14 @@ async function onScreen(name: string, input: Record<string, unknown>, here: () =
       if (here()) ticket.update(t => ({ ...t, [FIELD[field]]: value }))
       return 'ok'
     }
+    case 'rate_idea': {
+      const r = input as unknown as Rating
+      const c = isCoin(coinOf(r.market)) ? ctxs[coinOf(r.market) as Coin].get() : await perp(r.market).catch(e => void console.warn(e))
+      const rated: Rated = { ...r, price: c?.mark }
+      if (here()) row('verdict', r.reason, { rated })
+      const gone = passed(rated)
+      return { shown: true, price: c?.mark ?? 'unknown', ...(gone && { careful: `The card says that price is already past the ${gone} of the idea. Do not build an order on that level.` }) }
+    }
     default:
       throw new Error(`${name} is not something this app can show`)
   }
@@ -253,6 +278,7 @@ async function change(name: string, input: Record<string, unknown>, ask: string 
     const bad = await buildOrder(o, here)
     if (bad) return { ok: false, text: `The app would refuse this order: ${bad}` }
     if (!here()) return { ok: false, text: 'The user stopped this.' }
+    log.update(l => l.map(x => (x.rated?.market === o.market ? { ...x, rated: { ...x.rated, built: true } } : x)))
     return ask === null ? placeForAgent(o) : askUser({ tool: name, input: o, order: o, title: '', text: o.thesis, reason: ask, go: mine => placeForAgent(mine ?? o) })
   }
   if (name === 'wallet_swap') return offerSwap(input)
@@ -281,4 +307,5 @@ async function change(name: string, input: Record<string, unknown>, ask: string 
 export const DOING: Record<string, string> = {
   get_market: 'Checking the market', get_candles: 'Loading candles', get_orderbook: 'Reading the order book', detect_structure: 'Looking for structure', get_indicators: 'Checking the indicators',
   get_calendar: 'Checking the news', get_account: 'Looking at your account', get_wallet: 'Looking at your wallet', wallet_swap: 'Getting a price', get_positioning: 'Checking the big accounts', set_alert: 'Setting an alert', switch_view: 'Opening the chart', set_indicators: 'Changing the indicators',
+  rate_idea: 'Making up its mind',
 }

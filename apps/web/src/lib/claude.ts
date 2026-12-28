@@ -2,7 +2,7 @@ import { userLimits } from '@kastrel/agent/policy'
 import { toolByName } from '@kastrel/agent/tools'
 import { DOING, runTool } from './agent-tools.ts'
 import { appendTo, cursor, doing, limits, row, startTurn } from './agent.ts'
-import { MAX_RESULT, type ChatAnswer, type ChatEvent, type ChatRequest, type ChatTrouble } from './chat-wire.ts'
+import { MAX_RESULT, type ChatAnswer, type ChatEvent, type ChatRequest, type ChatTrouble, type SharedIdea } from './chat-wire.ts'
 import { view } from './view.ts'
 
 /*
@@ -38,7 +38,9 @@ async function* lines(res: Response): AsyncGenerator<ChatEvent> {
   if (rest) yield JSON.parse(rest) as ChatEvent
 }
 
-async function post(body: Pick<ChatRequest, 'text' | 'answers'>, signal: AbortSignal): Promise<Response> {
+type Said = Pick<ChatRequest, 'text' | 'answers' | 'idea'>
+
+async function post(body: Said, signal: AbortSignal): Promise<Response> {
   const { coin, interval } = view.get()
   const l = limits.get()
   const req: ChatRequest = { ...body, session, coin, interval, level: l.level, limits: userLimits(l) ?? undefined }
@@ -79,14 +81,14 @@ function writer(here: () => boolean) {
 const cut = (r: { output: unknown; failed?: boolean }): { output: unknown; failed?: boolean } =>
   JSON.stringify(r.output ?? null).length > MAX_RESULT ? { output: 'That was too long to send. Ask for less.', failed: true } : r
 
-async function runAll(calls: Call[], here: () => boolean): Promise<ChatAnswer[]> {
+async function runAll(calls: Call[], here: () => boolean, shared: boolean): Promise<ChatAnswer[]> {
   // reads do not wait for each other; what happens on screen goes one by one, so the user can follow it
   const isRead = (c: Call) => toolByName.get(c.name)?.runs === 'server'
-  const reads = new Map(calls.filter(isRead).map(c => [c.id, runTool(c.name, c.input, here)]))
+  const reads = new Map(calls.filter(isRead).map(c => [c.id, runTool(c.name, c.input, here, shared)]))
   const out: ChatAnswer[] = []
   for (const c of calls) {
     doing.set(DOING[c.name] ?? null)
-    const r = here() ? await (reads.get(c.id) ?? runTool(c.name, c.input, here)) : { output: 'The user stopped this.', failed: true }
+    const r = here() ? await (reads.get(c.id) ?? runTool(c.name, c.input, here, shared)) : { output: 'The user stopped this.', failed: true }
     out.push({ id: c.id, ...cut(r) })
   }
   return out
@@ -95,22 +97,23 @@ async function runAll(calls: Call[], here: () => boolean): Promise<ChatAnswer[]>
 /**
  * Answers one question. Returns why not when nothing could be answered at all, so the caller can fall
  * back to the rules. A failure halfway is said here instead: part of the answer is already on screen.
+ * With an analysis by somebody else it starts a new conversation: the pictures travel along with every step.
  */
-export async function chat(question: string): Promise<ChatTrouble | null> {
+export async function chat(question: string, idea?: SharedIdea): Promise<ChatTrouble | null> {
   const stop = new AbortController()
   const turn = startTurn(() => stop.abort())
   const { here } = turn
   const write = writer(here)
   let shown = false
-  if (startFresh) {
+  if (startFresh || idea) {
     session = undefined
     startFresh = false
-    row('act', 'That conversation got long, so I start a new one here. My notes are still on the chart.')
+    if (!idea) row('act', 'That conversation got long, so I start a new one here. My notes are still on the chart.')
   }
   try {
-    let body: Pick<ChatRequest, 'text' | 'answers'> = { text: question }
+    let body: Said = { text: question || undefined, idea }
     for (;;) {
-      doing.set('Thinking')
+      doing.set(body.idea ? 'Looking at it' : 'Thinking')
       const calls: Call[] = []
       let waiting = false
       let ended = false
@@ -140,7 +143,7 @@ export async function chat(question: string): Promise<ChatTrouble | null> {
       write.end()
       if (!ended) throw new Trouble('failed')
       if (!waiting) return null
-      const answers = await runAll(calls, here)
+      const answers = await runAll(calls, here, !!idea)
       cursor.set(null)
       if (!here()) return null
       shown = true

@@ -1,23 +1,46 @@
 'use client'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { answerApproval, approval, busy, doing, helpOpen, limits, log, readNow, setLimits, stopRun } from '../lib/agent.ts'
 import { ask } from '../lib/ask.ts'
 import { usd } from '../lib/format.ts'
 import { MAX_QUESTION } from '../lib/chat-wire.ts'
+import { addFiles, draft, openDraft } from '../lib/idea.ts'
 import { openNote } from '../lib/marks.ts'
 import { useSignal } from '../lib/signal.ts'
 import { MAY } from '../lib/words.ts'
 import { ChartTree } from './ChartTree.tsx'
 import { Help } from './Help.tsx'
+import { IdeaForm } from './IdeaForm.tsx'
 import { Icon, Logo } from './icons.tsx'
 import { OrderCard } from './OrderCard.tsx'
+import { VerdictCard } from './VerdictCard.tsx'
+
+const pictures = (d: DataTransfer | null) => [...(d?.files ?? [])].filter(f => f.type.startsWith('image/'))
 
 export function AgentPanel() {
   const l = useSignal(limits)
   const working = useSignal(busy)
   const help = useSignal(helpOpen)
+  const sharing = useSignal(draft) !== null
+  const [over, setOver] = useState(false)
+  useEffect(() => {
+    // a picture pasted anywhere in the app can only be meant for Kastrel
+    const onPaste = (e: ClipboardEvent) => {
+      const list = pictures(e.clipboardData)
+      if (!list.length) return
+      e.preventDefault()
+      void addFiles(list)
+    }
+    document.addEventListener('paste', onPaste)
+    return () => document.removeEventListener('paste', onPaste)
+  }, [])
+  const drag = {
+    onDragOver: (e: DragEvent) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } },
+    onDragLeave: (e: DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false) },
+    onDrop: (e: DragEvent) => { e.preventDefault(); setOver(false); void addFiles(pictures(e.dataTransfer)) },
+  }
   return (
-    <section className={`panel lit agent-panel ${l.killSwitch ? 'stopped' : ''}`} aria-label="Kastrel, the agent">
+    <section className={`panel lit agent-panel ${l.killSwitch ? 'stopped' : ''} ${over ? 'over' : ''}`} aria-label="Kastrel, the agent" {...drag}>
       <header>
         <Logo size={22} /><h2>Kastrel</h2><i className={`pulse ${working ? 'on' : ''}`} />
         <button className="kill" aria-pressed={l.killSwitch} title={l.killSwitch ? 'Turn Kastrel back on' : 'Stop Kastrel at once'} onClick={() => setLimits({ killSwitch: !l.killSwitch })}>{Icon.power}<span>{l.killSwitch ? 'Turn on' : 'Stop'}</span></button>
@@ -27,7 +50,12 @@ export function AgentPanel() {
       <div className="asks">
         {working
           ? <button className="btn" onClick={stopRun}>Stop</button>
-          : <button className="btn primary" disabled={l.killSwitch} onClick={() => { helpOpen.set(false); void readNow() }}>Read this chart</button>}
+          : sharing ? <IdeaForm stopped={l.killSwitch} /> : (
+            <>
+              <button className="btn primary" disabled={l.killSwitch} onClick={() => { helpOpen.set(false); void readNow() }}>Read this chart</button>
+              <button className="btn share-in" disabled={l.killSwitch} onClick={openDraft}>{Icon.picture}<span>Check a shared analysis<small>Picture, TradingView or X link</small></span></button>
+            </>
+          )}
         <Ask />
         <p className="may">{l.killSwitch ? 'Stopped. Your open positions are untouched.' : `${MAY[l.level].line}${l.level < 2 ? '' : ` Up to ${l.maxLeverage}x and ${usd(l.maxMarginPerTrade, 0)} a trade.`}`}{!help && !l.killSwitch && <button onClick={() => helpOpen.set(true)}>Change</button>}</p>
       </div>
@@ -48,9 +76,11 @@ function Ask() {
 function Log() {
   const rows = useSignal(log)
   const plan = useSignal(approval)
+  const working = useSignal(busy)
   const now = useSignal(doing)
   const list = useRef<HTMLDivElement>(null)
   const count = useRef(0)
+  const lastRated = rows.findLast(r => r.rated)?.id
   useEffect(() => {
     const el = list.current
     if (!el) return
@@ -64,6 +94,8 @@ function Log() {
       {!rows.length && <p className="empty">Ask me anything about this chart, or tap Read this chart. My notes land on it, each with the price that would prove it wrong.</p>}
       {rows.map(r => (r.noteId
         ? <button key={r.id} className="row note" onClick={() => openNote.set(r.noteId!)}>{Icon.note}<span>{r.text}</span></button>
+        : r.rated ? <VerdictCard key={r.id} r={r.rated} last={!working && !plan && r.id === lastRated} />
+        : r.pictures ? <figure key={r.id} className="row user given">{r.pictures.map((p, i) => <img key={i} src={p} alt="The chart you shared" />)}<figcaption>{r.text}<small>{r.label}</small></figcaption></figure>
         : <p key={r.id} className={`row ${r.kind}`}>{r.text}</p>))}
       {plan && (
         <div className="approve" role="group" aria-label="Waiting for you">

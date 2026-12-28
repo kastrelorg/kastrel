@@ -17,6 +17,7 @@ export function Help() {
       <h3>How it works</h3>
       <ol>
         <li>Ask anything about the chart in your own words, in any language. Or tap <b>Read this chart</b> for a quick read with levels and notes.</li>
+        <li>Saw an analysis somewhere? <b>Check a shared analysis</b> takes the picture, or a link to a TradingView idea or a post on X. Kastrel checks it against live prices and says whether it holds up.</li>
         <li>Tap a note to see what would prove it wrong.</li>
         <li>If it finds a setup, it fills in an order for you. Change the size, the leverage or the stop as you like. Nothing is placed until you approve.</li>
       </ol>
@@ -38,7 +39,7 @@ export function Help() {
       <dl>{WORDS.map(w => <div key={w.name}><dt>{w.name}</dt><dd>{w.text}</dd></div>)}</dl>
 
       <a className="btn full-docs" href="/docs" target="_blank" rel="noopener">Read the full docs</a>
-      <p className="fine">The chat runs on Claude by Anthropic. What you type goes there, together with what this chart and your practice account show.</p>
+      <p className="fine">The chat runs on Claude by Anthropic. What you type or share goes there, together with what this chart and your practice account show.</p>
     </div>
   )
 }

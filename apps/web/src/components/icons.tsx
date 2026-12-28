@@ -27,6 +27,7 @@ export const Icon = {
   star: svg(<path d="M9 2.6l1.9 4 4.4.6-3.2 3 .8 4.3L9 12.4l-3.9 2.1.8-4.3-3.2-3 4.4-.6z" />),
   help: svg(<><circle cx="9" cy="9" r="6.4" /><path d="M7 7.2a2 2 0 113 1.7c-.7.4-1 .8-1 1.5" /><path d="M9 12.6v.1" /></>),
   send: svg(<path d="M3 9h11M9.6 4.6L14 9l-4.4 4.4" />),
+  picture: svg(<><rect x="2.4" y="3.4" width="13.2" height="11.2" rx="1.8" /><path d="M2.6 12.2l3.6-3.6 2.8 2.6 3-3.4 3.4 3.6" /><circle cx="6" cy="6.6" r=".9" /></>),
   power: svg(<><path d="M9 2.6v5.8" /><path d="M5.2 4.8a5.6 5.6 0 107.6 0" /></>),
 }
 
