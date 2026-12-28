@@ -27,6 +27,7 @@ export const UI_TARGETS = [
 export const ORDER_FIELDS = UI_TARGETS.filter(t => t.startsWith('order.'))
 export const INDICATOR_IDS = ['ema20', 'ema50', 'ema200', 'supertrend', 'ichimoku', 'fib', 'pivots', 'prev', 'vwap', 'bollinger', 'volume', 'atr', 'rsi', 'macd', 'stoch', 'adx'] as const
 export const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const
+export const VERDICTS = ['holds', 'partly', 'fails', 'too_late'] as const
 
 const obj = (properties: Record<string, JsonSchema>, required: string[] = Object.keys(properties)): JsonSchema =>
   ({ type: 'object', properties, required, additionalProperties: false })
@@ -154,6 +155,25 @@ export const TOOLS: ToolDef[] = [
       wrong_if: obj({ close: oneOf('Side of the price a candle must close on', ['above', 'below']), price: num('Price', 0) }),
       reply_to: str('Id of the note this comments on', 32),
     }, ['at', 'title', 'text', 'basis']),
+  },
+  {
+    name: 'rate_idea',
+    description: "Show the user a card with your verdict on an analysis somebody shared: what it claims, whether that holds against the market now, and why. Once per shared idea, after you checked it and before any order. The app adds the live price, the reward against the risk, and whether price already went past the idea's stop or target.",
+    runs: 'client', minLevel: 0,
+    input_schema: obj({
+      market: str('The coin in the picture as a market id, for example BTC-PERP or DOGE-PERP', 16),
+      interval: str('Time frame of the shared chart, as written there', 8),
+      side: oneOf('Direction the idea takes, or none when it takes no side', ['long', 'short', 'none']),
+      entry: num('Entry the idea names. Leave out what is not readable, never guess', 0),
+      stop: num('Stop the idea names', 0),
+      target: num('First target the idea names', 0),
+      verdict: oneOf('holds: the market backs it. partly: some of it, or only with other levels. fails: the market speaks against it. too_late: it already played out or was already proven wrong', VERDICTS),
+      reason: str('The verdict in one plain sentence', 200),
+      points: {
+        type: 'array', minItems: 1, maxItems: 4, description: 'What you checked, strongest first',
+        items: obj({ supports: { type: 'boolean', description: 'true when it speaks for the idea' }, text: str('One finding, with its number', 120) }),
+      },
+    }, ['market', 'side', 'verdict', 'reason', 'points']),
   },
   {
     name: 'clear_drawings',

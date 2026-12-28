@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk'
-import type { BetaMessage, BetaMessageParam, BetaToolResultBlockParam, BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages'
+import type { BetaContentBlockParam, BetaMessage, BetaMessageParam, BetaToolResultBlockParam, BetaToolUseBlock } from '@anthropic-ai/sdk/resources/beta/messages/messages'
 import { authorize, type AccountView, type Decision, type Limits } from './policy.ts'
 import { SYSTEM_PROMPT, stateMessage, type TurnState } from './prompt.ts'
 import { toApiTools, toolByName, type ToolDef } from './tools.ts'
@@ -105,20 +105,22 @@ const result = (id: string, content: unknown, isError = false): BetaToolResultBl
 })
 
 /** Start a turn from a user message or an event. The state rides in a system message, so the cached prefix stays intact. */
-export async function begin(s: Session, deps: Deps, text: string | null, state: TurnState): Promise<'done' | 'waiting'> {
+export async function begin(s: Session, deps: Deps, said: string | BetaContentBlockParam[] | null, state: TurnState): Promise<'done' | 'waiting'> {
   if (s.pending.length) {
     // the user wrote something else instead of answering, or stopped the turn: every call still needs a result
     for (const p of s.pending) s.done[p.id] = result(p.id, 'Not done: the user stopped this or moved on.', true)
     flush(s)
   }
-  s.messages.push({ role: 'user', content: text ?? '(No message. You were woken by the event below.)' })
+  s.messages.push({ role: 'user', content: said ?? '(No message. You were woken by the event below.)' })
   s.messages.push({ role: 'system', content: stateMessage(state) })
   return run(s, deps)
 }
 
+const isResults = (m: BetaMessageParam) => Array.isArray(m.content) && m.content.some(b => b.type === 'tool_result')
+
 /** Counted from the history, because a turn that waits on the browser is spread over many requests. */
 function stepsTaken(s: Session): number {
-  const from = s.messages.findLastIndex(m => m.role === 'user' && typeof m.content === 'string')
+  const from = s.messages.findLastIndex(m => m.role === 'user' && !isResults(m))
   return s.messages.slice(from + 1).filter(m => m.role === 'assistant').length
 }
 

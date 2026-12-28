@@ -16,8 +16,11 @@ export function costOf(u: BetaMessage['usage']): number {
     + (x.cache_read_input_tokens ?? 0) * PRICE.cacheRead + x.output_tokens * PRICE.output, 0) / 1e6
 }
 
-/** The most one call can cost: nothing cached, every token of the answer used. Three bytes to a token is on the high side. */
-export const mostOf = (bytes: number, maxTokens: number): number => ((bytes / 3) * PRICE.cacheWrite + maxTokens * PRICE.output) / 1e6
+/** A picture costs by its size on screen, not by its bytes. Claude scales anything larger down to this. */
+const PICTURE_TOKENS = 4784
+
+/** The most one call can cost: nothing cached, every token of the answer used. Three bytes of text to a token is on the high side. */
+export const mostOf = (bytes: number, maxTokens: number, pictures = 0): number => ((bytes / 3 + pictures * PICTURE_TOKENS) * PRICE.cacheWrite + maxTokens * PRICE.output) / 1e6
 
 /** How long the conversation is by now, in tokens. */
 export const lengthOf = (u: BetaMessage['usage']): number =>

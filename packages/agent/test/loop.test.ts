@@ -152,6 +152,22 @@ test('the step limit holds across requests of one turn', async () => {
   assert.deepEqual(h.events.at(-1), { type: 'done', stop: 'step_limit' })
 })
 
+test('a message with a picture starts a turn like any other, and the step limit counts from it', async () => {
+  const said = [{ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data: '/9j/' } }, { type: 'text' as const, text: 'check this' }]
+  const h = harness(Array.from({ length: 30 }, (_, i) => reply('tool_use', use(`t${i}`, 'get_account', {}))))
+  const deps: Deps = { ...h.deps, inBrowser: true }
+  let n = 0
+  const go = async (r: 'done' | 'waiting') => { while (r === 'waiting') r = await resume(h.session, deps, [{ id: `t${n++}`, output: {} }]) }
+  await go(await begin(h.session, deps, said, { ...state, shared: true }))
+  assert.equal(h.requests.length, 12)
+  assert.deepEqual(h.requests[0].messages[0].content, said)
+  assert.match(String(h.requests[0].messages[1].content), /shares an analysis by somebody else/)
+  // a later question gets its own twelve
+  await go(await begin(h.session, deps, 'and now?', state))
+  assert.equal(h.requests.length, 24)
+  assert.doesNotMatch(String(h.session.messages.findLast(m => m.role === 'system')!.content), /somebody else/)
+})
+
 test('tool calls cut off at max_tokens are not run', async () => {
   const h = harness([reply('max_tokens', use('c', 'propose_order', order)), reply('end_turn', { type: 'text', text: 'ok' })])
   await begin(h.session, h.deps, 'go', { ...state, level: 3 })
