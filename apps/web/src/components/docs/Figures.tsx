@@ -6,6 +6,7 @@ const SHOTS: Record<string, { w: number; h: number; alt: string; narrow?: boolea
   note: { w: 1300, h: 780, alt: 'An open note from Kastrel on the chart, with the line that says when it would be wrong and a reply under it' },
   ticket: { w: 568, h: 938, alt: 'The order ticket with side, order type, margin, leverage, target and stop', narrow: true },
   plan: { w: 616, h: 841, alt: 'An order suggested by Kastrel, with the margin, the leverage, the stop and the target in fields, and Decline and Approve below', narrow: true },
+  idea: { w: 616, h: 913, alt: 'The verdict on a shared BTC idea: it holds up in part, with reasons for and against, and the entry, stop and target of the author', narrow: true },
 }
 
 type Bar = [open: number, high: number, low: number, close: number]

@@ -97,6 +97,8 @@ We keep no copy of it. The other side of that: we cannot restore it. Clearing th
 | Hyperliquid | Prices, candles, the order book and trades. They see your IP address, as with any website. |
 | Our own server | The economic calendar, the big accounts and the public history. It gets no information about your account for those. |
 | Claude, through our server | Only when you use the chat. See below. |
+| TradingView | Only when you share a link to an idea: the public picture of that idea. They see your IP address. |
+| X | Only when you share a link to a post. Our server asks for the words, so X does not see you. Pictures, when X hands them over, load straight from X. |
 | Robinhood Chain | On the Wallet page, and when you ask the chat about your wallet: balances, quotes and activity of the account you connect. |
 | Google Fonts | The typeface on the landing page only. |
 
@@ -107,6 +109,10 @@ Your question goes through our server to Claude, by Anthropic, together with wha
 Our server does not store the conversation. It is handed back to your browser and is gone when you close the page. To hold everyone to a fair share, the server counts questions per IP address, in memory only.
 
 The short commands and **Read this chart** never leave your browser.
+
+## When you share an analysis
+
+A picture you give to [Check a shared analysis](/docs/shared-analysis) goes the same way, to Claude through our server, and we do not store it. Your browser draws it anew first, which leaves out what a phone hides in its photos, such as the place and the time. What can be seen in the picture stays in it, so cut off anything you would not show.
 
 ## No tracking
 

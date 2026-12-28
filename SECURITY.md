@@ -14,6 +14,7 @@ Tell us what you found, how to repeat it, and what somebody could do with it. We
 | Anything that makes the app show a wrong deposit address, amount or swap | `apps/web/src/lib/wallet.ts`, `packages/chain/src` |
 | A way past the agent's limits, or around the owner's signature | `packages/agent/src/policy.ts`, `apps/web/src/lib/agent-tools.ts` |
 | The chat's budget and sessions | `apps/web/src/app/api/agent` |
+| A picture or a post that makes the agent do something | `apps/web/src/lib/agent.ts`, `apps/web/src/lib/server/idea.ts` |
 
 Try it on your own accounts, with your own funds, or in a local copy. Please leave other people's data alone, and do not flood the live site.
 

@@ -51,6 +51,7 @@
 |---|---|
 | **Reads the chart with you** | Structure, levels, fair value gaps, indicators, news and what the big accounts hold. It uses its own cursor, so you see what it looks at. |
 | **Writes down why** | Notes pinned to the candle they are about, each with the price that would prove it wrong. When a read changes, it answers its own note. |
+| **Checks what others post** | Give it a chart picture, a TradingView idea or a post on X. It compares the claim with live prices and says whether it holds up, with reasons for and against. |
 | **Asks first** | Every order it builds waits for you. Change the size, the leverage or the stop first if you like. You also set the limits for what it may suggest, and code outside the model enforces them. |
 | **Practises on real prices** | A paper account with up to 2000x leverage, an order book, funding and liquidations that follow the live market. |
 | **Keeps your money yours** | A wallet contract per user on Robinhood Chain that swaps between ETH and USDG. Only your key can take anything out. Kastrel holds none. |

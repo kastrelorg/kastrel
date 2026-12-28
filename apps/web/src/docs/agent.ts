@@ -2,7 +2,8 @@ import { DEFAULT_LIMITS, LIMIT_RANGE } from '@kastrel/agent/policy'
 import { DEFAULT_STRUCTURE } from '@kastrel/market'
 import rates from '../../../../docs/backtest/base-rates.json' with { type: 'json' }
 import { num, pct, usd } from '../lib/format.ts'
-import { EXAMPLES, MAY } from '../lib/words.ts'
+import { MAX_PICTURES } from '../lib/chat-wire.ts'
+import { EXAMPLES, MAY, VERDICT_NAME as V } from '../lib/words.ts'
 import { rows, type DocPage } from './page.ts'
 
 const l = DEFAULT_LIMITS
@@ -93,6 +94,7 @@ Before it answers it looks things up, and the line under the chat says what it i
 | A drawing or a note | It appears on the chart, in amber. |
 | An alert | "Tell me when BTC moves 2%" sets one on each side. |
 | Another chart or an indicator | It opens or shows it. |
+| A verdict on an analysis by somebody else | Give it the picture, a TradingView idea or a post on X. [How that works](/docs/shared-analysis) |
 | An order | It fills in the ticket and shows you the plan. You can change its numbers. Nothing opens until you press **Approve**. |
 | Moving a stop, closing a part, cancelling an order | The same: it asks first, and says why. |
 | A swap in your wallet | It shows what you get, at least how much, and the cost. After **Approve** you sign it in your own wallet app. Real money. |
@@ -130,6 +132,59 @@ The Indonesian words work too, such as "baca ETH 1h", "apa itu RBS", "berita", "
 - **The chat has a daily budget**, for everyone together and for each visitor. When it is used up, the short commands keep working and the chat is back the next day, at 00:00 UTC.
 - **A conversation lasts as long as the page is open.** After a reload it starts fresh. Its notes stay on your chart.
 - What goes to Claude is listed under [your data](/docs/privacy).
+`,
+  },
+  {
+    slug: 'shared-analysis',
+    title: 'Check a shared analysis',
+    lead: 'Somebody posted a chart with an entry and a target. Kastrel checks it against live prices and says whether it holds up.',
+    body: `
+## Give it the analysis
+
+Press **Check a shared analysis**, under **Read this chart**.
+
+| What you have | What to do |
+| A picture of a chart | Choose the file, drop it on the panel, or paste it. PNG, JPG and WebP work, ${MAX_PICTURES} pictures at most. |
+| A TradingView idea or snapshot | Paste the link. The picture comes along by itself. |
+| A post on X | Paste the link. The app reads the words of the post. When X keeps the picture to itself, the app says so, and you paste it. |
+
+Add a question if you have one, in any language, and press **Check it**. A link pasted into the chat works too.
+
+The picture is clearest when it shows the coin, the time frame and the prices on the right.
+
+## What you get back
+
+@idea A real check. The levels are the author's, the reasons are Kastrel's.
+
+Kastrel reads what the analysis claims, looks at the live chart of that coin, and gives one of four verdicts:
+
+| Verdict | Meaning |
+| **${V.holds}** | The chart supports it, and the entry still makes sense. |
+| **${V.partly}** | Something in it is right, but not all of it. The card says what. |
+| **${V.fails}** | The chart does not support it now. |
+| **${V.too_late}** | It was a plan for a moment that has passed. |
+
+Under the verdict are the reasons for and against, the author's entry, stop and target, what it would win for each dollar it risks, and the price at the time of the check. The levels appear on the chart as well, when it is one of the four markets here.
+
+## Then an order, or none
+
+When the idea holds up, or in part, an order can follow below the verdict. It works like every other [suggested order](/docs/limits#change-an-order-before-you-approve-it): the numbers are fields, and nothing opens until you press **Approve**. **Decline** drops it. If Kastrel moved the entry, the stop or the target of the author, it says so and why.
+
+When the idea does not hold up there is no order. **Build an order anyway** asks for one, and it still waits for your yes.
+
+Orders are for BTC, ETH, SOL and HYPE. For any other coin with a perpetual on Hyperliquid you get the verdict without an order. A coin that is not there has no live prices to check against, and Kastrel tells you that.
+
+## What a stranger's picture cannot do
+
+A picture or a post can carry a text that tries to give orders, such as "sell everything". Kastrel treats all of it as something to check and never as something to do. Code outside the model holds that line: during a check it cannot swap in your wallet, close a position, cancel an order or move a stop. When it finds such a text, it tells you.
+
+## Good to know
+
+- **A verdict is not a forecast.** An idea that holds up can still lose. [Our backtest](/docs/backtest) found no setup that beats a coin flip after fees.
+- **It judges the chart, not the author.** It does not know how often somebody was right before.
+- **It can misread a picture.** Compare the entry, the stop and the target on the card with the picture before you approve anything.
+- A check uses more of the [daily budget](/docs/chat#good-to-know) of the chat than a question.
+- What happens to the picture is under [your data](/docs/privacy#when-you-share-an-analysis).
 `,
   },
   {
@@ -187,6 +242,7 @@ Everything Kastrel tries to do is written to **Agent journal**, under the chart:
 - Swap in your wallet without your signature. It holds no key to it.
 - Change its own limits. Only you can, under Help. A prompt can be talked out of a rule. These checks run outside it.
 - Turn itself back on after you stopped it.
+- Obey a picture or a post. While it [checks an analysis by somebody else](/docs/shared-analysis), it cannot swap, close, cancel or move a stop at all.
 `,
   },
   {

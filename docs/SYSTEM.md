@@ -38,9 +38,10 @@ What `apps/web` runs today, until sign-in, the database and a hosted worker exis
 - **Prices** come from Hyperliquid straight into each browser (`src/lib/live.ts`), one socket per visitor.
 - **The practice account** runs the real venue from `packages/paper-engine` in the browser and is kept in localStorage. One tab holds it at a time. When it opens again, the candles it missed are replayed, so closing the tab never dodges a liquidation. Nothing in it counts for a season.
 - **The agent** answers through `POST /api/agent`, which runs Claude with a budget per day and per visitor in place of sign-in. The short commands and **Read this chart** use the rule-based read in `src/lib/read-chart.ts`: the same tool calls, built from `detectStructure`. Both go through `validate` and `authorize` and into the journal.
+- **A shared analysis** is a picture, a TradingView link or a link to a post on X, checked by the same agent (`src/lib/idea.ts`). The browser redraws every picture as a JPEG of at most 2000 px, loads TradingView's public preview picture itself, and asks `POST /api/post` for the words of a post, which come from X's oEmbed. With `X_BEARER_TOKEN` set, the paid X API adds the post's pictures. Addresses are built from the ids in a link, so nothing a visitor types becomes an address to fetch. Each check starts a new session marked `shared`. In such a session `decide()` refuses `wallet_swap`, `close_position`, `set_stop` and `cancel_order` until the user writes something themselves, because the content comes from a stranger.
 - **The wallet is live.** The page creates a wallet, deposits, swaps ETH and USDG, and withdraws, each signed by the owner in their own wallet app. The chat can offer a swap (`wallet_swap`); the browser runs it, so the server never sees a signature or an address.
 - **The user docs** at `/docs` are text in `src/docs/*.ts`. Limits, fees, leverage steps, indicator names and backtest results are read from the packages when the site is built, so a page cannot keep an old number. `test/docs.test.ts` checks the links, the figures, and that the chat understands every phrase the docs promise. The search runs in the browser on `/docs/search.json`.
-- **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/stats`, `/app/wallet`, `POST /api/agent`, `GET /api/calendar`, `GET /api/positioning`, `GET /api/public-history`.
+- **Routes that exist:** `/`, `/docs`, `/docs/[page]`, `/docs/search.json`, `/app`, `/app/history`, `/app/season`, `/app/stats`, `/app/wallet`, `POST /api/agent`, `POST /api/post`, `GET /api/calendar`, `GET /api/positioning`, `GET /api/public-history`.
 
 ## 2. The trading screen
 
@@ -122,12 +123,14 @@ Defined in `packages/agent/src/tools.ts`. Every tool is sent on every request, w
 | Runs | Tools | From level |
 |---|---|---|
 | server | `get_market`, `get_candles`, `get_orderbook`, `detect_structure`, `get_indicators`, `get_calendar`, `get_account`, `get_wallet`, `get_kol_feed`, `set_alert` | 0 |
-| browser | `switch_view`, `point_at` | 0 |
+| browser | `switch_view`, `point_at`, `rate_idea` | 0 |
 | browser | `draw_on_chart`, `write_note`, `clear_drawings` | 1 |
 | browser | `type_in_field` | 2 |
 | gated | `propose_order` (stop loss required), `close_position`, `set_stop`, `cancel_order`, `wallet_swap` | 2 |
 
 There is no tool that withdraws, transfers, exports a key or names a destination, and a test fails if one is added. `wallet_swap` is the only tool that touches real funds, and its input has no address field: the wallet contract builds the swap itself and keeps the proceeds (section 6).
+
+`rate_idea` puts the verdict on a shared analysis on screen: one of four outcomes, the author's levels, and up to four reasons, each for or against. What follows from the numbers is worked out in the app (`src/lib/verdict.ts`): reward to risk, and whether price is already past the stop or the target.
 
 Server tools run in `packages/agent/src/server-tools.ts`. Candles go to the model as columns, not objects, to save tokens; the book carries mid and spread; `get_account` always reads the caller, never an account named in the input. `detect_structure` returns each swing, break, level, flip and gap with a stable id the agent cites when it draws, and attaches the backtested base rate for every setup it finds (hit rate, 95% interval, number of cases). The rates are passed in through `Sources.baseRates`; the web app loads them from `docs/backtest/base-rates.json`, which `pnpm backtest` rewrites. The prompt tells the agent to start its confidence from that number and move it only for a reason it can name.
 

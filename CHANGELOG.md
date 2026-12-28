@@ -2,6 +2,13 @@
 
 By day, newest first. Kastrel was called Kestrel until 2026-12-21.
 
+## 2026-12-28
+
+- **Check a shared analysis**: give Kastrel a chart picture, a TradingView link or a post on X. It checks the idea against live prices, gives a verdict with reasons for and against, and builds an order only when the idea holds up, at least in part. The order waits for your yes, like every other.
+- Kastrel can look at any coin with a perpetual on Hyperliquid. Orders stay with BTC, ETH, SOL and HYPE.
+- Text inside a picture or a post has no say: during a check, code refuses swaps, closes, cancels and moved stops.
+- Names of levels on the chart no longer hide behind the names of order lines.
+
 ## 2026-12-27
 
 - You set the limits for what Kastrel may suggest: leverage, margin, open positions, and the loss that ends its day.

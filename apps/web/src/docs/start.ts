@@ -18,6 +18,7 @@ export const startPages: DocPage[] = [
 - **Watch live prices** for BTC, ETH, SOL and HYPE, straight from Hyperliquid.
 - **Let Kastrel read the chart.** It draws levels and pins short notes on the candles, each with the price that would prove it wrong.
 - **Ask it anything.** The chat runs on Claude and knows your chart, the news, the order book and your practice account. It answers in your language.
+- **Check what others post.** Give it a chart picture, a TradingView idea or a post on X, and it says whether the idea holds up. [How it works](/docs/shared-analysis)
 - **Trade with practice money.** You start with ${start}, and can go long or short with up to 2000x leverage. Size a trade from what you are willing to lose, drag stops on the chart, and set price alerts.
 - **Look back.** Your closed trades are listed with fees and funding taken off, day by day on a calendar, next to the public history of real Hyperliquid accounts.
 - **See the crowd.** [Stats](/app/stats) shows which side the big accounts are on, and where they get liquidated.
@@ -60,7 +61,7 @@ The chart needs no account and no wallet. [Open it](/app) and it works.
 
 | Part | What it is for |
 | Market bar | Switch between BTC, ETH, SOL and HYPE. Shows the mark price, the 24 hour volume, open interest and funding. |
-| Kastrel | Read this chart, ask a question, open Help, or stop the agent. |
+| Kastrel | Read this chart, check a shared analysis, ask a question, open Help, or stop the agent. |
 | Chart | Candles, your drawings, Kastrel's drawings and notes, indicators and news. |
 | Order ticket | Build and send an order. The lines under it show the size, the liquidation price and the fee before you send. |
 | Order book and trades | Live orders waiting on Hyperliquid, and the trades going through. Click a price in the book to use it in the ticket. |

@@ -7,7 +7,7 @@ What works today, what comes next, and what is still undecided. There are no dat
 | Part | State |
 |---|---|
 | Chart | Live Hyperliquid candles, sixteen indicators, fib tool, notes pinned to candles, economic calendar |
-| Agent | Runs on Claude. Reads the chart, draws, writes notes, builds orders. Every order waits for your yes |
+| Agent | Runs on Claude. Reads the chart, draws, writes notes, checks analyses by others, builds orders. Every order waits for your yes |
 | Practice account | $100,000 of paper USD, up to 2000x, order book, funding, liquidation, partial closes, trailing stops. Kept in your browser |
 | Public history and statistics | Positions of public Hyperliquid accounts, market volume, which side the large accounts are on |
 | Wallet | A contract per user on Robinhood Chain, live since 2026-12-25. Swaps between ETH and USDG, signed by the owner |

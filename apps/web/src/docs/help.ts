@@ -81,6 +81,10 @@ That is normal. After a read it only does while a setup is fresh, and only on 15
 
 It has a budget per day, for everyone together and for each visitor. The short commands, such as "read ETH on 1h" or "draw a fib", keep working. [All of them](/docs/chat#short-commands)
 
+## It cannot open the link to an analysis
+
+It opens ideas and snapshots on TradingView, and single posts on X. A private or removed one stays closed, and X often keeps the picture back. Save the picture or take a screenshot, and paste it. [All the ways](/docs/shared-analysis#give-it-the-analysis)
+
 ## My alert did not ring
 
 Alerts are watched by the open page. If every tab with Kastrel was closed, or the computer slept, nobody was watching. The sound also needs one click on the page first; browsers ask for that.
