@@ -30,11 +30,17 @@ const isArea = (m: Mark) => m.kind === 'zone' || m.kind === 'fvg'
 /** levels and flips run to the right edge, the way a ray does on a trading chart */
 const isRay = (m: Mark) => m.kind === 'level' || m.kind === 'rbs' || m.kind === 'sbr'
 
+/** where a label sits: x, the baseline y and the width, with how close the next one may come */
+interface Spot { x: number; y: number; w: number; gap: number }
+const clash = (taken: Spot[], x: number, y: number, w: number) => taken.some(t => Math.abs(t.y - y) < t.gap && x < t.x + t.w + 4 && t.x < x + w + 4)
+
 export class Drawings implements ISeriesPrimitive<Time> {
   private marks: Mark[] = []
   private draft: Mark | null = null
   private auto: Mark | null = null
   private shapes: Shape[] = []
+  private tags: { price: number; title: string }[] = []
+  private tagged: { y: number; title: string }[] = []
   private selected: string | null = null
   private grown = new Map<string, number>()
   private project: () => Project | null
@@ -78,6 +84,12 @@ export class Drawings implements ISeriesPrimitive<Time> {
     this.animate()
   }
 
+  /** The library puts the names of price lines over everything at the right edge. Ours step aside. */
+  setTags(tags: { price: number; title: string }[]) {
+    this.tags = tags
+    this.request()
+  }
+
   setAuto(m: Mark | null) {
     if (!m && !this.auto) return
     this.auto = m
@@ -100,6 +112,7 @@ export class Drawings implements ISeriesPrimitive<Time> {
   private layout() {
     const p = this.project()
     this.shapes = []
+    this.tagged = p ? this.tags.flatMap(t => { const y = p.y(t.price); return y === null ? [] : [{ y, title: t.title }] }) : []
     if (p) {
       const now = performance.now()
       for (const m of [this.auto, ...this.marks, this.draft]) {
@@ -150,7 +163,11 @@ export class Drawings implements ISeriesPrimitive<Time> {
   private lines(c: Ctx2D, width: number) {
     c.font = `500 11px ${FONT}`
     c.textBaseline = 'alphabetic'
-    const taken: { x: number; y: number; w: number }[] = []
+    const taken: Spot[] = this.tagged.map(t => {
+      const w = c.measureText(t.title).width + 14
+      return { x: width - w, y: t.y + 4, w, gap: 15 }
+    })
+    const beside = Math.min(width, ...taken.map(t => t.x))
     for (const s of this.shapes) {
       if (s.leg) continue
       const on = s.m.id === this.selected
@@ -183,20 +200,22 @@ export class Drawings implements ISeriesPrimitive<Time> {
       if (!s.m.label) continue
       const w = c.measureText(s.m.label).width
       // rays carry their name at the right edge, events over the middle of their line
-      const x = isRay(s.m) ? width - w - 8 : area ? s.x1 + 5 : (s.x1 + s.x2) / 2 - w / 2
+      const xs = isRay(s.m) ? [width - w - 8, beside - w - 8] : [area ? s.x1 + 5 : (s.x1 + s.x2) / 2 - w / 2]
       const above = area ? Math.min(s.y1, s.y2) + 12 : (flat ? s.y1 : (s.y1 + s.y2) / 2) - 5
-      const free = (y: number) => !taken.some(t => Math.abs(t.y - y) < 12 && x < t.x + t.w + 4 && t.x < x + w + 4)
       // a label with no room on either side is left out; the line and the note still say it
-      const y = free(above) ? above : free(above + 16) ? above + 16 : null
-      if (y === null || x + w < 0 || x > width) continue
-      taken.push({ x, y, w })
+      const spots = xs.flatMap(x => [above, above + 16].map(y => ({ x, y }))).filter(p => !clash(taken, p.x, p.y, w))
+      // best where no price line runs through the letters
+      const spot = spots.find(p => !this.tagged.some(t => t.y > p.y - 10 && t.y < p.y + 3)) ?? spots[0]
+      if (!spot || spot.x + w < 0 || spot.x > width) continue
+      const { x, y } = spot
+      taken.push({ x, y, w, gap: 12 })
       c.fillStyle = s.color
       c.fillText(s.m.label, x, y)
     }
     for (const s of this.shapes) if (s.leg) this.fib(c, s, taken)
   }
 
-  private fib(c: Ctx2D, s: Shape, taken: { x: number; y: number; w: number }[]) {
+  private fib(c: Ctx2D, s: Shape, taken: Spot[]) {
     const on = s.m.id === this.selected
     const [from, to] = s.m.points
     const at = (r: number) => s.y2 + (s.y1 - s.y2) * r
@@ -231,8 +250,8 @@ export class Drawings implements ISeriesPrimitive<Time> {
       const w = c.measureText(text).width
       const x = s.x2 - w - 8
       const y = at(r) - 4
-      if (taken.some(t => Math.abs(t.y - y) < 12 && x < t.x + t.w + 4 && t.x < x + w + 4)) continue
-      taken.push({ x, y, w })
+      if (clash(taken, x, y, w)) continue
+      taken.push({ x, y, w, gap: 12 })
       c.fillStyle = alpha(s.color, r < 0 ? 0.6 : 0.95)
       c.fillText(text, x, y)
     }

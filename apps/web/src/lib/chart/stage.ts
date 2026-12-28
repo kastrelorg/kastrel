@@ -310,6 +310,7 @@ export class Stage {
 
   setPriceLines(lines: PriceLine[]) {
     this.lines = lines
+    this.drawings.setTags(lines.filter(l => l.title))
     const keep = new Set(lines.map(l => l.id))
     for (const [id, { line }] of this.priceLines) if (!keep.has(id)) {
       this.candles.removePriceLine(line)
