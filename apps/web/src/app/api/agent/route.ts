@@ -3,6 +3,8 @@ import { MAX_QUESTION, MAX_RESULT, MAX_RESULTS, type ChatAnswer, type ChatEvent,
 import { duration } from '../../../lib/format.ts'
 import { makeBudget } from '../../../lib/server/budget.ts'
 import { thisWeek } from '../../../lib/server/calendar.ts'
+import { ideaMessage, ideaOf, weigh } from '../../../lib/server/idea.ts'
+import { ipOf, sameOrigin } from '../../../lib/server/origin.ts'
 import { seal, unseal } from '../../../lib/server/sealed.ts'
 
 /*
@@ -29,22 +31,14 @@ const usd = (name: string, otherwise: number) => {
 }
 const budget = makeBudget({ dayUsd: usd('AGENT_DAY_USD', 15), visitorUsd: usd('AGENT_VISITOR_USD', 2), questionsPerHour: 40, atOnce: 2 })
 const web = setup(WEB_PROMPT, WEB_TOOLS, 'low', MAX_TOKENS)
+/** a picture full of small numbers, to be held against the market, takes more thought than a question */
+const careful = setup(WEB_PROMPT, WEB_TOOLS, 'medium', MAX_TOKENS)
 const PREFIX = JSON.stringify(web).length
 
 /** tokens is how long it was after the last step */
-type Kept = Session & { tokens?: number }
+type Kept = Session & { tokens?: number; shared?: boolean }
 
 const refuse = (status: number, code: ChatTrouble) => Response.json({ code }, { status, headers: { 'cache-control': 'no-store' } })
-
-/** Only our own pages: a browser always sends its origin with a POST. */
-function sameOrigin(req: Request): boolean {
-  const origin = req.headers.get('origin')
-  try {
-    return !!origin && new URL(origin).host === req.headers.get('host')
-  } catch {
-    return false
-  }
-}
 
 function parse(raw: string): ChatRequest | null {
   let b: ChatRequest
@@ -59,6 +53,10 @@ function parse(raw: string): ChatRequest | null {
   if (b.limits !== undefined && !userLimits(b.limits)) return null
   const asks = typeof b.text === 'string' && b.text.trim().length > 0 && b.text.length <= MAX_QUESTION
   const answers = Array.isArray(b.answers) && b.answers.length > 0 && b.answers.length <= 40 && b.answers.every(a => a && typeof a.id === 'string')
+  if (b.idea !== undefined) {
+    const idea = ideaOf(b.idea)
+    return idea && !b.answers && (asks || !b.text) ? { ...b, idea, session: undefined } : null
+  }
   return asks !== answers ? b : null
 }
 
@@ -66,7 +64,7 @@ function parse(raw: string): ChatRequest | null {
 async function stateOf(b: ChatRequest): Promise<TurnState> {
   const l = userLimits(b.limits) ?? DEFAULT_LIMITS
   const state: TurnState = {
-    level: b.level, market: `${b.coin}-PERP`, interval: b.interval,
+    level: b.level, market: `${b.coin}-PERP`, interval: b.interval, shared: !!b.idea,
     limits: `up to ${l.maxLeverage}x leverage, $${l.maxMarginPerTrade} margin per trade and ${l.maxOpenPositions} open positions; no new orders after losing $${l.dailyLossStop} in a day; the user approves every order and can change its numbers first`,
   }
   try {
@@ -99,7 +97,7 @@ export async function POST(req: Request) {
   const b = raw.length <= MAX_BODY ? parse(raw) : null
   if (!b) return refuse(400, 'bad_request')
 
-  let session: Kept = { id: crypto.randomUUID(), account: 'web', messages: [], order: [], done: {}, pending: [] }
+  let session: Kept = { id: crypto.randomUUID(), account: 'web', messages: [], order: [], done: {}, pending: [], shared: !!b.idea }
   if (b.session) {
     let kept: Kept | null = null
     try {
@@ -114,9 +112,10 @@ export async function POST(req: Request) {
     if (kept) session = kept
   } else if (b.answers) return refuse(409, 'session')
 
-  const ip = req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'local'
+  const said = b.idea ? ideaMessage(b.idea, b.text?.trim() ?? '') : b.text?.trim()
   const answers = b.answers && fit(b.answers)
-  const place = budget.enter(ip, !!b.text, mostOf(PREFIX + Buffer.byteLength(JSON.stringify([session.messages, answers ?? b.text])), MAX_TOKENS))
+  const { bytes, pictures } = weigh([session.messages, answers ?? said])
+  const place = budget.enter(ipOf(req), !!said, mostOf(PREFIX + bytes, MAX_TOKENS, pictures))
   if (typeof place === 'string') return refuse(429, place)
 
   const text = new TextEncoder()
@@ -128,7 +127,7 @@ export async function POST(req: Request) {
       }
       let tokens = session.tokens ?? 0
       const deps: Deps = {
-        client: connect(key), setup: web, inBrowser: true, signal: req.signal,
+        client: connect(key), setup: session.shared ? careful : web, inBrowser: true, signal: req.signal,
         spent(u) {
           place.spend(costOf(u))
           tokens = lengthOf(u)
@@ -147,7 +146,7 @@ export async function POST(req: Request) {
         save: async () => {},
       }
       try {
-        const how = b.text ? await begin(session, deps, b.text.trim(), await stateOf(b)) : await resume(session, deps, answers!)
+        const how = said ? await begin(session, deps, said, await stateOf(b)) : await resume(session, deps, answers!)
         send({ type: 'end', session: seal({ ...session, tokens }, key), waiting: how === 'waiting', full: tokens > FULL_AT })
       } catch (e) {
         const code = troubleOf(e)

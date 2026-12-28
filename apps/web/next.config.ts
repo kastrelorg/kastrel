@@ -14,7 +14,8 @@ const POLICY = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://rpc.mainnet.chain.robinhood.com https://4663.rpc.thirdweb.com",
+  // the last two hold the pictures of ideas and posts a user pastes a link to
+  "connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz https://rpc.mainnet.chain.robinhood.com https://4663.rpc.thirdweb.com https://s3.tradingview.com https://pbs.twimg.com",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'self'",
